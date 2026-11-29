@@ -1,0 +1,95 @@
+<div id="wr-main-modal" class="wr-modal-backdrop">
+  <div class="wr-modal-window">
+    <div class="wr-modal-top">
+      <h3 id="wr-title">
+        <i class="fa-solid fa-shield-halved"></i> Phiếu Tiếp Nhận Bảo Hành
+      </h3>
+      <button type="button" id="wr-btn-x" class="wr-btn-x">&times;</button>
+    </div>
+
+    <div class="wr-modal-mid">
+      <form id="wr-form">
+        <input type="hidden" id="wr-id" />
+
+        <div class="wr-row">
+          <div class="wr-col">
+            <label>Khách hàng (Nhập tên để tìm kiếm) *</label>
+            <div class="wr-autocomplete-wrapper">
+              <input
+                type="text"
+                id="wr-cus-name"
+                autocomplete="off"
+                placeholder="Nguyễn Văn A..."
+                required
+              />
+              <div id="wr-cus-suggest" class="wr-suggest-box"></div>
+            </div>
+          </div>
+          <div class="wr-col">
+            <label>Số điện thoại *</label>
+            <input
+              type="text"
+              id="wr-cus-phone"
+              placeholder="0909xxxxxx"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="wr-row">
+          <div class="wr-col">
+            <label>Sản phẩm *</label>
+            <input type="text" id="wr-product" required />
+          </div>
+          <div class="wr-col">
+            <label>Số Serial (S/N) *</label>
+            <input type="text" id="wr-serial" required />
+          </div>
+        </div>
+
+        <div class="wr-row">
+          <div class="wr-col">
+            <label>Ngày nhận bảo hành</label>
+            <input type="date" id="wr-receive-date" />
+          </div>
+          <div class="wr-col">
+            <label>Ngày hẹn trả (Dự kiến)</label>
+            <input type="date" id="wr-return-date" />
+          </div>
+        </div>
+
+        <div class="wr-col" style="margin-bottom: 20px">
+          <label>Tình trạng lỗi *</label>
+          <input type="text" id="wr-issue" required />
+        </div>
+
+        <div class="wr-row">
+          <div class="wr-col">
+            <label>Ghi chú / Phương án xử lý</label>
+            <input type="text" id="wr-note" />
+          </div>
+          <div class="wr-col">
+            <label>Trạng thái *</label>
+            <select id="wr-status" required>
+              <option value="Mới tiếp nhận">Mới tiếp nhận</option>
+              <option value="Đang xử lý">Đang xử lý</option>
+              <option value="Đang gửi hãng">Đang gửi hãng</option>
+              <option value="Đang sửa chữa">Đang sửa chữa</option>
+              <option value="Đã xong">Đã xong (Chờ trả)</option>
+              <option value="Đã trả khách">Đã trả khách</option>
+            </select>
+          </div>
+        </div>
+
+        <hr style="border-top: 1px solid #e2e8f0; margin: 20px 0" />
+
+        <div class="wr-modal-bot">
+          <button type="button" class="wr-btn-close" id="wr-btn-cancel">
+            Đóng
+          </button>
+          <button type="submit" class="wr-btn-save">Lưu Phiếu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

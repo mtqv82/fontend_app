@@ -120,19 +120,19 @@ function initExcelImport() {
           for (let i = 1; i < rows.length; i++) {
             const row = rows[i];
             if (!row || row.length === 0 || !row[1]) continue;
-            
+
             const snList = (row[2] ? row[2].toString() : "")
               .split(/[\n,]+/)
               .map((s) => s.trim())
               .filter((s) => s !== "");
-            
+
             const generateExcelSKU = () => {
               const now = new Date();
-              const d = String(now.getDate()).padStart(2, '0');
-              const m = String(now.getMonth() + 1).padStart(2, '0');
+              const d = String(now.getDate()).padStart(2, "0");
+              const m = String(now.getMonth() + 1).padStart(2, "0");
               const y = String(now.getFullYear()).slice(-2);
-              const h = String(now.getHours()).padStart(2, '0');
-              const min = String(now.getMinutes()).padStart(2, '0');
+              const h = String(now.getHours()).padStart(2, "0");
+              const min = String(now.getMinutes()).padStart(2, "0");
               const randomPart = Math.floor(1000 + Math.random() * 9000);
               return `EX-${d}${m}${y}-${h}${min}-${randomPart}`;
             };
@@ -148,7 +148,7 @@ function initExcelImport() {
               costPrice: row[7] || 0,
               dealerPrice: row[8] || 0,
               retailPrice: row[9] || 0,
-              warranty: row[10] || "36 Tháng",
+              warranty: row[10],
               note: row[11] || "",
             });
           }
