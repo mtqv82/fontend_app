@@ -18,9 +18,18 @@ function generateSKU(categoryName) {
   const allCategories = getAllCategories();
   const cat = allCategories.find((c) => c.name === categoryName);
   const prefix = cat ? cat.prefix : "SP";
-  return `${prefix}-${Date.now().toString().slice(-5)}`;
-}
 
+  const now = new Date();
+  const d = String(now.getDate()).padStart(2, '0');
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const y = String(now.getFullYear()).slice(-2);
+  const h = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+
+  const randomPart = Math.floor(1000 + Math.random() * 9000);
+
+  return `${prefix}-${d}${m}${y}-${h}${min}-${randomPart}`;
+}
 function initAddProductModal() {
   const modal = document.getElementById("modal-add-product");
   const btnOpenModal = document.getElementById("btn-add-product");

@@ -2,6 +2,7 @@ import { importExcelApi } from "../api.js";
 import { showCustomAlert } from "../alert.js";
 import { loadAndRenderTable } from "../product.js";
 import { initPosPage } from "../pos.js";
+
 export async function loadExcelModal() {
   try {
     const response = await fetch("./components/excel.html");
@@ -45,20 +46,6 @@ function initExcelImport() {
           "Giá lẻ",
           "Bảo hành",
           "Ghi chú",
-        ],
-        [
-          "CPU-001",
-          "Intel Core i5 12400F",
-          "SN123, SN124",
-          "CPU",
-          "Intel",
-          "Mới 100%",
-          2,
-          2500000,
-          2650000,
-          2800000,
-          "36 Tháng",
-          "Hàng Box",
         ],
       ];
       const ws = XLSX.utils.aoa_to_sheet(templateData);
@@ -133,12 +120,25 @@ function initExcelImport() {
           for (let i = 1; i < rows.length; i++) {
             const row = rows[i];
             if (!row || row.length === 0 || !row[1]) continue;
+            
             const snList = (row[2] ? row[2].toString() : "")
               .split(/[\n,]+/)
               .map((s) => s.trim())
               .filter((s) => s !== "");
+            
+            const generateExcelSKU = () => {
+              const now = new Date();
+              const d = String(now.getDate()).padStart(2, '0');
+              const m = String(now.getMonth() + 1).padStart(2, '0');
+              const y = String(now.getFullYear()).slice(-2);
+              const h = String(now.getHours()).padStart(2, '0');
+              const min = String(now.getMinutes()).padStart(2, '0');
+              const randomPart = Math.floor(1000 + Math.random() * 9000);
+              return `EX-${d}${m}${y}-${h}${min}-${randomPart}`;
+            };
+
             productsToImport.push({
-              sku: row[0] ? row[0].toString() : `SP-EX-${Date.now()}-${i}`,
+              sku: row[0] ? row[0].toString() : generateExcelSKU(),
               name: row[1].toString(),
               serial_numbers: snList,
               category: row[3] || "Khác",
