@@ -1,0 +1,236 @@
+/* ============ MODAL BACKGROUND & ANIMATION ============ */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(3px);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    animation: fadeIn 0.2s ease-out;
+}
+
+.modal-overlay.active {
+    display: flex;
+}
+
+.modal-content {
+    background: #ffffff;
+    border-radius: 12px;
+    width: 1100px;
+    max-width: 95%;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    max-height: 90vh;
+    transform: translateY(-20px);
+    animation: slideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.modal-content-add-product {
+    max-width: 1000px !important;
+}
+
+@keyframes slideDown {
+    to { transform: translateY(0); }
+}
+
+/* ============ MODAL HEADER ============ */
+.modal-header {
+    padding: 16px 24px;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h2 {
+    font-size: 17px;
+    color: #1e293b;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+}
+
+.btn-close {
+    background: #f1f5f9;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+    color: #64748b;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    transition: all 0.2s;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.btn-close:hover {
+    background: #fee2e2;
+    color: #ef4444;
+}
+
+/* ============ MODAL BODY & FORM ============ */
+.modal-body {
+    padding: 24px 30px;
+    overflow-y: auto;
+}
+
+.section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 2px dashed #e2e8f0;
+    padding-bottom: 8px;
+    margin-bottom: 20px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-group.col-span-2 {
+    grid-column: span 2;
+}
+
+.form-group label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #555;
+}
+
+.form-group label .required {
+    color: #e74c3c;
+}
+
+.form-group input,
+.form-group select {
+    padding: 9px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    outline: none;
+    font-size: 13px;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    border-color: var(--color-primary);
+}
+
+/* ============ HORIZONTAL FORM GRID (Lưới form ngang) ============ */
+.form-grid-horizontal {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 60px;
+}
+
+.form-group-hz {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+}
+
+.form-group-hz label {
+    width: 140px;
+    min-width: 140px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    margin-right: 10px;
+}
+
+.form-group-hz label .required {
+    color: #ef4444;
+}
+
+.form-group-hz input,
+.form-group-hz select,
+.form-group-hz textarea,
+.form-group-hz .input-with-icon {
+    flex: 1;
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    outline: none;
+    font-size: 14px;
+    color: #334155;
+    background-color: #f8fafc;
+    transition: all 0.2s ease;
+}
+
+.form-group-hz textarea {
+    resize: vertical;
+    min-height: 75px;
+}
+
+.form-group-hz input:hover,
+.form-group-hz select:hover,
+.form-group-hz textarea:hover {
+    border-color: #94a3b8;
+}
+
+.form-group-hz input:focus,
+.form-group-hz select:focus,
+.form-group-hz textarea:focus {
+    background-color: #fff;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(92, 66, 227, 0.15);
+}
+
+.input-highlight {
+    font-weight: 600;
+    color: #b91c1c !important;
+}
+
+.input-with-icon {
+    position: relative;
+    display: flex;
+    align-items: center;
+    padding: 0 !important;
+    border: none !important;
+    background: transparent !important;
+}
+
+.input-with-icon input {
+    width: 100%;
+    padding-right: 35px;
+}
+
+.input-with-icon .currency {
+    position: absolute;
+    right: 14px;
+    color: #94a3b8;
+    font-weight: 500;
+    font-size: 14px;
+    pointer-events: none;
+}
+
+/* ============ MODAL FOOTER ============ */
+.modal-footer {
+    padding: 16px 24px;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}

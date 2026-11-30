@@ -1,0 +1,105 @@
+/* ============ BIẾN MÀU SẮC GỐC ============ */
+:root {
+    --bg-sidebar: #16192b;
+    --bg-main: #f5f6fa;
+    --color-primary: #5c42e3;
+    --color-success: #00b074;
+    --text-main: #333;
+    --text-muted: #888;
+    --border-color: #e2e5ec;
+}
+
+/* ============ RESET & BASE ============ */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    font-size: 14px;
+}
+
+.app-container {
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* ============ BUTTONS (NÚT BẤM DÙNG CHUNG) ============ */
+.btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    color: #fff;
+    cursor: pointer;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: 0.2s;
+}
+
+.btn-purple {
+    background-color: var(--color-primary);
+}
+
+.btn-purple:hover {
+    background-color: #4a34b8;
+}
+
+.btn-green {
+    background-color: var(--color-success);
+}
+
+.btn-green:hover {
+    background-color: #009663;
+}
+
+.btn-red {
+    background-color: #e74c3c;
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
+.btn-red:hover {
+    background-color: #c0392b;
+}
+
+.btn-outline {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn-outline:hover {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+    color: #1e293b;
+}
+
+/* ============ SCROLLBAR DÙNG CHUNG ============ */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}

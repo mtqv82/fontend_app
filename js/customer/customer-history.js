@@ -6,11 +6,11 @@ import { loadAndRenderCustomers } from "../customer.js";
 
 function getHistoryModalContainer() {
     let modal = document.getElementById("modal-cus-history-v2");
-    
+
     if (!modal) {
         modal = document.createElement("div");
         modal.id = "modal-cus-history-v2";
-        
+
         modal.style.cssText = "position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(15, 23, 42, 0.75); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 2147483647;";
 
         modal.innerHTML = `
@@ -35,7 +35,7 @@ function getHistoryModalContainer() {
                 </div>
             </div>
         `;
-        document.body.appendChild(modal); 
+        document.body.appendChild(modal);
     }
     return modal;
 }
@@ -46,10 +46,10 @@ function showConfirmModal(message) {
     return new Promise((resolve) => {
         const overlay = document.createElement("div");
         overlay.style.cssText = "position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; z-index: 2147483647; animation: fadeIn 0.2s ease-out;";
-        
+
         const modal = document.createElement("div");
         modal.style.cssText = "background: #fff; width: 400px; max-width: 90vw; border-radius: 12px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); text-align: center; transform: translateY(-20px); animation: slideDown 0.2s forwards;";
-        
+
         modal.innerHTML = `
             <style>
                 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -63,7 +63,7 @@ function showConfirmModal(message) {
                 <button id="btn-custom-confirm-ok" style="padding: 9px 20px; border: none; background: #e74c3c; color: white; border-radius: 6px; cursor: pointer; font-weight: bold; box-shadow: 0 2px 4px rgba(231,76,60,0.3); transition: 0.2s;">Đồng ý trả hàng</button>
             </div>
         `;
-        
+
         overlay.appendChild(modal);
         document.body.appendChild(overlay);
 
@@ -79,14 +79,19 @@ function showConfirmModal(message) {
 
 export function initCustomerHistoryEventInList() {
     const viewButtons = document.querySelectorAll(".btn-view-cus-history");
-    
+
     viewButtons.forEach(btn => {
-        btn.addEventListener("click", async function() {
-            const phone = this.getAttribute("data-phone"); 
-            currentPhoneSearching = phone; 
-            
-            if (!phone || phone.trim() === "" || phone === "null") {
-                showCustomAlert("Khách hàng này chưa có số điện thoại để tra cứu!", "error");
+        btn.addEventListener("click", async function () {
+            // Lấy cả phone và ID khách hàng từ nút bấm
+            const phone = this.getAttribute("data-phone") || "";
+            const customerId = this.getAttribute("data-id") || "";
+
+            // Xóa biến cũ (nếu có dùng ở đâu đó) và gán ID mới
+            currentPhoneSearching = phone;
+
+            // LOGIC MỚI: Chỉ báo lỗi khi KHÔNG CÓ CẢ ID VÀ SĐT
+            if (!customerId && (!phone || phone.trim() === "" || phone === "null")) {
+                showCustomAlert("Khách hàng này chưa có đủ thông tin định danh (ID/SĐT) để tra cứu!", "error");
                 return;
             }
 
@@ -103,17 +108,18 @@ export function initCustomerHistoryEventInList() {
             tbodyHistory.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 30px;">Đang tải dữ liệu...</td></tr>';
 
             try {
-                const data = await fetchCustomerHistory(phone);
+                // GỌI HÀM FETCH MỚI: TRUYỀN CẢ ID VÀ PHONE
+                const data = await fetchCustomerHistory(customerId, phone);
 
                 if (!data || data.length === 0) {
-                    tbodyHistory.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 30px;">Khách hàng này chưa có đơn nào.</td></tr>';
+                    tbodyHistory.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 30px; color: #64748b;">Khách hàng này chưa có đơn nào hoặc là khách vãng lai.</td></tr>';
                     return;
                 }
 
                 tbodyHistory.innerHTML = data.map(inv => {
                     const dateObj = new Date(inv.created_at);
-                    const dateStr = dateObj.toLocaleDateString("vi-VN") + "<br>" + dateObj.toLocaleTimeString("vi-VN", {hour: '2-digit', minute:'2-digit'});
-                    
+                    const dateStr = dateObj.toLocaleDateString("vi-VN") + "<br>" + dateObj.toLocaleTimeString("vi-VN", { hour: '2-digit', minute: '2-digit' });
+
                     const isFullyReturned = Number(inv.final_total) === 0;
 
                     let statusHtml = '';
@@ -126,9 +132,7 @@ export function initCustomerHistoryEventInList() {
                             </div>
                         `;
                     }
-                    
-                    // if (inv.note) statusHtml += `<div style="font-size: 12px; color: #888; font-style: italic;">${inv.note}</div>`;
-                    
+
                     let actionButtonHtml = '';
                     if (isFullyReturned) {
                         actionButtonHtml = `
@@ -145,7 +149,7 @@ export function initCustomerHistoryEventInList() {
                     }
 
                     let items = [];
-                    try { items = typeof inv.raw_items === 'string' ? JSON.parse(inv.raw_items) : (inv.raw_items || []); } catch(e) {}
+                    try { items = typeof inv.raw_items === 'string' ? JSON.parse(inv.raw_items) : (inv.raw_items || []); } catch (e) { }
 
                     let returnHtml = '';
                     if (items.length === 0) {
@@ -215,14 +219,13 @@ export function initCustomerHistoryEventInList() {
         });
     });
 }
-
 function attachInlineReturnEvents() {
     document.querySelectorAll(".btn-toggle-return").forEach(btn => {
-        btn.addEventListener("click", function() {
+        btn.addEventListener("click", function () {
             const invId = this.getAttribute("data-id");
             const panel = document.getElementById(`return-panel-${invId}`);
-            
-            if(panel.style.display === "none") {
+
+            if (panel.style.display === "none") {
                 panel.style.display = "table-row";
                 this.innerHTML = '<i class="fa-solid fa-times"></i> Đóng lại';
                 this.style.background = "#64748b";
@@ -235,11 +238,11 @@ function attachInlineReturnEvents() {
     });
 
     document.querySelectorAll(".btn-cancel-inline").forEach(btn => {
-        btn.addEventListener("click", function() {
+        btn.addEventListener("click", function () {
             const invId = this.getAttribute("data-id");
             document.getElementById(`return-panel-${invId}`).style.display = "none";
             const toggleBtn = document.querySelector(`.btn-toggle-return[data-id="${invId}"]`);
-            if(toggleBtn) {
+            if (toggleBtn) {
                 toggleBtn.innerHTML = '<i class="fa-solid fa-arrow-down"></i> Đổi / Trả';
                 toggleBtn.style.background = "#e74c3c";
             }
@@ -247,10 +250,10 @@ function attachInlineReturnEvents() {
     });
 
     document.querySelectorAll(".btn-confirm-inline").forEach(btn => {
-        btn.addEventListener("click", async function() {
+        btn.addEventListener("click", async function () {
             const invId = this.getAttribute("data-id");
             const checkboxes = document.querySelectorAll(`.rt-item-checkbox-${invId}:checked`);
-            
+
             if (checkboxes.length === 0) {
                 showCustomAlert("Vui lòng tích chọn ít nhất 1 sản phẩm để trả!", "warning");
                 return;
@@ -261,13 +264,13 @@ function attachInlineReturnEvents() {
                 checkboxes.forEach(chk => {
                     const item = JSON.parse(chk.getAttribute("data-item"));
                     const idx = chk.getAttribute("data-index");
-                    
+
                     const returnQty = parseInt(document.getElementById(`rt-qty-${invId}-${idx}`).value);
                     if (returnQty < 1 || returnQty > item.qty) {
                         throw new Error(`Số lượng trả của "${item.name}" không hợp lệ! (Tối đa: ${item.qty})`);
                     }
 
-                    item.qty = returnQty; 
+                    item.qty = returnQty;
                     itemsToReturn.push(item);
                 });
             } catch (error) {
@@ -286,9 +289,9 @@ function attachInlineReturnEvents() {
                     const data = await returnInvoiceItemsApi(invId, itemsToReturn);
                     if (data.success) {
                         showCustomAlert(data.message, "success");
-                        if(currentPhoneSearching) {
+                        if (currentPhoneSearching) {
                             const viewBtn = document.querySelector(`.btn-view-cus-history[data-phone="${currentPhoneSearching}"]`);
-                            if(viewBtn) viewBtn.click();
+                            if (viewBtn) viewBtn.click();
                             initPosPage();
                             loadAndRenderTable()
                             loadAndRenderCustomers()

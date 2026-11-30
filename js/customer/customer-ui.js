@@ -34,7 +34,8 @@ export function renderCustomerTable(filteredData, allData, refreshCallback) {
             <td class="editable-cell" data-id="${c.id}" data-field="note" title="Nhấp đúp để sửa"><span style="color: #64748b;">${c.note || ""}</span></td>
             <td><strong>${Number(c.total_spent || 0).toLocaleString("vi-VN")} ₫</strong></td>
             <td>
-                <button class="btn-history btn-view-cus-history" data-phone="${c.phone}">
+                <!-- ĐÃ BỔ SUNG data-id Ở DÒNG DƯỚI ĐÂY -->
+                <button class="btn-history btn-view-cus-history" data-id="${c.id}" data-phone="${c.phone}">
                     ${c.order_count || 0} đơn <i class="fa-solid fa-eye"></i>
                 </button>
             </td>

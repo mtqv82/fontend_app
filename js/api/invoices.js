@@ -1,8 +1,13 @@
 import { API_URL } from "./config.js";
 
-export async function fetchCustomerHistory(phone) {
+export async function fetchCustomerHistory(customerId, phone) {
   try {
-    const res = await fetch(`${API_URL}/invoices/history?phone=${phone}`);
+    const params = new URLSearchParams();
+    if (customerId && customerId !== "null") params.append("customerId", customerId);
+    if (phone && phone !== "null") params.append("phone", phone);
+
+    const res = await fetch(`${API_URL}/invoices/history?${params.toString()}`);
+
     if (!res.ok) return [];
     return await res.json();
   } catch (error) {
@@ -35,6 +40,24 @@ export async function returnInvoiceItemsApi(invoiceId, itemsToReturn) {
     return data;
   } catch (error) {
     console.error("Lỗi khi trả hàng:", error);
+    return { success: false, error: error.message };
+  }
+}
+
+export async function updateInvoiceField(id, field, value) {
+  try {
+    const res = await fetch(`${API_URL}/invoices/${id}/field`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ field, value }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Lỗi từ server");
+    return data;
+  } catch (error) {
+    console.error(`Lỗi khi cập nhật trường ${field}:`, error);
     return { success: false, error: error.message };
   }
 }
