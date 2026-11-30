@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <title>App Kỹ Thuật - QVPC</title>
+
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script
+      src="https://unpkg.com/html5-qrcode"
+      type="text/javascript"
+    ></script>
+
+    <!-- Nhúng file CSS -->
+    <link rel="stylesheet" href="./css/mobile.css" />
+  </head>
+  <body>
+    <!-- TOAST THÔNG BÁO -->
+    <div id="toast-container">
+      <i class="fa-solid fa-circle-check"></i>
+      <span id="toast-msg">Thành công!</span>
+    </div>
+
+    <!-- MÀN HÌNH 1: DANH SÁCH -->
+    <div id="view-list">
+      <header style="margin: -16px -16px 16px -16px">
+        <h1>
+          <i class="fa-solid fa-screwdriver-wrench"></i> Danh sách Phiếu chờ
+        </h1>
+        <button class="btn-icon" onclick="loadTickets()">
+          <i class="fa-solid fa-rotate-right"></i>
+        </button>
+      </header>
+      <div id="ticket-container">
+        <div style="text-align: center; padding: 40px; color: #64748b">
+          <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- MÀN HÌNH 2: XỬ LÝ -->
+    <div id="view-detail">
+      <header style="margin: -16px -16px 16px -16px">
+        <button class="btn-icon" onclick="backToList()">
+          <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <h1 id="detail-title">Xử lý: ---</h1>
+        <div style="width: 36px"></div>
+      </header>
+
+      <form id="tech-form">
+        <div class="form-section">
+          <div class="section-title">
+            <i class="fa-solid fa-laptop-medical"></i> Cập nhật thông tin
+          </div>
+
+          <div class="form-group">
+            <label>Sản phẩm & Model</label>
+            <input
+              type="text"
+              id="tech-product"
+              placeholder="VD: Laptop Asus TUF F15..."
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Số Serial / Service Tag</label>
+            <div class="input-wrapper">
+              <input
+                type="text"
+                id="tech-serial"
+                placeholder="Nhập hoặc quét mã..."
+              />
+              <button type="button" class="btn-scan" onclick="startScanner()">
+                <i class="fa-solid fa-barcode"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Tình trạng lỗi</label>
+            <textarea
+              id="tech-issue"
+              rows="2"
+              placeholder="Ví dụ: Bật không lên nguồn..."
+            ></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Phương án xử lý (Kỹ thuật Note)</label>
+            <textarea
+              id="tech-note"
+              rows="2"
+              placeholder="Ví dụ: Đã thay IC nguồn, test ok..."
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="section-title">
+            <i class="fa-regular fa-images"></i> Đính kèm Hình ảnh
+          </div>
+          <div id="preview-grid"></div>
+          <input type="file" id="file-input" accept="image/*" multiple />
+          <div
+            class="btn-camera"
+            onclick="document.getElementById('file-input').click()"
+          >
+            <i class="fa-solid fa-camera"></i>
+            <span>Bấm để Chụp / Chọn ảnh (<span id="img-count">0</span>)</span>
+          </div>
+        </div>
+
+        <div class="bottom-bar">
+          <button
+            type="button"
+            class="btn-submit"
+            id="btn-submit"
+            onclick="submitTicket()"
+          >
+            <i class="fa-solid fa-paper-plane"></i> Lưu Thông tin & Gửi Ảnh
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- MÀN HÌNH 3: CAMERA -->
+    <div id="scanner-container">
+      <div class="scanner-header">
+        <h3 style="font-size: 16px">Đưa mã vạch vào khung</h3>
+        <button class="btn-icon" onclick="stopScanner()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="scanner-body"><div id="reader"></div></div>
+    </div>
+
+    <!-- Nhúng file JS -->
+    <script type="module" src="./js/mobile/mobile.js    "></script>
+  </body>
+</html>

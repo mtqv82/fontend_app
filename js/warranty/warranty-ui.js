@@ -1,9 +1,22 @@
+import { BASE_URL } from "./../../js/api/config.js"; // Nhớ trỏ lại đường dẫn cho đúng vị trí file config
+
+function parseImageList(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    return [];
+  }
+}
+
 export function renderWarranties(data) {
   const tb = document.getElementById("warranty-table-body");
   if (!tb) return;
 
   if (data.length === 0) {
-    tb.innerHTML = `<tr><td colspan="7" style="text-align:center;">Không tìm thấy phiếu nào.</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="8" style="text-align:center;">Không tìm thấy phiếu nào.</td></tr>`;
     return;
   }
 
@@ -18,22 +31,44 @@ export function renderWarranties(data) {
   };
 
   tb.innerHTML = data
-    .map(
-      (w) => `
-    <tr>
-        <td><span class="w-code">${w.ticket_code}</span></td>
-        <td><span class="w-text-main">${w.customer_name}</span><span class="w-text-sub">${w.customer_phone}</span></td>
-        <td><span class="w-text-main">${w.product_name}</span><span class="w-text-sn">S/N: ${w.serial_number || "---"}</span></td>
-        <td><span class="w-error-msg">${w.issue_description}</span><span class="w-text-sub">${w.note || "..."}</span></td>
-        <td><span class="w-text-main">Nhận: ${fd(w.receive_date)}</span><span class="w-text-sub">Hẹn: ${fd(w.return_date)}</span></td>
-        <td style="text-align: center;">${bdg(w.status)}</td>
-        <td style="text-align: center;">
-            <button type="button" class="w-btn-edit btn-edit-warranty" data-id="${w.id}">
-                <i class="fa-solid fa-pen"></i>
-            </button>
-        </td>
-    </tr>
-  `,
-    )
+    .map((w) => {
+      const images = parseImageList(w.image_urls);
+      let imageCellHtml = `<span style="color: #cbd5e1; font-size: 13px;">---</span>`;
+
+      if (images.length > 0) {
+        const firstSrc = images[0].startsWith("http")
+          ? images[0]
+          : `${BASE_URL}/uploads/warranties/${images[0]}`;
+
+        const extraBadge =
+          images.length > 1
+            ? `<span style="position: absolute; bottom: -4px; right: -6px; background: #2563eb; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 999px; border: 1.5px solid #fff;">+${images.length - 1}</span>`
+            : "";
+
+        imageCellHtml = `
+          <div class="btn-view-warranty-images" data-id="${w.id}" title="Bấm để xem ${images.length} ảnh" style="position: relative; display: inline-block; cursor: pointer;">
+            <img src="${firstSrc}" loading="lazy" style="width: 42px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; display: block;" />
+            ${extraBadge}
+          </div>
+        `;
+      }
+
+      return `
+      <tr>
+          <td><span class="w-code">${w.ticket_code}</span></td>
+          <td><span class="w-text-main">${w.customer_name}</span><span class="w-text-sub">${w.customer_phone}</span></td>
+          <td><span class="w-text-main">${w.product_name || "---"}</span><span class="w-text-sn">S/N: ${w.serial_number || "---"}</span></td>
+          <td><span class="w-error-msg">${w.issue_description || "---"}</span><span class="w-text-sub">${w.note || "..."}</span></td>
+          <td><span class="w-text-main">Nhận: ${fd(w.receive_date)}</span><span class="w-text-sub">Hẹn: ${fd(w.return_date)}</span></td>
+          <td style="text-align: center;">${bdg(w.status)}</td>
+          <td style="text-align: center;">${imageCellHtml}</td>
+          <td style="text-align: center;">
+              <button type="button" class="w-btn-edit btn-edit-warranty" data-id="${w.id}">
+                  <i class="fa-solid fa-pen"></i>
+              </button>
+          </td>
+      </tr>
+      `;
+    })
     .join("");
 }

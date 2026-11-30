@@ -1,5 +1,10 @@
 const host = window.location.hostname;
 
-export const API_URL = (host === "localhost" || host === "127.0.0.1") 
-  ? "http://localhost:3456/api" 
-  : "http://SERVER-QUOCVUONG:3456/api";
+// 1. Xuất ra biến BASE_URL để lấy link gốc gọi ảnh & socket
+export const BASE_URL =
+  host === "localhost" || host === "127.0.0.1"
+    ? "http://localhost:3456"
+    : "http://SERVER-QUOCVUONG:3456";
+
+// 2. Xuất ra biến API_URL để gọi dữ liệu (nối thêm /api)
+export const API_URL = `${BASE_URL}/api`;
