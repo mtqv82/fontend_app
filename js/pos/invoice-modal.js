@@ -1,5 +1,5 @@
 import { checkoutOrder, getSettings } from "./../api.js";
-import { showCustomAlert } from "./../alert.js";
+import { showCustomAlert } from "../alert.js";
 import { loadAndRenderTable } from "../product.js";
 
 export async function openInvoiceModal(cart, totals, customer, clearCart) {
@@ -165,7 +165,7 @@ export async function openInvoiceModal(cart, totals, customer, clearCart) {
           window.dispatchEvent(new Event("refreshCustomers"));
           closeModal();
           clearCart();
-          loadAndRenderTable()
+          loadAndRenderTable();
           window.dispatchEvent(new Event("refreshPosProducts"));
         }
       } catch (error) {

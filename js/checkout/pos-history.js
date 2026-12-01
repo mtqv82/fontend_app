@@ -1,6 +1,6 @@
-import { fetchInvoices } from "./api.js";
-import { renderInvoiceTable } from "./pos/pos-history-ui.js";
-import { exportInvoicesToCsv } from "./pos/pos-history-export.js";
+import { fetchInvoices } from "../api.js";
+import { renderInvoiceTable } from "../pos/pos-history-ui.js";
+import { exportInvoicesToCsv } from "../pos/pos-history-export.js";
 
 let currentInvoiceRows = [];
 
