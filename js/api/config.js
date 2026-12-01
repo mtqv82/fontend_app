@@ -7,4 +7,5 @@ export const BASE_URL =
     : "http://SERVER-QUOCVUONG:3456";
 
 // 2. Xuất ra biến API_URL để gọi dữ liệu (nối thêm /api)
-export const API_URL = `${BASE_URL}/api`;
+// export const API_URL = `${BASE_URL}/api`;
+export const API_URL = `192.168.1.207:3456/api`;
