@@ -1,7 +1,6 @@
 import { io } from "https://cdn.socket.io/4.7.5/socket.io.esm.min.js";
+import { BASE_URL, API_URL } from "../../js/api/config.js";
 
-const BASE_URL = "http://192.168.1.186:3456";
-const API_URL = `${BASE_URL}/api`;
 const mobileSocket = io(BASE_URL);
 
 export async function fetchWarrantiesAPI() {
@@ -18,8 +17,6 @@ export async function updateTextAPI(id, payload) {
   });
 
   if (!res.ok) {
-    const errText = await res.text();
-    console.error("Lỗi Backend:", errText);
     throw new Error("Lỗi API: PC chưa hỗ trợ lưu Note/Text!");
   }
   return res;
