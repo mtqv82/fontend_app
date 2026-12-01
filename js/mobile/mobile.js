@@ -11,6 +11,7 @@ import {
   clearSelectedFiles,
   getSelectedFiles,
 } from "./images.js";
+import { initWarrantyPage } from "../warranty.js";
 
 let currentTicket = null;
 

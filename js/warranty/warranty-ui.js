@@ -1,4 +1,6 @@
-import { BASE_URL } from "./../../js/api/config.js"; // Nhớ trỏ lại đường dẫn cho đúng vị trí file config
+import { BASE_URL } from "./../../js/api/config.js";
+import { fetchWarranties, subscribeWarrantyEvents } from "./../../js/api/warranties.js";
+import { showCustomAlert } from "./../alert.js";
 
 function parseImageList(raw) {
   if (!raw) return [];
@@ -15,7 +17,7 @@ export function renderWarranties(data) {
   const tb = document.getElementById("warranty-table-body");
   if (!tb) return;
 
-  if (data.length === 0) {
+  if (!Array.isArray(data) || data.length === 0) {
     tb.innerHTML = `<tr><td colspan="8" style="text-align:center;">Không tìm thấy phiếu nào.</td></tr>`;
     return;
   }
@@ -27,7 +29,7 @@ export function renderWarranties(data) {
     if (s === "Đang xử lý" || s === "Đang sửa chữa") c = "ws-processing";
     else if (s === "Đang gửi hãng") c = "ws-vendor";
     else if (s === "Đã trả khách" || s === "Đã xong") c = "ws-done";
-    return `<span class="w-status-badge ${c}">${s}</span>`;
+    return `<span class="w-status-badge ${c}">${s || "Mới tiếp nhận"}</span>`;
   };
 
   tb.innerHTML = data
@@ -72,3 +74,18 @@ export function renderWarranties(data) {
     })
     .join("");
 }
+
+export async function reloadWarrantiesTable() {
+  const list = await fetchWarranties();
+  renderWarranties(list);
+}
+
+subscribeWarrantyEvents((eventName, payload) => {
+  const code = payload?.ticket_code ? ` (${payload.ticket_code})` : "";
+  const msg =
+    eventName === "new-warranty-image"
+      ? `Mobile vừa gửi thêm ảnh mới${code}`
+      : `Mobile vừa cập nhật thông tin phiếu${code}`;
+
+  showCustomAlert(msg, "success");
+});
