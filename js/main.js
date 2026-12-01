@@ -14,6 +14,8 @@ import { initPosPage } from "./pos.js";
 import { initWarrantyPage } from "./warranty.js";
 import { loadWarrantyModal } from "./../js/form/warranty-add.js";
 import { initSettingsPage } from "./settings.js";
+import { loadPosCategories } from "./categories.js";
+import { updateServerHeaderInfo } from "./manager.js";
 
 document.addEventListener("DOMContentLoaded", async () => {
   initMenuNavigation();
@@ -25,14 +27,15 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadWarrantyModal();
   await loadCustomerHTML();
   initCustomerFilters();
-
+  updateServerHeaderInfo();
+  setInterval(updateServerHeaderInfo, 30000);
   await loadPosHTML();
   await loadWarrantyHTML();
 
   await loadCategoriesAndTabs();
   initFilters();
   await loadAndRenderTable();
-
+  await loadPosCategories();
   initSettingsPage();
 });
 

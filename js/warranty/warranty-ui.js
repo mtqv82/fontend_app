@@ -1,5 +1,8 @@
 import { BASE_URL } from "./../../js/api/config.js";
-import { fetchWarranties, subscribeWarrantyEvents } from "./../../js/api/warranties.js";
+import {
+  fetchWarranties,
+  subscribeWarrantyEvents,
+} from "./../../js/api/warranties.js";
 import { showCustomAlert } from "./../alert.js";
 
 function parseImageList(raw) {
