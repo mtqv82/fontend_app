@@ -10,7 +10,7 @@
 // // export const API_URL = `${BASE_URL}/api`;
 // export const API_URL = `192.168.1.207:3456/api`;
 // 1. Gắn cứng URL gốc để gọi ảnh và socket (vì IP đã cố định)
-export const BASE_URL = "http://192.168.1.2:3456";
+export const BASE_URL = "http://192.168.1.207:3456";
 
 // 2. Xuất ra biến API_URL để gọi dữ liệu (nối thêm /api)
 export const API_URL = `${BASE_URL}/api`;
