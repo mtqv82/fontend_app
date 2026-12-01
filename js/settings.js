@@ -1,162 +1,227 @@
 import { getSettings, updateSettings } from "./api.js";
 
-// 1. Hàm khởi tạo trang Cài đặt (Gọi khi bấm sang tab Cài đặt)
-export async function initSettingsPage() {
-    renderSettingsUI();
-    await loadSettingsData();
-    bindSettingsEvents();
-}
+export async function loadSettingsHTML() {
+  try {
+    const res = await fetch("./components/settings.html");
+    if (!res.ok) throw new Error(res.statusText);
 
-// 2. Hàm vẽ giao diện HTML vào div #page-settings
-function renderSettingsUI() {
+    const html = await res.text();
     const container = document.getElementById("page-settings");
-    if (!container) return;
 
-    container.innerHTML = `
-        <style>
-            .set-wrapper { font-family: 'Segoe UI', sans-serif; max-width: 900px; margin: 0 auto; padding: 20px 0; }
-            .set-header { margin-bottom: 24px; }
-            .set-header h2 { margin: 0; font-size: 24px; color: #0f172a; font-weight: 700; }
-            .set-header p { margin: 8px 0 0 0; color: #64748b; font-size: 14px; }
-            
-            .set-card { background: #ffffff; border-radius: 12px; padding: 30px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
-            .set-row { display: flex; gap: 24px; margin-bottom: 20px; }
-            .set-col { flex: 1; display: flex; flex-direction: column; gap: 8px; }
-            
-            .set-label { font-size: 13px; font-weight: 600; color: #334155; }
-            .set-input { width: 100%; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; outline: none; transition: 0.2s; background: #f8fafc; }
-            .set-input:focus { border-color: #6366f1; background: #ffffff; box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
-            
-            .set-textarea { width: 100%; padding: 12px 14px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; outline: none; transition: 0.2s; background: #f8fafc; resize: vertical; min-height: 120px; font-family: inherit; line-height: 1.5; }
-            .set-textarea:focus { border-color: #6366f1; background: #ffffff; box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
-            
-            .set-footer { margin-top: 30px; padding-top: 20px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; align-items: center; gap: 16px; }
-            .set-msg { font-size: 14px; font-weight: 500; display: none; }
-            .set-msg.success { color: #10b981; display: block; }
-            .set-msg.error { color: #ef4444; display: block; }
-            
-            .set-btn-save { background: #6366f1; color: white; border: none; padding: 12px 30px; border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: 0.2s; font-size: 14px; }
-            .set-btn-save:hover { background: #4f46e5; }
-        </style>
-
-        <div class="set-wrapper">
-            <div class="set-header">
-                <h2><i class="fa-solid fa-store" style="color: #6366f1; margin-right: 8px;"></i> Cấu hình Cửa Hàng</h2>
-                <p>Thông tin này sẽ được in trực tiếp lên hóa đơn, báo giá và phiếu bảo hành.</p>
-            </div>
-
-            <div class="set-card">
-                <form id="form-settings">
-                    <div class="set-row">
-                        <div class="set-col">
-                            <label class="set-label">Tên cửa hàng *</label>
-                            <input type="text" id="set-name" class="set-input" placeholder="VD: MÁY TÍNH QUỐC VƯỢNG" required>
-                        </div>
-                    </div>
-
-                    <div class="set-row">
-                        <div class="set-col">
-                            <label class="set-label">Địa chỉ *</label>
-                            <input type="text" id="set-address" class="set-input" placeholder="Nhập địa chỉ đầy đủ..." required>
-                        </div>
-                    </div>
-
-                    <div class="set-row">
-                        <div class="set-col">
-                            <label class="set-label">SĐT Kinh doanh</label>
-                            <input type="text" id="set-phone-sales" class="set-input" placeholder="VD: 0943.17.13.19 - 0904.115.333">
-                        </div>
-                        <div class="set-col">
-                            <label class="set-label">SĐT Bảo hành</label>
-                            <input type="text" id="set-phone-warranty" class="set-input" placeholder="VD: 0904.115.222">
-                        </div>
-                    </div>
-
-                    <div class="set-row">
-                        <div class="set-col">
-                            <label class="set-label">Tên Fanpage</label>
-                            <input type="text" id="set-fanpage" class="set-input" placeholder="VD: quocvuongpcnd">
-                        </div>
-                        <div class="set-col">
-                            <label class="set-label">Tên Facebook (Cá nhân)</label>
-                            <input type="text" id="set-facebook" class="set-input" placeholder="VD: Trịnh Quốc Vượng">
-                        </div>
-                        <div class="set-col">
-                            <label class="set-label">Website</label>
-                            <input type="text" id="set-website" class="set-input" placeholder="VD: maytinhquocvuong.com">
-                        </div>
-                    </div>
-
-                    <div class="set-col" style="margin-top: 10px;">
-                        <label class="set-label">Điều khoản bảo hành (In mặt dưới hóa đơn)</label>
-                        <textarea id="set-warranty-terms" class="set-textarea" placeholder="Nhập các điều khoản, mỗi điều khoản xuống 1 dòng..."></textarea>
-                    </div>
-
-                    <div class="set-footer">
-                        <span id="set-message" class="set-msg"></span>
-                        <button type="submit" class="set-btn-save">
-                            <i class="fa-solid fa-floppy-disk"></i> Lưu Cấu Hình
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    `;
-}
-
-// 3. Hàm gọi API lấy data đắp vào form
-async function loadSettingsData() {
-    const data = await getSettings();
-    if (data && data.name) {
-        document.getElementById("set-name").value = data.name || "";
-        document.getElementById("set-address").value = data.address || "";
-        document.getElementById("set-phone-sales").value = data.phoneSales || "";
-        document.getElementById("set-phone-warranty").value = data.phoneWarranty || "";
-        document.getElementById("set-fanpage").value = data.fanpage || "";
-        document.getElementById("set-facebook").value = data.facebook || "";
-        document.getElementById("set-website").value = data.website || "";
-        document.getElementById("set-warranty-terms").value = data.warranty_terms || "";
+    if (container) {
+      container.innerHTML = html;
+      initTabs();
+      bindLivePreview();
+      await loadSettingsData();
+      bindSettingsEvents();
     }
+  } catch (error) {
+    console.error("Lỗi tải giao diện cài đặt:", error);
+  }
 }
 
-// 4. Hàm bắt sự kiện Submit Form để lưu lại
-function bindSettingsEvents() {
-    const form = document.getElementById("form-settings");
-    if (!form) return;
+export async function initSettingsPage() {
+  await loadSettingsHTML();
+}
 
-    form.addEventListener("submit", async (e) => {
-        e.preventDefault(); // Chặn reload trang
-        
-        // Thu thập dữ liệu từ các ô input
-        const dataToSave = {
-            name: document.getElementById("set-name").value.trim(),
-            address: document.getElementById("set-address").value.trim(),
-            phoneSales: document.getElementById("set-phone-sales").value.trim(),
-            phoneWarranty: document.getElementById("set-phone-warranty").value.trim(),
-            fanpage: document.getElementById("set-fanpage").value.trim(),
-            facebook: document.getElementById("set-facebook").value.trim(),
-            website: document.getElementById("set-website").value.trim(),
-            warranty_terms: document.getElementById("set-warranty-terms").value.trim(),
-        };
+function initTabs() {
+  const tabs = document.querySelectorAll(".qv-set-tab");
+  const panels = document.querySelectorAll(".qv-tab-panel");
 
-        const msgBox = document.getElementById("set-message");
-        msgBox.className = "set-msg"; // reset class
-        msgBox.innerHTML = "Đang lưu...";
-        msgBox.style.display = "block";
-        msgBox.style.color = "#64748b"; // Màu xám lúc đang lưu
+  tabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      tabs.forEach((t) => t.classList.remove("active"));
+      panels.forEach((p) => p.classList.remove("active"));
 
-        // Gọi API cập nhật
-        const result = await updateSettings(dataToSave);
-
-        if (result && result.success) {
-            msgBox.className = "set-msg success";
-            msgBox.innerHTML = '<i class="fa-solid fa-circle-check"></i> Đã lưu cấu hình thành công!';
-            
-            // Tự động ẩn thông báo sau 3 giây
-            setTimeout(() => { msgBox.style.display = "none"; }, 3000);
-        } else {
-            msgBox.className = "set-msg error";
-            msgBox.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> Lỗi khi lưu. Vui lòng thử lại!';
-        }
+      tab.classList.add("active");
+      const target = document.getElementById(`tab-panel-${tab.dataset.tab}`);
+      if (target) target.classList.add("active");
     });
+  });
+}
+
+function updateLivePreview() {
+  const val = (id) => document.getElementById(id)?.value.trim() || "";
+  const setText = (id, text) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+
+  setText("prev-name", val("set-name") || "MÁY TÍNH QUỐC VƯỢNG");
+  setText(
+    "prev-slogan",
+    val("set-slogan") || "PC Gaming • Đồ họa • Linh kiện • Sửa chữa",
+  );
+  setText(
+    "prev-address",
+    `Địa chỉ: ${val("set-address") || "Chưa cập nhật địa chỉ"}`,
+  );
+
+  const sales = val("set-phone-sales");
+  const warranty = val("set-phone-warranty");
+  const phoneParts = [];
+  if (sales) phoneParts.push(`KD: ${sales}`);
+  if (warranty) phoneParts.push(`BH: ${warranty}`);
+  setText(
+    "prev-phones",
+    phoneParts.length
+      ? phoneParts.join("  •  ")
+      : "KD: 0943.17.13.19 • BH: 0904.115.222",
+  );
+
+  const socialParts = [];
+  if (val("set-website")) socialParts.push(`Web: ${val("set-website")}`);
+  if (val("set-fanpage")) socialParts.push(`Page: ${val("set-fanpage")}`);
+  if (val("set-facebook")) socialParts.push(`FB: ${val("set-facebook")}`);
+  setText("prev-socials", socialParts.join("  •  ") || "maytinhquocvuong.com");
+
+  const paper = val("set-paper-size") || "A4";
+  setText("prev-paper-badge", `Khổ ${paper}`);
+
+  const prefixOrder = val("set-prefix-order") || "HD";
+  setText("prev-code-sample", `${prefixOrder}-00128`);
+
+  const bankId = val("set-bank-id");
+  const bankAcc = val("set-bank-account");
+  const bankOwner = val("set-bank-owner").toUpperCase();
+
+  if (bankId && bankAcc) {
+    setText(
+      "prev-bank-text",
+      `${bankId} - STK: ${bankAcc}${bankOwner ? ` (${bankOwner})` : ""}`,
+    );
+    const qrUrl = `https://img.vietqr.io/image/${bankId}-${bankAcc}-compact.png?accountName=${encodeURIComponent(bankOwner)}`;
+    const qrBig = document.getElementById("qv-vietqr-img");
+    const qrMini = document.getElementById("prev-qr-mini");
+    if (qrBig) qrBig.src = qrUrl;
+    if (qrMini) qrMini.src = qrUrl;
+    setText(
+      "qv-qr-desc",
+      `Đang kết nối VietQR: ${bankId} • STK ${bankAcc} ${bankOwner ? `- ${bankOwner}` : ""}`,
+    );
+  } else {
+    setText("prev-bank-text", "Chưa cấu hình tài khoản ngân hàng");
+  }
+
+  const terms = val("set-warranty-terms");
+  setText(
+    "prev-terms",
+    terms ||
+      "- Bảo hành theo tem và phiếu của cửa hàng.\n- Không bảo hành cháy nổ, vào nước, cong chân socket.",
+  );
+
+  setText(
+    "prev-thanks",
+    val("set-footer-note") || "Cảm ơn quý khách đã tin tưởng Quốc Vượng PC!",
+  );
+}
+
+function bindLivePreview() {
+  const form = document.getElementById("form-settings");
+  if (!form) return;
+  form.addEventListener("input", updateLivePreview);
+  form.addEventListener("change", updateLivePreview);
+}
+
+async function loadSettingsData() {
+  const data = await getSettings();
+  if (!data) {
+    updateLivePreview();
+    return;
+  }
+
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (el && val !== undefined && val !== null) el.value = val;
+  };
+
+  setVal("set-name", data.name);
+  setVal("set-slogan", data.slogan);
+  setVal("set-address", data.address);
+  setVal("set-tax-code", data.tax_code);
+  setVal("set-phone-sales", data.phoneSales);
+  setVal("set-phone-warranty", data.phoneWarranty);
+  setVal("set-fanpage", data.fanpage);
+  setVal("set-facebook", data.facebook);
+  setVal("set-website", data.website);
+  setVal("set-bank-id", data.bank_id);
+  setVal("set-bank-account", data.bank_account);
+  setVal("set-bank-owner", data.bank_owner);
+  setVal("set-paper-size", data.paper_size || "A4");
+  setVal("set-prefix-order", data.prefix_order || "HD");
+  setVal("set-prefix-warranty", data.prefix_warranty || "BH");
+  setVal("set-low-stock", data.low_stock_limit || 3);
+  setVal("set-footer-note", data.footer_note);
+  setVal("set-warranty-terms", data.warranty_terms);
+
+  updateLivePreview();
+}
+
+function bindSettingsEvents() {
+  const form = document.getElementById("form-settings");
+  const reloadBtn = document.getElementById("btn-reload-settings");
+
+  if (reloadBtn) {
+    reloadBtn.addEventListener("click", async () => {
+      await loadSettingsData();
+    });
+  }
+
+  if (!form) return;
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const dataToSave = {
+      name: document.getElementById("set-name")?.value.trim() || "",
+      slogan: document.getElementById("set-slogan")?.value.trim() || "",
+      address: document.getElementById("set-address")?.value.trim() || "",
+      tax_code: document.getElementById("set-tax-code")?.value.trim() || "",
+      phoneSales:
+        document.getElementById("set-phone-sales")?.value.trim() || "",
+      phoneWarranty:
+        document.getElementById("set-phone-warranty")?.value.trim() || "",
+      fanpage: document.getElementById("set-fanpage")?.value.trim() || "",
+      facebook: document.getElementById("set-facebook")?.value.trim() || "",
+      website: document.getElementById("set-website")?.value.trim() || "",
+      bank_id: document.getElementById("set-bank-id")?.value.trim() || "",
+      bank_account:
+        document.getElementById("set-bank-account")?.value.trim() || "",
+      bank_owner:
+        document.getElementById("set-bank-owner")?.value.trim().toUpperCase() ||
+        "",
+      paper_size: document.getElementById("set-paper-size")?.value || "A4",
+      prefix_order:
+        document.getElementById("set-prefix-order")?.value.trim() || "HD",
+      prefix_warranty:
+        document.getElementById("set-prefix-warranty")?.value.trim() || "BH",
+      low_stock_limit:
+        Number(document.getElementById("set-low-stock")?.value) || 3,
+      footer_note:
+        document.getElementById("set-footer-note")?.value.trim() || "",
+      warranty_terms:
+        document.getElementById("set-warranty-terms")?.value.trim() || "",
+    };
+
+    const msgBox = document.getElementById("set-message");
+    if (msgBox) {
+      msgBox.className = "qv-set-msg loading";
+      msgBox.textContent = "Đang lưu cấu hình...";
+    }
+
+    const result = await updateSettings(dataToSave);
+
+    if (!msgBox) return;
+
+    if (result && result.success) {
+      msgBox.className = "qv-set-msg success";
+      msgBox.textContent = "Đã lưu cấu hình thành công!";
+      setTimeout(() => {
+        msgBox.className = "qv-set-msg";
+      }, 3000);
+    } else {
+      msgBox.className = "qv-set-msg error";
+      msgBox.textContent = "Lỗi khi lưu. Vui lòng kiểm tra lại kết nối!";
+    }
+  });
 }

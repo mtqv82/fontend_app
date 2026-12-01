@@ -46,14 +46,14 @@
         <nav class="sidebar-menu">
           <div class="menu-group">
             <div class="menu-title">ĐIỀU HÀNH & THỐNG KÊ</div>
-            <a href="#" class="menu-item" data-target="page-dashboard">
+            <a href="#" class="menu-item active" data-target="page-dashboard">
               <i class="fa-solid fa-chart-pie"></i> Tổng quan (Dashboard)
             </a>
           </div>
 
           <div class="menu-group">
             <div class="menu-title">KHO & SẢN PHẨM</div>
-            <a href="#" class="menu-item active" data-target="page-inventory">
+            <a href="#" class="menu-item" data-target="page-inventory">
               <i class="fa-solid fa-box-open"></i> Kho Linh kiện & Laptop
             </a>
           </div>
@@ -156,10 +156,8 @@
         </header>
 
         <div class="content-wrapper">
-          <div id="page-dashboard" class="page-section">
-            <p>Chức năng đang phát triển</p>
-          </div>
-          <div id="page-inventory" class="page-section active"></div>
+          <div id="page-dashboard" class="page-section active"></div>
+          <div id="page-inventory" class="page-section"></div>
           <div id="page-pos" class="page-section"></div>
           <div id="page-customers" class="page-section"></div>
           <div id="page-warranties" class="page-section"></div>
@@ -192,9 +190,10 @@
     </script>
 
     <!-- Tải thư viện XLSX -->
+    <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="http://localhost:3456/socket.io/socket.io.js"></script>
-    <!-- Trả lại biến 'module' cho Electron -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
       if (window.tempModule) {
         module = window.tempModule;

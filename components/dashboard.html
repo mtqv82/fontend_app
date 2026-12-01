@@ -1,0 +1,203 @@
+<div
+  class="p-6 md:p-8 space-y-8 bg-[#f8fafc] min-h-screen rounded-tl-xl font-sans"
+>
+  <!-- Header: Chọn tháng -->
+  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div>
+      <h2 class="text-3xl font-extrabold text-slate-800 tracking-tight">
+        Báo cáo Tổng kết Tháng
+      </h2>
+      <p class="text-sm text-slate-500 mt-1.5 font-medium">
+        Chi tiết hoạt động kinh doanh Máy tính Quốc Vượng
+      </p>
+    </div>
+    <div
+      class="flex items-center gap-3 bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm"
+    >
+      <input
+        type="month"
+        id="dash-month-picker"
+        class="pl-3 pr-2 py-2 bg-transparent border-none text-sm font-semibold text-slate-700 focus:ring-0 cursor-pointer outline-none"
+        value="2026-11"
+      />
+      <div class="h-6 w-px bg-slate-200"></div>
+      <button
+        class="px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg hover:bg-slate-800 shadow-md shadow-slate-900/20 transition-all flex items-center gap-2"
+      >
+        <svg
+          class="w-4 h-4"
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2.5"
+            d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
+          ></path>
+        </svg>
+        In Báo cáo
+      </button>
+    </div>
+  </div>
+
+  <!-- 4 Chỉ số chốt tháng -->
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
+    <!-- Doanh thu -->
+    <div
+      class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 relative overflow-hidden"
+    >
+      <div
+        class="absolute right-0 top-0 w-24 h-24 bg-blue-50 rounded-bl-full -mr-4 -mt-4 opacity-50"
+      ></div>
+      <p class="text-sm font-semibold text-slate-500 relative z-10">
+        Tổng doanh thu
+      </p>
+      <h3
+        class="text-3xl font-extrabold text-blue-700 mt-2 relative z-10"
+        id="month-revenue"
+      >
+        0 ₫
+      </h3>
+      <p class="text-xs font-medium text-slate-400 mt-2 relative z-10">
+        Toàn bộ tiền thu vào trong tháng
+      </p>
+    </div>
+
+    <!-- Vốn / Chi phí -->
+    <div
+      class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 relative overflow-hidden"
+    >
+      <div
+        class="absolute right-0 top-0 w-24 h-24 bg-rose-50 rounded-bl-full -mr-4 -mt-4 opacity-50"
+      ></div>
+      <p class="text-sm font-semibold text-slate-500 relative z-10">
+        Vốn hàng xuất kho
+      </p>
+      <h3
+        class="text-3xl font-extrabold text-rose-600 mt-2 relative z-10"
+        id="month-expense"
+      >
+        0 ₫
+      </h3>
+      <p class="text-xs font-medium text-slate-400 mt-2 relative z-10">
+        Tổng giá trị vốn của hàng đã bán
+      </p>
+    </div>
+
+    <!-- Lợi nhuận -->
+    <div
+      class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 shadow-lg shadow-emerald-500/20 text-white relative overflow-hidden transform hover:-translate-y-1 transition-all"
+    >
+      <div
+        class="absolute right-0 top-0 w-24 h-24 bg-white/10 rounded-bl-full -mr-4 -mt-4 blur-md"
+      ></div>
+      <p class="text-sm font-medium text-emerald-50 relative z-10">
+        Lợi nhuận gộp
+      </p>
+      <h3 class="text-3xl font-extrabold mt-2 relative z-10" id="month-profit">
+        0 ₫
+      </h3>
+      <div class="mt-2 flex items-center gap-1.5 relative z-10">
+        <span
+          class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded"
+          >Lãi ròng</span
+        >
+        <span class="text-xs text-emerald-100">trên giá vốn</span>
+      </div>
+    </div>
+
+    <!-- Số lượng -->
+    <div
+      class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 relative overflow-hidden"
+    >
+      <div
+        class="absolute right-0 top-0 w-24 h-24 bg-amber-50 rounded-bl-full -mr-4 -mt-4 opacity-50"
+      ></div>
+      <p class="text-sm font-semibold text-slate-500 relative z-10">
+        Hoạt động tháng
+      </p>
+      <h3 class="text-3xl font-extrabold text-slate-800 mt-2 relative z-10">
+        <span id="month-orders">0</span
+        ><span class="text-lg font-semibold text-slate-400 ml-1">Đơn</span>
+      </h3>
+      <p
+        class="text-xs font-medium text-slate-500 mt-2 relative z-10"
+        id="month-warranties"
+      >
+        Đã xử lý 0 phiếu bảo hành
+      </p>
+    </div>
+  </div>
+
+  <!-- Phần biểu đồ -->
+  <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+    <!-- Biểu đồ 1: Doanh thu theo từng ngày trong tháng (Cột) -->
+    <div
+      class="xl:col-span-2 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm"
+    >
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800">Biến động từng ngày</h3>
+          <p class="text-xs font-medium text-slate-400 mt-1">
+            Doanh thu chi tiết từ ngày 1 đến cuối tháng
+          </p>
+        </div>
+      </div>
+      <div class="w-full relative" style="height: 320px">
+        <canvas id="dailyRevenueChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Biểu đồ 2: Cơ cấu doanh thu (Tròn) -->
+    <div
+      class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex flex-col"
+    >
+      <div class="mb-4">
+        <h3 class="text-lg font-bold text-slate-800">Cơ cấu Doanh thu</h3>
+        <p class="text-xs font-medium text-slate-400 mt-1">
+          Tỷ trọng các mảng kinh doanh
+        </p>
+      </div>
+      <div
+        class="flex-1 relative w-full flex items-center justify-center min-h-[200px]"
+      >
+        <canvas id="categoryChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bảng Top Sản Phẩm Bán Chạy -->
+  <div
+    class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden"
+  >
+    <div class="p-6 border-b border-slate-100">
+      <h3 class="text-lg font-bold text-slate-800">
+        Top 5 Bán chạy nhất tháng
+      </h3>
+      <p class="text-xs font-medium text-slate-400 mt-1">
+        Linh kiện & Sản phẩm mang lại doanh thu cao nhất
+      </p>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr
+            class="bg-slate-50 text-slate-500 text-xs uppercase font-bold tracking-wider"
+          >
+            <th class="px-6 py-4">Tên sản phẩm</th>
+            <th class="px-6 py-4 text-center">Đã bán</th>
+            <th class="px-6 py-4 text-right">Doanh thu mang lại</th>
+          </tr>
+        </thead>
+        <tbody
+          class="text-sm font-medium text-slate-700 divide-y divide-slate-100"
+          id="top-products-list"
+        >
+          <!-- JS đổ dữ liệu vào đây -->
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

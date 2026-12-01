@@ -13,9 +13,10 @@ import { loadCustomerModal } from "./../js/form/customer-add.js";
 import { initPosPage } from "./pos.js";
 import { initWarrantyPage } from "./warranty.js";
 import { loadWarrantyModal } from "./../js/form/warranty-add.js";
-import { initSettingsPage } from "./settings.js";
+import { initSettingsPage, loadSettingsHTML } from "./settings.js";
 import { loadPosCategories } from "./categories.js";
 import { updateServerHeaderInfo } from "./manager.js";
+import { initDashboardPage } from "./dashboard.js";
 
 document.addEventListener("DOMContentLoaded", async () => {
   initMenuNavigation();
@@ -26,6 +27,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadCustomerModal();
   await loadWarrantyModal();
   await loadCustomerHTML();
+  await loadDashboardHTML();
+  await loadSettingsHTML();
   initCustomerFilters();
   updateServerHeaderInfo();
   setInterval(updateServerHeaderInfo, 30000);
@@ -65,6 +68,23 @@ async function loadWarrantyHTML() {
     if (container) {
       container.innerHTML = html;
       initWarrantyPage();
+    }
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+export async function loadDashboardHTML() {
+  try {
+    const res = await fetch("./components/dashboard.html");
+    if (!res.ok) throw new Error(res.statusText);
+
+    const html = await res.text();
+    const container = document.getElementById("page-dashboard");
+
+    if (container) {
+      container.innerHTML = html;
+      initDashboardPage();
     }
   } catch (error) {
     console.error(error);
