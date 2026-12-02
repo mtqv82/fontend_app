@@ -58,13 +58,11 @@ function setupAutocomplete(inputId, listId, dataArray) {
     const map = new Map();
     for (const item of filtered) {
         if(!map.has(item.name)){
-            map.set(item.name, true);    // Đánh dấu là đã thấy tên này
-            uniqueBrands.push(item);     // Đẩy vào mảng mới
+            map.set(item.name, true);    
+            uniqueBrands.push(item);  
         }
     }
-    // ==========================================
 
-    // BƯỚC 3: In ra màn hình bằng mảng đã lọc sạch (uniqueBrands thay vì filtered)
     uniqueBrands.forEach((item) => {
       const li = document.createElement("li");
       li.textContent = item.name;
@@ -107,14 +105,22 @@ export function initFilters() {
       : "";
 
     const filtered = allProducts.filter((p) => {
-      const matchCategory =
-        currentCategory === "all" || p.category === currentCategory;
-      const matchBrand =
-        selectedBrand === "" ||
-        (p.brand && p.brand.toLowerCase().includes(selectedBrand));
-      const matchSearch =
-        p.name.toLowerCase().includes(searchText) ||
-        p.sku.toLowerCase().includes(searchText);
+      // 1. Chuẩn hóa chuỗi Category (Fix lỗi "RAM" khác "Ram" hoặc dư khoảng trắng)
+      const safeCategory = (p.category || "").toString().trim().toLowerCase();
+      const targetCategory = (currentCategory || "all").toString().trim().toLowerCase();
+      const matchCategory = 
+        targetCategory === "all" || safeCategory === targetCategory;
+
+      // 2. Chống lỗi Null cho Brand
+      const safeBrand = (p.brand || "").toString().trim().toLowerCase();
+      const matchBrand = 
+        selectedBrand === "" || safeBrand.includes(selectedBrand);
+
+      // 3. Chống lỗi Null cho Tên và SKU (Ngăn sập hàm filter)
+      const safeName = (p.name || "").toString().toLowerCase();
+      const safeSku = (p.sku || "").toString().toLowerCase();
+      const matchSearch = 
+        safeName.includes(searchText) || safeSku.includes(searchText);
 
       return matchCategory && matchBrand && matchSearch;
     });
@@ -127,13 +133,15 @@ export function initFilters() {
 
   if (tabsContainer) {
     tabsContainer.addEventListener("click", (e) => {
-      if (e.target.classList.contains("tab-btn")) {
+      // Dùng closest() để lỡ bấm trúng chữ hoặc icon bên trong nút vẫn ăn sự kiện
+      const tabBtn = e.target.closest(".tab-btn");
+      if (tabBtn) {
         document
           .querySelectorAll(".tab-btn")
           .forEach((t) => t.classList.remove("active"));
-        e.target.classList.add("active");
+        tabBtn.classList.add("active");
 
-        currentCategory = e.target.getAttribute("data-cat");
+        currentCategory = tabBtn.getAttribute("data-cat");
         filterProducts();
       }
     });
