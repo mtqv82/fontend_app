@@ -1,11 +1,10 @@
 import { showCustomAlert } from "../alert.js";
-import { openInvoiceModal } from "./invoice-modal.js";
+import { openInvoiceModal } from "./../invoice.js";
 
 export function initCheckout(getCart, clearCart) {
   let btnCheckout = document.getElementById("btn-checkout");
   if (!btnCheckout) return;
 
-  // 1. FIX LỖI NHÂN ĐÔI SỰ KIỆN: Xóa sạch event cũ trước khi gắn event mới
   const newBtn = btnCheckout.cloneNode(true);
   btnCheckout.parentNode.replaceChild(newBtn, btnCheckout);
   btnCheckout = newBtn;
@@ -21,7 +20,6 @@ export function initCheckout(getCart, clearCart) {
       return;
     }
 
-    // 2. FIX LỖI TỒN KHO: Kiểm tra số lượng trước khi mở Modal
     const outOfStockItems = cart.filter(
       (item) => item.stock !== undefined && item.qty > item.stock,
     );
@@ -45,6 +43,8 @@ export function initCheckout(getCart, clearCart) {
     let cusPhone = document.getElementById("pos-cus-phone")?.value.trim() || "";
     let cusAddress =
       document.getElementById("pos-cus-address")?.value.trim() || "";
+    let cusType =
+      document.getElementById("pos-cus-type")?.value || "Khách lẻ";
 
     const strToNum = (str) => parseInt(str.replace(/[^0-9]/g, "")) || 0;
     const totals = {
@@ -61,7 +61,7 @@ export function initCheckout(getCart, clearCart) {
       note: document.getElementById("cart-note")?.value || "",
     };
 
-    const customer = { cusName, cusPhone, cusAddress };
+    const customer = { cusName, cusPhone, cusAddress, cusType };
 
     await openInvoiceModal(cart, totals, customer, clearCart);
   });
