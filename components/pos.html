@@ -190,6 +190,39 @@
           </div>
         </div>
 
+        <div
+          class="summary-row"
+          id="cart-debt-row"
+          style="
+            display: none;
+            background: #fef2f2;
+            padding: 8px 10px;
+            border-radius: 6px;
+            border: 1px dashed #fca5a5;
+            margin-top: 8px;
+          "
+        >
+          <span style="color: #dc2626; font-weight: 600"
+            >Khách trả trước (VNĐ):</span
+          >
+          <div style="display: flex; align-items: center; gap: 10px">
+            <input
+              type="number"
+              id="cart-amount-paid"
+              value="0"
+              min="0"
+              class="input-number-right"
+              style="width: 120px"
+            />
+            <span style="font-size: 12px; color: #64748b"
+              >Còn nợ:
+              <strong id="cart-debt-amount" style="color: #dc2626"
+                >0 ₫</strong
+              ></span
+            >
+          </div>
+        </div>
+
         <div class="profit-box" style="display: none">
           <div class="profit-row">
             <span class="text-gray"

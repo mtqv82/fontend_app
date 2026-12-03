@@ -1,13 +1,12 @@
 import { getSettings } from "./api.js";
 
 export async function openInvoiceModal(cart, totals, customer, options = {}) {
-    const { 
-        isReprint = false, 
-        orderId = null, 
-        onSave = null // Hàm callback chạy khi bấm nút "Lưu & Hoàn Thành"
+    const {
+        isReprint = false,
+        orderId = null,
+        onSave = null
     } = options;
 
-    // 1. Tạo hoặc lấy Container
     let modalContainer = document.getElementById("invoice-modal-container");
     if (!modalContainer) {
         modalContainer = document.createElement("div");
@@ -15,12 +14,11 @@ export async function openInvoiceModal(cart, totals, customer, options = {}) {
         document.body.appendChild(modalContainer);
     }
 
-    // 2. Tải giao diện HTML
     try {
         const res = await fetch('./components/invoice.html');
         if (!res.ok) throw new Error("Không tìm thấy file invoice.html");
         modalContainer.innerHTML = await res.text();
-    } catch(e) {
+    } catch (e) {
         console.error(e);
         alert("Lỗi: Không tải được giao diện hóa đơn (invoice.html).");
         return;
@@ -29,7 +27,6 @@ export async function openInvoiceModal(cart, totals, customer, options = {}) {
     const modal = document.getElementById("invoice-modal");
     if (!modal) return;
 
-    // Ép CSS trực tiếp để đảm bảo luôn hiện
     modal.style.position = "fixed";
     Object.assign(modal.style, {
         top: "0", left: "0", width: "100vw", height: "100vh",
@@ -38,7 +35,6 @@ export async function openInvoiceModal(cart, totals, customer, options = {}) {
         alignItems: "center", justifyContent: "center", zIndex: "999999"
     });
 
-    // 3. Tải cấu hình DB
     let store = { name: "MÁY TÍNH QUỐC VƯỢNG", address: "", phoneSales: "", phoneWarranty: "", fanpage: "", facebook: "", website: "", warrantyTerms: "" };
     try {
         const dbSettings = await getSettings();
@@ -49,7 +45,6 @@ export async function openInvoiceModal(cart, totals, customer, options = {}) {
         console.warn("Lỗi lấy cấu hình DB");
     }
 
-    // 4. Đổ dữ liệu Header & Khách hàng
     document.getElementById("inv-store-name").textContent = store.name;
     document.getElementById("inv-store-address").textContent = store.address || "";
     document.getElementById("inv-store-sales").textContent = store.phoneSales || "";
@@ -68,7 +63,6 @@ export async function openInvoiceModal(cart, totals, customer, options = {}) {
     document.getElementById("inv-cus-phone").textContent = customer.cusPhone || "";
     document.getElementById("inv-cus-address").textContent = customer.cusAddress || "";
 
-    // 5. Đổ dữ liệu Bảng
     document.getElementById("inv-table-body").innerHTML = cart.map((item, index) => `
         <tr>
             <td style="border: 1px solid #00529c; padding: 6px 4px; text-align: center;">${index + 1}</td>
@@ -80,23 +74,34 @@ export async function openInvoiceModal(cart, totals, customer, options = {}) {
         </tr>`).join("");
 
     let tfootHtml = "";
-    if(totals.discount > 0) tfootHtml += `<tr><td colspan="4" style="border: 1px solid #00529c; padding: 8px 12px; text-align: right;">Giảm giá/Chiết khấu:</td><td style="border: 1px solid #00529c; padding: 8px 12px; text-align: right; font-weight: 500;">- ${totals.discount.toLocaleString("vi-VN")}</td><td></td></tr>`;
-    tfootHtml += `<tr style="background-color: rgba(0, 82, 156, 0.02);"><td colspan="4" style="border: 1px solid #00529c; padding: 10px 15px; text-align: right; font-weight: bold;">Tổng cộng:</td><td style="border: 1px solid #00529c; padding: 10px 12px; text-align: right; font-weight: bold; font-family: 'Segoe UI', cursive; color: #dc2626; font-size: 15px;">${totals.finalTotal.toLocaleString("vi-VN")}</td><td></td></tr>`;
+    if (totals.discount > 0) {
+        tfootHtml += `<tr><td colspan="4" style="border: 1px solid #00529c; padding: 8px 12px; text-align: right;">Giảm giá/Chiết khấu:</td><td style="border: 1px solid #00529c; padding: 8px 12px; text-align: right; font-weight: 500;">- ${totals.discount.toLocaleString("vi-VN")}</td><td></td></tr>`;
+    }
+    if (totals.vatAmount > 0) {
+        tfootHtml += `<tr><td colspan="4" style="border: 1px solid #00529c; padding: 8px 12px; text-align: right;">Thuế VAT (1.5%):</td><td style="border: 1px solid #00529c; padding: 8px 12px; text-align: right; font-weight: 500;">+ ${totals.vatAmount.toLocaleString("vi-VN")}</td><td></td></tr>`;
+    }
+
+    const methodLabel = totals.paymentMethod ? ` (${totals.paymentMethod})` : "";
+    tfootHtml += `<tr style="background-color: rgba(0, 82, 156, 0.02);"><td colspan="4" style="border: 1px solid #00529c; padding: 10px 15px; text-align: right; font-weight: bold;">Tổng cộng${methodLabel}:</td><td style="border: 1px solid #00529c; padding: 10px 12px; text-align: right; font-weight: bold; font-family: 'Segoe UI', cursive; color: #dc2626; font-size: 15px;">${totals.finalTotal.toLocaleString("vi-VN")}</td><td></td></tr>`;
+
+    if (totals.debtAmount > 0) {
+        const paid = totals.amountPaid ?? (totals.finalTotal - totals.debtAmount);
+        tfootHtml += `<tr><td colspan="4" style="border: 1px solid #00529c; padding: 6px 12px; text-align: right;">Đã thanh toán:</td><td style="border: 1px solid #00529c; padding: 6px 12px; text-align: right; font-weight: 500;">${paid.toLocaleString("vi-VN")}</td><td></td></tr>`;
+        tfootHtml += `<tr><td colspan="4" style="border: 1px solid #00529c; padding: 6px 12px; text-align: right; font-weight: bold; color: #dc2626;">Còn nợ lại:</td><td style="border: 1px solid #00529c; padding: 6px 12px; text-align: right; font-weight: bold; color: #dc2626;">${totals.debtAmount.toLocaleString("vi-VN")}</td><td></td></tr>`;
+    }
+
     document.getElementById("inv-table-foot").innerHTML = tfootHtml;
 
-    // 6. Điều khoản bảo hành
-    const termsHtml = store.warrantyTerms 
-        ? store.warrantyTerms.split('\n').map(line => `<p style="margin: 2px 0;">${line}</p>`).join('') 
+    const termsHtml = store.warrantyTerms
+        ? store.warrantyTerms.split('\n').map(line => `<p style="margin: 2px 0;">${line}</p>`).join('')
         : '<p>- Chưa thiết lập điều khoản.</p>';
     document.getElementById("inv-terms-box").innerHTML = `<p style="margin: 0 0 6px 0; font-weight: bold; text-decoration: underline;">Hình thức bảo hành:</p>${termsHtml}`;
 
-    // 7. Xử lý Trạng thái In lại (Reprint)
     const btnSave = document.getElementById("btn-save-invoice");
     if (isReprint && btnSave) {
-        btnSave.style.display = 'none'; // Ẩn nút lưu nếu chỉ là in lại
+        btnSave.style.display = 'none';
     }
 
-    // 8. Đăng ký sự kiện
     const closeModal = () => { modal.style.display = "none"; };
     document.getElementById("btn-close-invoice").addEventListener("click", closeModal);
     document.getElementById("btn-cancel-invoice").addEventListener("click", closeModal);
@@ -128,7 +133,7 @@ export async function openInvoiceModal(cart, totals, customer, options = {}) {
         btnSave.addEventListener("click", async () => {
             btnSave.disabled = true;
             btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý...';
-            await onSave(closeModal, btnSave); // Truyền hàm đóng modal ra ngoài để gọi khi lưu xong
+            await onSave(closeModal, btnSave);
         });
     }
 }
