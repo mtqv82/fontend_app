@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Story+Script&display=swap');
+@import url('../vendor/fonts/story-script.css');
 
 .sidebar-brand {
   display: flex;

@@ -14,10 +14,9 @@
     <link rel="stylesheet" href="./css/pos.css" />
     <link rel="stylesheet" href="./css/warranty.css" />
     <link rel="stylesheet" href="./css/warranty_add.css" />
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    />
+    <link rel="stylesheet" href="./vendor/fontawesome/css/all.min.css" />
+    <!-- Tailwind build sẵn (thay cho cdn.tailwindcss.com), để cuối cùng như bản CDN -->
+    <link rel="stylesheet" href="./vendor/tailwind.min.css" />
   </head>
 
   <body>
@@ -189,11 +188,9 @@
       }
     </script>
 
-    <!-- Tải thư viện XLSX -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <script src="http://localhost:3456/socket.io/socket.io.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Thư viện chạy offline (src/vendor) -->
+    <script src="./vendor/xlsx.full.min.js"></script>
+    <script src="./vendor/chart.umd.min.js"></script>
     <script>
       if (window.tempModule) {
         module = window.tempModule;

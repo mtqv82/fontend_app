@@ -1,4 +1,5 @@
 import { importExcelApi } from "../api.js";
+import { escapeHtml } from "../utils/utils.js";
 import { showCustomAlert } from "../alert.js";
 import { loadAndRenderTable } from "../product.js";
 import { initPosPage } from "../pos.js";
@@ -92,7 +93,7 @@ function initExcelImport() {
       selectedFile = e.target.files[0];
       if (selectedFile) {
         if (uploadText)
-          uploadText.innerHTML = `<span style="color: #10b981; font-weight: bold;"><i class="fa-solid fa-file-circle-check"></i> Đã chọn: ${selectedFile.name}</span>`;
+          uploadText.innerHTML = `<span style="color: #10b981; font-weight: bold;"><i class="fa-solid fa-file-circle-check"></i> Đã chọn: ${escapeHtml(selectedFile.name)}</span>`;
         if (uploadZone) uploadZone.style.borderColor = "#10b981";
         if (btnConfirm) {
           btnConfirm.disabled = false;

@@ -1,3 +1,4 @@
+import { escapeHtml } from "../utils/utils.js";
 import { updateProductFieldApi } from "../api.js";
 import { showCustomAlert } from "../alert.js";
 import { allProducts } from "../product.js";
@@ -21,17 +22,17 @@ export function renderTableData(productsToRender) {
     const tr = document.createElement("tr");
     tr.innerHTML = `
             <td>${index + 1}</td>
-            <td class="editable-cell" data-id="${p.id}" data-field="name" title="Nhấp đúp để sửa">${p.name}</td>
-           <td class="editable-cell" data-id="${p.id}" data-field="serial_numbers" style="max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="Nhấp đúp để sửa S/N">${p.serial_numbers || "N/A"}</td>
-            <td class="editable-cell" data-id="${p.id}" data-field="category" title="Nhấp đúp để sửa">${p.category}</td>
-            <td class="editable-cell" data-id="${p.id}" data-field="brand" title="Nhấp đúp để sửa">${p.brand}</td>
-            <td class="editable-cell" style="color: ${p.item_condition && p.item_condition.includes("Mới") ? "#00b074" : "#e67e22"}" data-id="${p.id}" data-field="item_condition" title="Nhấp đúp để sửa">• ${p.item_condition || p.condition}</td>
-            <td class="editable-cell" data-id="${p.id}" data-field="stock" title="Nhấp đúp để sửa"><strong>${p.stock}</strong></td>
+            <td class="editable-cell" data-id="${p.id}" data-field="name" title="Nhấp đúp để sửa">${escapeHtml(p.name)}</td>
+           <td class="editable-cell" data-id="${p.id}" data-field="serial_numbers" style="max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="Nhấp đúp để sửa S/N">${escapeHtml(p.serial_numbers || "N/A")}</td>
+            <td class="editable-cell" data-id="${p.id}" data-field="category" title="Nhấp đúp để sửa">${escapeHtml(p.category)}</td>
+            <td class="editable-cell" data-id="${p.id}" data-field="brand" title="Nhấp đúp để sửa">${escapeHtml(p.brand)}</td>
+            <td class="editable-cell" style="color: ${p.item_condition && p.item_condition.includes("Mới") ? "#00b074" : "#e67e22"}" data-id="${p.id}" data-field="item_condition" title="Nhấp đúp để sửa">• ${escapeHtml(p.item_condition || p.condition)}</td>
+            <td class="editable-cell" data-id="${p.id}" data-field="stock" title="Nhấp đúp để sửa"><strong>${escapeHtml(p.stock)}</strong></td>
             <td class="editable-cell" data-id="${p.id}" data-field="cost_price" title="Nhấp đúp để sửa">${Number(p.cost_price).toLocaleString("vi-VN")}</td>
             <td class="editable-cell" style="color: #2980b9; font-weight: 500;" data-id="${p.id}" data-field="dealer_price" title="Nhấp đúp để sửa">${Number(p.dealer_price).toLocaleString("vi-VN")}</td> 
             <td class="editable-cell" style="color: #e74c3c; font-weight: bold;" data-id="${p.id}" data-field="retail_price" title="Nhấp đúp để sửa">${Number(p.retail_price).toLocaleString("vi-VN")}</td>
-            <td class="editable-cell" data-id="${p.id}" data-field="warranty" title="Nhấp đúp để sửa">${p.warranty}</td>
-            <td class="editable-cell" data-id="${p.id}" data-field="note" title="Nhấp đúp để sửa"><span style="color: #888; font-style: italic;">${p.note || ""}</span></td>
+            <td class="editable-cell" data-id="${p.id}" data-field="warranty" title="Nhấp đúp để sửa">${escapeHtml(p.warranty)}</td>
+            <td class="editable-cell" data-id="${p.id}" data-field="note" title="Nhấp đúp để sửa"><span style="color: #888; font-style: italic;">${escapeHtml(p.note)}</span></td>
             <td><button class="btn btn-red btn-delete" data-id="${p.id}" title="Xóa"><i class="fa-solid fa-trash"></i></button></td>
         `;
     tbody.appendChild(tr);

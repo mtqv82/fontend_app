@@ -1,4 +1,5 @@
 import { fetchCategories } from "./api.js";
+import { escapeHtml } from "./utils/utils.js";
 
 export async function loadPosCategories() {
   const selectEl = document.getElementById("posCategoryFilter");
@@ -10,7 +11,7 @@ export async function loadPosCategories() {
     .map((cat) => {
       const value = typeof cat === "object" ? cat.name : cat;
       const label = typeof cat === "object" ? cat.name : cat;
-      return `<option value="${value}">${label}</option>`;
+      return `<option value="${escapeHtml(value)}">${escapeHtml(label)}</option>`;
     })
     .join("");
 

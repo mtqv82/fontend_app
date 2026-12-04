@@ -1,3 +1,4 @@
+import { escapeHtml } from "../utils/utils.js";
 import { fetchCategories, fetchBrands } from "../api.js";
 import { allProducts } from "../product.js";
 import { renderTableData } from "./product-ui.js";
@@ -15,7 +16,7 @@ export async function loadCategoriesAndTabs() {
       '<button class="tab-btn active" data-cat="all">Tất cả</button>';
     allCategories.forEach(
       (c) =>
-        (tabsContainer.innerHTML += `<button class="tab-btn" data-cat="${c.name}">${c.name}</button>`),
+        (tabsContainer.innerHTML += `<button class="tab-btn" data-cat="${escapeHtml(c.name)}">${escapeHtml(c.name)}</button>`),
     );
   }
 
@@ -24,7 +25,7 @@ export async function loadCategoriesAndTabs() {
     categorySelect.innerHTML = "";
     allCategories.forEach(
       (c) =>
-        (categorySelect.innerHTML += `<option value="${c.name}">${c.name}</option>`),
+        (categorySelect.innerHTML += `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`),
     );
   }
 

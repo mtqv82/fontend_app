@@ -1,3 +1,4 @@
+import { escapeHtml } from "./utils/utils.js";
 import { fetchProducts, fetchCustomers } from "./api.js";
 import { initCheckout } from "./pos/pos-checkout.js";
 import { initPosHistory } from "./pos/pos-history.js";
@@ -70,10 +71,10 @@ export function renderPosProducts(data) {
 
     card.innerHTML = `
       <div class="pc-meta">
-          <span class="pc-sku">${p.sku}</span>
-          <span class="pc-stock">Tồn kho: ${p.stock}</span>
+          <span class="pc-sku">${escapeHtml(p.sku)}</span>
+          <span class="pc-stock">Tồn kho: ${escapeHtml(p.stock)}</span>
       </div>
-      <div class="pc-name" title="${p.name}">${p.name}</div>
+      <div class="pc-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
       <div class="pc-action">
           <div class="pc-price-box">
               <span class="pc-price-label">${priceLabel}</span>

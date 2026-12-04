@@ -5,6 +5,7 @@ import {
   getWarrantyByIdAPI,
 } from "./api.js";
 import { startScanner, stopScanner } from "./scanner.js";
+import { escapeHtml } from "../utils/utils.js";
 import {
   handleFileInput,
   removeImage,
@@ -20,8 +21,8 @@ function showToast(message, type = "success") {
   toast.className = type === "error" ? "error show" : "show";
   toast.innerHTML =
     type === "error"
-      ? `<i class="fa-solid fa-circle-exclamation"></i> <span>${message}</span>`
-      : `<i class="fa-solid fa-circle-check"></i> <span>${message}</span>`;
+      ? `<i class="fa-solid fa-circle-exclamation"></i> <span>${escapeHtml(message)}</span>`
+      : `<i class="fa-solid fa-circle-check"></i> <span>${escapeHtml(message)}</span>`;
   setTimeout(() => {
     toast.classList.remove("show");
   }, 2500);
@@ -58,15 +59,15 @@ async function loadTickets() {
         else if (w.status === "Đã xong") badgeClass = "status-da-xong";
 
         return `
-        <div class="ticket-card" onclick='openTicket(${JSON.stringify(w).replace(/'/g, "&#39;")})'>
+        <div class="ticket-card" onclick="openTicket(${escapeHtml(JSON.stringify(w))})">
           <div class="tc-header">
-            <h3>${w.ticket_code}</h3>
-            <span class="badge-status ${badgeClass}">${w.status || "Mới"}</span>
+            <h3>${escapeHtml(w.ticket_code)}</h3>
+            <span class="badge-status ${badgeClass}">${escapeHtml(w.status || "Mới")}</span>
           </div>
           <div class="tc-body">
-            <p><i class="fa-solid fa-user"></i> <b>${w.customer_name || "Khách lẻ"}</b></p>
-            <p><i class="fa-solid fa-laptop"></i> ${w.product_name || "---"}</p>
-            <p><i class="fa-solid fa-triangle-exclamation"></i> ${w.issue_description || "---"}</p>
+            <p><i class="fa-solid fa-user"></i> <b>${escapeHtml(w.customer_name || "Khách lẻ")}</b></p>
+            <p><i class="fa-solid fa-laptop"></i> ${escapeHtml(w.product_name || "---")}</p>
+            <p><i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(w.issue_description || "---")}</p>
           </div>
         </div>`;
       })

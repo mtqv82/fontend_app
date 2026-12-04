@@ -1,3 +1,4 @@
+import { escapeHtml } from "../utils/utils.js";
 import { showCustomAlert } from "../alert.js";
 
 export let cart = [];
@@ -76,7 +77,7 @@ export function renderCart() {
     div.className = "cart-item";
     div.innerHTML = `
             <div class="ci-header">
-                <span class="ci-name">${index + 1}. ${item.name}</span>
+                <span class="ci-name">${index + 1}. ${escapeHtml(item.name)}</span>
                 <button class="ci-remove" title="Xóa"><i class="fa-solid fa-xmark"></i></button>
             </div>
             
@@ -96,10 +97,10 @@ export function renderCart() {
             
             <div class="ci-footer" style="display: flex; gap: 10px; position: relative;">
                 <div style="flex: 1; position: relative;">
-                    <input type="text" class="ci-input-serial" autocomplete="off" value="${item.serial_note}" placeholder="Nhập Serial (S/N) hoặc ghi chú...">
+                    <input type="text" class="ci-input-serial" autocomplete="off" value="${escapeHtml(item.serial_note)}" placeholder="Nhập Serial (S/N) hoặc ghi chú...">
                     <ul class="custom-suggest-list sn-suggest-list" style="display: none; top: 100%; position: absolute; width: 100%; z-index: 10; margin-top: 4px;"></ul>
                 </div>
-                <input type="text" class="ci-input-warranty" value="${item.warranty || ""}" placeholder="BH (VD: 12T)" style="width: 80px;">
+                <input type="text" class="ci-input-warranty" value="${escapeHtml(item.warranty)}" placeholder="BH (VD: 12T)" style="width: 80px;">
             </div>
         `;
 
@@ -171,7 +172,7 @@ export function renderCart() {
       );
 
       if (matches.length > 0) {
-        snList.innerHTML = matches.map((s) => `<li>${s}</li>`).join("");
+        snList.innerHTML = matches.map((s) => `<li>${escapeHtml(s)}</li>`).join("");
         snList.style.display = "block";
       } else {
         snList.style.display = "none";

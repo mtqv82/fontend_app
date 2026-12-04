@@ -496,6 +496,32 @@
       <div class="qv-set-body">
         <!-- TAB 1: THÔNG TIN CỬA HÀNG -->
         <div class="qv-tab-panel active" id="tab-panel-general">
+          <div id="server-conn-box" style="display: none">
+            <h4 class="qv-sec-heading">Kết nối Máy chủ (riêng máy này)</h4>
+            <div class="qv-form-row">
+              <div class="qv-field">
+                <label class="qv-label">Địa chỉ máy chủ (IP:cổng)</label>
+                <input
+                  type="text"
+                  id="set-server-url"
+                  class="qv-input"
+                  placeholder="192.168.1.186:3456"
+                />
+                <small id="server-conn-hint" style="color: #64748b"></small>
+              </div>
+              <div class="qv-field" style="justify-content: flex-end">
+                <div style="display: flex; gap: 8px">
+                  <button type="button" id="btn-test-server" class="qv-btn qv-btn-secondary">
+                    Kiểm tra
+                  </button>
+                  <button type="button" id="btn-save-server" class="qv-btn qv-btn-primary">
+                    Lưu & tải lại
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <h4 class="qv-sec-heading">Định danh & Địa chỉ</h4>
           <div class="qv-form-row">
             <div class="qv-field">

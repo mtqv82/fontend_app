@@ -1,3 +1,5 @@
+import { escapeHtml } from "./utils/utils.js";
+
 export function showCustomAlert(
   message,
   type = "warning",
@@ -13,8 +15,8 @@ export function showCustomAlert(
         <div class="custom-alert-overlay" id="custom-alert-overlay">
             <div class="custom-alert-box">
                 <div class="alert-icon ${type}"><i class="fa-solid ${iconClass}"></i></div>
-                <h3 class="alert-title">${title}</h3>
-                <p class="alert-message">${message}</p>
+                <h3 class="alert-title">${escapeHtml(title)}</h3>
+                <p class="alert-message">${escapeHtml(message)}</p>
             </div>
         </div>
     `;

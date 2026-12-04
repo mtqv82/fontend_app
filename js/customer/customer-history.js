@@ -1,3 +1,4 @@
+import { escapeHtml } from "../utils/utils.js";
 import { fetchCustomerHistory, returnInvoiceItemsApi } from "./../api.js";
 import { showCustomAlert } from "./../alert.js";
 import { initPosPage } from "../pos.js";
@@ -157,13 +158,13 @@ export function initCustomerHistoryEventInList() {
                     } else {
                         items.forEach((item, idx) => {
                             const price = Number(item.price || item.retailPrice || 0);
-                            const safeItem = JSON.stringify(item).replace(/'/g, "&#39;");
+                            const safeItem = escapeHtml(JSON.stringify(item));
                             returnHtml += `
                                 <div style="display: flex; align-items: center; gap: 15px; background: white; padding: 10px 15px; border-radius: 6px; border: 1px solid #cbd5e1; margin-bottom: 8px;">
-                                    <input type="checkbox" id="rt-chk-${inv.id}-${idx}" class="rt-item-checkbox-${inv.id}" data-index="${idx}" data-item='${safeItem}' style="transform: scale(1.3); cursor: pointer;">
+                                    <input type="checkbox" id="rt-chk-${inv.id}-${idx}" class="rt-item-checkbox-${inv.id}" data-index="${idx}" data-item="${safeItem}" style="transform: scale(1.3); cursor: pointer;">
                                     
                                     <div style="flex: 1; cursor: pointer;">
-                                        <label for="rt-chk-${inv.id}-${idx}" style="margin: 0; font-size: 14px; color: #1e293b; font-weight: bold; cursor: pointer;">${item.name}</label>
+                                        <label for="rt-chk-${inv.id}-${idx}" style="margin: 0; font-size: 14px; color: #1e293b; font-weight: bold; cursor: pointer;">${escapeHtml(item.name)}</label>
                                         <div style="color: #64748b; font-size: 12px; margin-top: 3px;">
                                             Đơn giá: <span style="color:#e74c3c; font-weight:500;">${price.toLocaleString("vi-VN")} đ</span> | Đã mua: <strong>${item.qty}</strong>
                                         </div>
@@ -182,7 +183,7 @@ export function initCustomerHistoryEventInList() {
                         <tr style="background: #fff; transition: background 0.2s;">
                             <td style="padding: 15px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top;">${dateStr}</td>
                             <td style="padding: 15px 10px; border-bottom: 1px solid #f1f5f9; color: ${isFullyReturned ? '#94a3b8' : '#475569'}; text-decoration: ${isFullyReturned ? 'line-through' : 'none'}; font-size: 14px; white-space: pre-line; line-height: 1.5; vertical-align: top;">
-                                ${inv.items_list || 'Không có chi tiết'}
+                                ${escapeHtml(inv.items_list || 'Không có chi tiết')}
                             </td>
                             <td style="padding: 15px 10px; text-align: right; color: ${isFullyReturned ? '#94a3b8' : '#2563eb'}; font-weight: bold; border-bottom: 1px solid #f1f5f9; vertical-align: top;">
                                 ${Number(inv.final_total).toLocaleString("vi-VN")} ₫

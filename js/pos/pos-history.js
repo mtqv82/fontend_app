@@ -1,4 +1,5 @@
 import { fetchInvoices, updateInvoiceField } from "./../api.js";
+import { escapeHtml } from "../utils/utils.js";
 import { renderInvoiceTable } from "./pos-history-ui.js";
 import { exportInvoicesToCsv } from "./pos-history-export.js";
 import { showCustomAlert } from "../alert.js";
@@ -107,7 +108,7 @@ export function initPosHistory() {
               cell.dataset.val = newVal;
 
               // Tùy biến text hiển thị nếu rỗng
-              let displayHtml = newVal;
+              let displayHtml = escapeHtml(newVal);
               if (newVal === "") {
                 if (cell.dataset.field === "invoice_note")
                   displayHtml =
@@ -143,7 +144,7 @@ export function initPosHistory() {
               // Rollback lại UI nếu Backend báo lỗi
               cell.dataset.val = currentVal;
               displayEl.innerHTML =
-                currentVal || "<em style='color:#cbd5e1;'>---</em>";
+                escapeHtml(currentVal) || "<em style='color:#cbd5e1;'>---</em>";
             }
           }
         }

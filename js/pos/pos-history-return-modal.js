@@ -1,6 +1,6 @@
 // file: pos-history-return-modal.js
 
-import { fmtDate } from "./../utils/utils.js";
+import { fmtDate, escapeHtml } from "./../utils/utils.js";
 
 export function showReturnedModal(returnedRows) {
   let oldModal = document.getElementById("return-modal-overlay");
@@ -14,9 +14,9 @@ export function showReturnedModal(returnedRows) {
     return `
       <tr style="border-bottom: 1px solid #f1f5f9; background: #fafafa;">
         <td style="padding: 12px; color: #64748b; font-size: 13px;">${fmtDate(r.created_at)}</td>
-        <td style="padding: 12px; font-weight: bold; color: #4338ca;">${r.customer_name || "Khách lẻ"}<br><span style="font-weight: normal; color: #64748b; font-size: 12px;">${r.customer_phone || ""}</span></td>
-        <td style="padding: 12px;">${r.product_name} ${r.serials ? `<br><span style="font-size: 12px; color: #2563eb;">S/N: ${r.serials}</span>` : ""}</td>
-        <td style="padding: 12px; color: #64748b; font-size: 13px;">${r.invoice_note || "---"}</td>
+        <td style="padding: 12px; font-weight: bold; color: #4338ca;">${escapeHtml(r.customer_name || "Khách lẻ")}<br><span style="font-weight: normal; color: #64748b; font-size: 12px;">${escapeHtml(r.customer_phone)}</span></td>
+        <td style="padding: 12px;">${escapeHtml(r.product_name)} ${r.serials ? `<br><span style="font-size: 12px; color: #2563eb;">S/N: ${escapeHtml(r.serials)}</span>` : ""}</td>
+        <td style="padding: 12px; color: #64748b; font-size: 13px;">${escapeHtml(r.invoice_note || "---")}</td>
       </tr>
     `;
   }).join("");

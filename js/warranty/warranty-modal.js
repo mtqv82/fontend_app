@@ -1,3 +1,5 @@
+import { escapeHtml } from "../utils/utils.js";
+
 export function openWrModal(data = null) {
   const modal = document.getElementById("wr-main-modal");
   if (!modal) return;
@@ -24,7 +26,7 @@ export function openWrModal(data = null) {
 
   if (data) {
     if (title)
-      title.innerHTML = `<i class="fa-solid fa-shield-halved"></i> Cập nhật phiếu: ${data.ticket_code}`;
+      title.innerHTML = `<i class="fa-solid fa-shield-halved"></i> Cập nhật phiếu: ${escapeHtml(data.ticket_code)}`;
     document.getElementById("wr-id").value = data.id;
     document.getElementById("wr-cus-name").value = data.customer_name || "";
     document.getElementById("wr-cus-phone").value = data.customer_phone || "";
@@ -76,9 +78,9 @@ export function showCustomerSuggest(val, allWarranties) {
     suggestBox.innerHTML = uniqueCustomers
       .map(
         (c) => `
-      <div class="wr-suggest-item" data-name="${c.name}" data-phone="${c.phone}">
-          <strong style="color: #e11d48;"><i class="fa-regular fa-user" style="margin-right:4px;"></i> ${c.name}</strong>
-          <span style="color: #64748b; font-size: 12px;"><i class="fa-solid fa-phone" style="font-size: 10px; margin-right:4px;"></i> ${c.phone}</span>
+      <div class="wr-suggest-item" data-name="${escapeHtml(c.name)}" data-phone="${escapeHtml(c.phone)}">
+          <strong style="color: #e11d48;"><i class="fa-regular fa-user" style="margin-right:4px;"></i> ${escapeHtml(c.name)}</strong>
+          <span style="color: #64748b; font-size: 12px;"><i class="fa-solid fa-phone" style="font-size: 10px; margin-right:4px;"></i> ${escapeHtml(c.phone)}</span>
       </div>
     `,
       )

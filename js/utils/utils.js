@@ -15,3 +15,12 @@ export const fmtDate = (d) => {
 export const stripHtml = (html) => String(html || "").replace(/<[^>]*>?/gm, "").trim();
 
 export const escapeAttr = (str) => String(str || "").replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** Escape chuỗi trước khi chèn vào HTML (nội dung thẻ hoặc giá trị thuộc tính). */
+export const escapeHtml = (v) =>
+  String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");

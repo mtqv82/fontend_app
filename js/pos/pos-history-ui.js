@@ -1,6 +1,6 @@
 // file: pos-history-ui.js
 
-import { fmtMoney, fmtDate, stripHtml, escapeAttr } from "../utils/utils.js";
+import { fmtMoney, fmtDate, stripHtml, escapeAttr, escapeHtml } from "../utils/utils.js";
 import { showReturnedModal } from "./pos-history-return-modal.js";
 
 export function renderInvoiceTable(rows) {
@@ -79,11 +79,11 @@ export function renderInvoiceTable(rows) {
       const safeCategory = escapeAttr(r.category || "Linh kiện");
 
       const itemDesc = serials
-        ? `<span class="cell-content" style="display:block; font-weight: 600; color: #1e293b; font-size: 13.5px; white-space: normal;" title="${safeProdNameAttr}">${prodName}</span>
+        ? `<span class="cell-content" style="display:block; font-weight: 600; color: #1e293b; font-size: 13.5px; white-space: normal;" title="${safeProdNameAttr}">${escapeHtml(prodName)}</span>
            <span style="font-size: 12px; color: #2563eb; background: #eff6ff; padding: 2px 6px; border-radius: 4px; margin-top: 4px; display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px;" title="${safeSerials}">
              <i class="fa-solid fa-barcode"></i> S/N: ${safeSerials}
            </span>`
-        : `<span class="cell-content" style="font-weight: 600; color: #1e293b; font-size: 13.5px; display: block; white-space: normal;" title="${safeProdNameAttr}">${prodName}</span>`;
+        : `<span class="cell-content" style="font-weight: 600; color: #1e293b; font-size: 13.5px; display: block; white-space: normal;" title="${safeProdNameAttr}">${escapeHtml(prodName)}</span>`;
 
       const profitUI = profit > 0
           ? `<span style="background: #dcfce7; color: #15803d; padding: 4px 8px; border-radius: 6px; font-weight: bold; font-size: 13px;">+${fmtMoney(profit)}</span>`

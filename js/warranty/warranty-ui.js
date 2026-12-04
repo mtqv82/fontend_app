@@ -4,6 +4,7 @@ import {
   subscribeWarrantyEvents,
 } from "./../../js/api/warranties.js";
 import { showCustomAlert } from "./../alert.js";
+import { escapeHtml } from "../utils/utils.js";
 
 function parseImageList(raw) {
   if (!raw) return [];
@@ -32,7 +33,7 @@ export function renderWarranties(data) {
     if (s === "Đang xử lý" || s === "Đang sửa chữa") c = "ws-processing";
     else if (s === "Đang gửi hãng") c = "ws-vendor";
     else if (s === "Đã trả khách" || s === "Đã xong") c = "ws-done";
-    return `<span class="w-status-badge ${c}">${s || "Mới tiếp nhận"}</span>`;
+    return `<span class="w-status-badge ${c}">${escapeHtml(s || "Mới tiếp nhận")}</span>`;
   };
 
   tb.innerHTML = data
@@ -60,10 +61,10 @@ export function renderWarranties(data) {
 
       return `
       <tr>
-          <td><span class="w-code">${w.ticket_code}</span></td>
-          <td><span class="w-text-main">${w.customer_name}</span><span class="w-text-sub">${w.customer_phone}</span></td>
-          <td><span class="w-text-main">${w.product_name || "---"}</span><span class="w-text-sn">S/N: ${w.serial_number || "---"}</span></td>
-          <td><span class="w-error-msg">${w.issue_description || "---"}</span><span class="w-text-sub">${w.note || "..."}</span></td>
+          <td><span class="w-code">${escapeHtml(w.ticket_code)}</span></td>
+          <td><span class="w-text-main">${escapeHtml(w.customer_name)}</span><span class="w-text-sub">${escapeHtml(w.customer_phone)}</span></td>
+          <td><span class="w-text-main">${escapeHtml(w.product_name || "---")}</span><span class="w-text-sn">S/N: ${escapeHtml(w.serial_number || "---")}</span></td>
+          <td><span class="w-error-msg">${escapeHtml(w.issue_description || "---")}</span><span class="w-text-sub">${escapeHtml(w.note || "...")}</span></td>
           <td><span class="w-text-main">Nhận: ${fd(w.receive_date)}</span><span class="w-text-sub">Hẹn: ${fd(w.return_date)}</span></td>
           <td style="text-align: center;">${bdg(w.status)}</td>
           <td style="text-align: center;">${imageCellHtml}</td>

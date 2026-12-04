@@ -1,10 +1,14 @@
 import { allWarranties, parseImageList } from "./warranty-core.js";
 import { renderWarrantyGallery } from "./warranty-render.js";
+import { getSocket } from "../api/socket.js";
 
-export function initWarrantySocket(baseUrl, onFilter) {
-  if (typeof window.io === "undefined") return;
+export function initWarrantySocket(_baseUrl, onFilter) {
+  getSocket()
+    .then((socket) => attachWarrantyHandlers(socket, onFilter))
+    .catch(() => {});
+}
 
-  const socket = window.io(baseUrl);
+function attachWarrantyHandlers(socket, onFilter) {
 
   socket.on("new-warranty-image", (data) => {
     if (!data || !data.ticket_code) return;

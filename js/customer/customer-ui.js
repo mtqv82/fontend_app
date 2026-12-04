@@ -1,3 +1,4 @@
+import { escapeHtml } from "../utils/utils.js";
 import { attachCustomerDoubleEdit } from "./customer-edit.js";
 import { initCustomerHistoryEventInList } from "./customer-history.js";
 
@@ -26,16 +27,16 @@ export function renderCustomerTable(filteredData, allData, refreshCallback) {
     return `
         <tr>
             <td>${index + 1}</td>
-            <td><strong>${c.customer_code}</strong></td>
-            <td class="editable-cell" data-id="${c.id}" data-field="name" title="Nhấp đúp để sửa"><strong>${c.name}</strong></td>
-            <td class="editable-cell" style="color: #2563eb; font-weight: 500;" data-id="${c.id}" data-field="phone" title="Nhấp đúp để sửa">${c.phone}</td>
-            <td class="editable-cell" data-id="${c.id}" data-field="type" title="Nhấp đúp để sửa"><span class="badge ${badgeClass}">${icon} ${c.type}</span></td>
-            <td class="editable-cell" data-id="${c.id}" data-field="address" title="Nhấp đúp để sửa">${c.address || ""}</td>
-            <td class="editable-cell" data-id="${c.id}" data-field="note" title="Nhấp đúp để sửa"><span style="color: #64748b;">${c.note || ""}</span></td>
+            <td><strong>${escapeHtml(c.customer_code)}</strong></td>
+            <td class="editable-cell" data-id="${c.id}" data-field="name" title="Nhấp đúp để sửa"><strong>${escapeHtml(c.name)}</strong></td>
+            <td class="editable-cell" style="color: #2563eb; font-weight: 500;" data-id="${c.id}" data-field="phone" title="Nhấp đúp để sửa">${escapeHtml(c.phone)}</td>
+            <td class="editable-cell" data-id="${c.id}" data-field="type" title="Nhấp đúp để sửa"><span class="badge ${badgeClass}">${icon} ${escapeHtml(c.type)}</span></td>
+            <td class="editable-cell" data-id="${c.id}" data-field="address" title="Nhấp đúp để sửa">${escapeHtml(c.address)}</td>
+            <td class="editable-cell" data-id="${c.id}" data-field="note" title="Nhấp đúp để sửa"><span style="color: #64748b;">${escapeHtml(c.note)}</span></td>
             <td><strong>${Number(c.total_spent || 0).toLocaleString("vi-VN")} ₫</strong></td>
             <td>
                 <!-- ĐÃ BỔ SUNG data-id Ở DÒNG DƯỚI ĐÂY -->
-                <button class="btn-history btn-view-cus-history" data-id="${c.id}" data-phone="${c.phone}">
+                <button class="btn-history btn-view-cus-history" data-id="${c.id}" data-phone="${escapeHtml(c.phone)}">
                     ${c.order_count || 0} đơn <i class="fa-solid fa-eye"></i>
                 </button>
             </td>

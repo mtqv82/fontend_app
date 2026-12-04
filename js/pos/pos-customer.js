@@ -1,3 +1,4 @@
+import { escapeHtml } from "../utils/utils.js";
 import { fetchCustomers } from "../api.js";
 
 export function initCustomerSuggest(initialCustomers) {
@@ -50,8 +51,8 @@ export function initCustomerSuggest(initialCustomers) {
           .map(
             (c) => `
           <li style="padding: 10px 15px; cursor: pointer; border-bottom: 1px solid #f1f5f9; color: #0f172a;" data-id="${c.id}" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='white'">
-            <div style="font-weight: 600; font-size: 14px;">${c.name || "Chưa có tên"}</div>
-            <div style="font-size: 12px; color: #64748b;">SĐT: ${c.phone || "Trống"} ${c.address ? ` - ĐC: ${c.address}` : ""}</div>
+            <div style="font-weight: 600; font-size: 14px;">${escapeHtml(c.name || "Chưa có tên")}</div>
+            <div style="font-size: 12px; color: #64748b;">SĐT: ${escapeHtml(c.phone || "Trống")} ${c.address ? ` - ĐC: ${escapeHtml(c.address)}` : ""}</div>
           </li>
         `,
           )

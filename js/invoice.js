@@ -1,4 +1,5 @@
 import { getSettings } from "./api.js";
+import { escapeHtml } from "./utils/utils.js";
 
 export async function openInvoiceModal(cart, totals, customer, options = {}) {
     try {
@@ -88,11 +89,11 @@ export async function openInvoiceModal(cart, totals, customer, options = {}) {
         document.getElementById("inv-table-body").innerHTML = cart.map((item, index) => `
             <tr>
                 <td style="border: 1px solid #00529c; padding: 6px 4px; text-align: center;">${index + 1}</td>
-                <td style="border: 1px solid #00529c; padding: 6px;">${item.name} ${item.serial_note ? `<br><i style="font-size: 11px;">S/N: ${item.serial_note}</i>` : ""}</td>
+                <td style="border: 1px solid #00529c; padding: 6px;">${escapeHtml(item.name)} ${item.serial_note ? `<br><i style="font-size: 11px;">S/N: ${escapeHtml(item.serial_note)}</i>` : ""}</td>
                 <td style="border: 1px solid #00529c; padding: 6px; text-align: center;">${item.qty}</td>
                 <td style="border: 1px solid #00529c; padding: 6px; text-align: right;">${item.price.toLocaleString("vi-VN")}</td>
                 <td style="border: 1px solid #00529c; padding: 6px; text-align: right;">${(item.price * item.qty).toLocaleString("vi-VN")}</td>
-                <td style="border: 1px solid #00529c; padding: 6px; text-align: center;">${item.warranty || ""}</td>
+                <td style="border: 1px solid #00529c; padding: 6px; text-align: center;">${escapeHtml(item.warranty)}</td>
             </tr>`).join("");
 
         let tfootHtml = "";
@@ -116,7 +117,7 @@ export async function openInvoiceModal(cart, totals, customer, options = {}) {
         if(tableFoot) tableFoot.innerHTML = tfootHtml;
 
         const termsHtml = store.warrantyTerms
-            ? store.warrantyTerms.split('\n').map(line => `<p style="margin: 2px 0;">${line}</p>`).join('')
+            ? store.warrantyTerms.split('\n').map(line => `<p style="margin: 2px 0;">${escapeHtml(line)}</p>`).join('')
             : '<p>- Chưa thiết lập điều khoản.</p>';
             
         const termsBox = document.getElementById("inv-terms-box");

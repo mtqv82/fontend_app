@@ -1,7 +1,5 @@
-import { io } from "https://cdn.socket.io/4.7.5/socket.io.esm.min.js";
-import { API_URL, BASE_URL } from "./config.js";
-
-const warrantySocket = io(BASE_URL);
+import { API_URL } from "./config.js";
+import { onSocketEvents } from "./socket.js";
 
 export async function fetchWarranties() {
   try {
@@ -85,13 +83,10 @@ export function subscribeWarrantyEvents(onUpdate) {
   const handleUpdated = (payload) => onUpdate("warranty-updated", payload);
   const handleNewImage = (payload) => onUpdate("new-warranty-image", payload);
 
-  warrantySocket.on("warranty-updated", handleUpdated);
-  warrantySocket.on("new-warranty-image", handleNewImage);
-
-  return () => {
-    warrantySocket.off("warranty-updated", handleUpdated);
-    warrantySocket.off("new-warranty-image", handleNewImage);
-  };
+  return onSocketEvents({
+    "warranty-updated": handleUpdated,
+    "new-warranty-image": handleNewImage,
+  });
 }
 
 export async function getSettings() {
