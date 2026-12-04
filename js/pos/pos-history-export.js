@@ -19,12 +19,15 @@ export function exportInvoicesToCsv(rows) {
     "BẢO HÀNH",
     "GHI CHÚ",
     "CÔNG NỢ",
+    "SỐ HĐ",
+    "THANH TOÁN",
     "SX",
     "CL",
   ];
 
   const escapeCsv = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
 
+  const seen = new Set();
   const lines = [
     headers.map(escapeCsv).join(","),
     ...rows.map((r) => {
@@ -32,7 +35,10 @@ export function exportInvoicesToCsv(rows) {
       const price = Number(r.price) || 0;
       const cost = Number(r.cost_price) || 0;
       const lineTotal = price * qty;
-      const discount = Number(r.discount) || 0;
+      // Giảm giá / công nợ là của cả hóa đơn: chỉ ghi ở dòng đầu tiên
+      const first = !seen.has(r.invoice_id);
+      seen.add(r.invoice_id);
+      const discount = first ? Number(r.discount) || 0 : 0;
       const remaining = Math.max(lineTotal - discount, 0);
       const profit = (price - cost) * qty - discount;
       const itemDesc = r.serials
@@ -53,7 +59,9 @@ export function exportInvoicesToCsv(rows) {
         remaining,
         r.warranty || "",
         r.invoice_note || "",
-        0,
+        first ? Number(r.debt_amount) || 0 : 0,
+        r.invoice_id,
+        r.payment_method || "",
         cost * qty,
         profit,
       ]

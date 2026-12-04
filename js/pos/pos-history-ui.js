@@ -1,163 +1,161 @@
-// file: pos-history-ui.js
+// Danh sách hóa đơn: gộp theo hóa đơn, thẻ tổng hợp, trạng thái nợ
+import { fmtMoney, escapeHtml } from "../utils/utils.js";
 
-import { fmtMoney, fmtDate, stripHtml, escapeAttr, escapeHtml } from "../utils/utils.js";
-import { showReturnedModal } from "./pos-history-return-modal.js";
+const p2 = (n) => String(n).padStart(2, "0");
+const fmtDT = (d) => {
+  const dt = new Date(d);
+  return isNaN(dt) ? "" : `${p2(dt.getDate())}/${p2(dt.getMonth() + 1)}/${dt.getFullYear()} ${p2(dt.getHours())}:${p2(dt.getMinutes())}`;
+};
 
-export function renderInvoiceTable(rows) {
-  const tbody = document.querySelector("#pos-history-view tbody");
-  if (!tbody) return;
-
-  const mainRows = [];
-  const returnedRows = [];
-
-  (rows || []).forEach((r) => {
-    const prodName = r.product_name || "";
-    // returned_qty: cột mới; kiểm tra chữ "đã trả"/<strike> để tương thích dữ liệu cũ
-    const isReturned =
-      Number(r.returned_qty) > 0 ||
-      prodName.toLowerCase().includes("đã trả") ||
-      prodName.toLowerCase().includes("<strike>");
-    
-    if (isReturned) {
-      returnedRows.push(r);
-    } else {
-      mainRows.push(r);
+/** Gộp các dòng (mỗi dòng = 1 món) thành danh sách hóa đơn */
+export function groupInvoices(rows) {
+  const map = new Map();
+  for (const r of rows || []) {
+    let inv = map.get(r.invoice_id);
+    if (!inv) {
+      inv = {
+        id: r.invoice_id,
+        created_at: r.created_at,
+        customer_id: r.customer_id,
+        customer_code: r.customer_code,
+        customer_name: r.customer_name || "Khách lẻ",
+        customer_phone: r.customer_phone || "",
+        customer_address: r.customer_address || "",
+        sub_total: Number(r.sub_total) || 0,
+        discount: Number(r.discount) || 0,
+        vat: Number(r.vat_amount) || 0,
+        final_total: Number(r.final_total) || 0,
+        paid: Number(r.paid_amount ?? r.final_total) || 0,
+        debt: Number(r.debt_amount) || 0,
+        method: r.payment_method || "",
+        note: r.invoice_note || "",
+        items: [],
+        cost: 0,
+        returned: 0,
+      };
+      map.set(r.invoice_id, inv);
     }
-  });
-
-  const tableEl = document.querySelector("#pos-history-view table");
-  let returnWrap = document.getElementById("return-wrap-btn");
-  
-  if (!returnWrap && tableEl) {
-    returnWrap = document.createElement("div");
-    returnWrap.id = "return-wrap-btn";
-    returnWrap.style.cssText = "display: flex; justify-content: flex-end; margin-bottom: 12px;";
-    tableEl.parentNode.insertBefore(returnWrap, tableEl);
-  }
-
-  if (returnWrap) {
-    if (returnedRows.length > 0) {
-      returnWrap.innerHTML = `
-        <button id="btn-open-return-modal" style="background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; padding: 8px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; font-size: 13px; transition: 0.2s; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
-          <i class="fa-solid fa-rotate-left"></i> Lịch sử hàng đã trả (${returnedRows.length})
-        </button>`;
-      document.getElementById("btn-open-return-modal").onclick = () => showReturnedModal(returnedRows);
-    } else {
-      returnWrap.innerHTML = "";
+    if (r.detail_id) {
+      const it = {
+        detail_id: r.detail_id,
+        sku: r.product_sku,
+        name: r.product_name || "",
+        qty: Number(r.qty) || 0,
+        returned_qty: Number(r.returned_qty) || 0,
+        price: Number(r.price) || 0,
+        cost: Number(r.cost_price) || 0,
+        warranty: r.warranty || "",
+        serials: r.serials || "",
+        category: r.category || "",
+      };
+      inv.items.push(it);
+      inv.cost += it.cost * it.qty;
+      inv.returned += it.returned_qty;
     }
   }
-
-  if (mainRows.length === 0) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="16" style="text-align:center; padding: 40px; color:#64748b; font-size: 15px;">
-          <i class="fa-solid fa-box-open" style="font-size: 32px; display:block; margin-bottom: 12px; color: #cbd5e1;"></i> 
-          Chưa có hóa đơn nào phù hợp!
-        </td>
-      </tr>`;
-    return;
+  for (const inv of map.values()) {
+    const goods = inv.items.reduce((s, i) => s + i.price * i.qty, 0);
+    inv.profit = goods - inv.discount - inv.cost;
   }
+  return [...map.values()];
+}
 
-  const processedInvoices = new Set();
+export function renderStats(invoices) {
+  const box = document.getElementById("hist-cards");
+  if (!box) return;
+  const sum = (f) => invoices.reduce((s, i) => s + f(i), 0);
+  const revenue = sum((i) => i.final_total);
+  const profit = sum((i) => i.profit);
+  const debt = sum((i) => i.debt);
+  const debtCount = invoices.filter((i) => i.debt > 0).length;
+  const returned = invoices.filter((i) => i.returned > 0).length;
+  const card = (icon, cls, label, value, sub = "") =>
+    `<div class="qp-stat ${cls}"><i class="fa-solid ${icon}"></i><div><small>${label}</small><b>${value}</b>${sub ? `<em>${sub}</em>` : ""}</div></div>`;
+  box.innerHTML =
+    card("fa-file-invoice", "blue", "Số hóa đơn", invoices.length, returned ? `${returned} đơn có trả hàng` : "") +
+    card("fa-sack-dollar", "indigo", "Doanh thu", fmtMoney(revenue) + " ₫", `Đã thu ${fmtMoney(revenue - debt)} ₫`) +
+    card("fa-chart-line", "green", "Lợi nhuận", fmtMoney(profit) + " ₫", revenue ? `Biên lãi ${((profit / (revenue || 1)) * 100).toFixed(1)}%` : "") +
+    card("fa-book", debt ? "red" : "gray", "Khách còn nợ", fmtMoney(debt) + " ₫", debtCount ? `${debtCount} hóa đơn` : "Không có");
+}
 
-  tbody.innerHTML = mainRows
-    .map((r) => {
-      const qty = Number(r.qty) || 0;
-      const price = Number(r.price) || 0;
-      const cost = Number(r.cost_price) || 0;
-      const lineTotal = price * qty;
+const ed = (id, field, val, inner, cls = "") =>
+  `<span class="editable-cell ${cls}" data-id="${id}" data-field="${field}" data-val="${escapeHtml(val)}"><span class="cell-content">${inner}</span></span>`;
 
-      let discount = 0;
-      if (!processedInvoices.has(r.invoice_id)) {
-        discount = Number(r.discount) || 0;
-        processedInvoices.add(r.invoice_id);
-      }
+function methodBadge(inv) {
+  const m = inv.method.toLowerCase();
+  if (m.includes("nợ")) return `<span class="qp-pill debt-m"><i class="fa-solid fa-book"></i> Ghi nợ</span>`;
+  if (m.includes("chuyển") || m.includes("qr")) return `<span class="qp-pill bank"><i class="fa-solid fa-building-columns"></i> CK</span>`;
+  return `<span class="qp-pill cash"><i class="fa-solid fa-money-bill-wave"></i> Tiền mặt</span>`;
+}
 
-      const remaining = Math.max(lineTotal - discount, 0);
-      const profit = (price - cost) * qty - discount;
-
-      const prodName = r.product_name || "";
-      const safeProdNameAttr = escapeAttr(stripHtml(prodName));
-      const serials = r.serials || "";
-      const safeSerials = escapeAttr(serials);
-      const safeCategory = escapeAttr(r.category || "Linh kiện");
-
-      const itemDesc = serials
-        ? `<span class="cell-content" style="display:block; font-weight: 600; color: #1e293b; font-size: 13.5px; white-space: normal;" title="${safeProdNameAttr}">${escapeHtml(prodName)}</span>
-           <span style="font-size: 12px; color: #2563eb; background: #eff6ff; padding: 2px 6px; border-radius: 4px; margin-top: 4px; display: inline-block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px;" title="${safeSerials}">
-             <i class="fa-solid fa-barcode"></i> S/N: ${safeSerials}
-           </span>`
-        : `<span class="cell-content" style="font-weight: 600; color: #1e293b; font-size: 13.5px; display: block; white-space: normal;" title="${safeProdNameAttr}">${escapeHtml(prodName)}</span>`;
-
-      const profitUI = profit > 0
-          ? `<span style="background: #dcfce7; color: #15803d; padding: 4px 8px; border-radius: 6px; font-weight: bold; font-size: 13px;">+${fmtMoney(profit)}</span>`
-          : profit < 0
-          ? `<span style="background: #fee2e2; color: #b91c1c; padding: 4px 8px; border-radius: 6px; font-weight: bold; font-size: 13px;">${fmtMoney(profit)}</span>`
-          : `<span style="background: #f1f5f9; color: #475569; padding: 4px 8px; border-radius: 6px; font-weight: bold; font-size: 13px;">0</span>`;
-
-      const cusName = r.customer_name || "Khách lẻ";
-      const cusPhone = r.customer_phone || "";
-      const cusAddress = r.customer_address || "";
-      const warranty = r.warranty || "";
-      const note = r.invoice_note || "";
-
-      return `
-      <tr style="border-bottom: 1px solid #e2e8f0; background: #ffffff;">
-        <td style="padding: 14px 10px; color: #64748b; font-size: 13px;">${fmtDate(r.created_at)}</td>
-        
-        <td style="padding: 14px 10px; position: relative; max-width: 120px; cursor: pointer;" class="editable-cell" data-id="${r.invoice_id}" data-field="customer_name" data-val="${escapeAttr(cusName)}">
-          <span class="cell-content" style="font-weight: bold; color: #4338ca; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeAttr(cusName)}">${escapeAttr(cusName)}</span>
-        </td>
-        
-        <td style="padding: 14px 10px; position: relative; color: #475569; font-size: 13px; cursor: pointer;" class="editable-cell" data-id="${r.invoice_id}" data-field="customer_phone" data-val="${escapeAttr(cusPhone)}">
-           <div class="cell-content">${escapeAttr(cusPhone) || "---"}</div>
-        </td>
-        
-        <td style="padding: 14px 10px; position: relative; color: #475569; font-size: 13px; max-width: 120px; cursor: pointer;" class="editable-cell" data-id="${r.invoice_id}" data-field="customer_address" data-val="${escapeAttr(cusAddress)}">
-           <div class="cell-content" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${escapeAttr(cusAddress)}">${escapeAttr(cusAddress) || "---"}</div>
-        </td>
-        
-        <td style="padding: 14px 10px; position: relative; cursor: pointer;" class="editable-cell" data-id="${r.detail_id || r.invoice_id}" data-field="category" data-val="${safeCategory}">
-          <span class="cell-content" style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 3px 8px; border-radius: 4px; font-size: 12px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-block; max-width: 80px;" title="${safeCategory}">${safeCategory}</span>
-        </td>
-        
-        <td style="padding: 14px 10px; position: relative; cursor: pointer;" class="editable-cell" data-id="${r.detail_id || r.invoice_id}" data-field="product_name" data-val="${escapeAttr(prodName)}">
-          ${itemDesc}
-        </td>
-        
-        <td style="padding: 14px 10px; position: relative; text-align:center; font-weight: bold; color: #0f172a; cursor: pointer;" class="editable-cell" data-id="${r.detail_id || r.invoice_id}" data-field="qty" data-val="${qty}">
-           <div class="cell-content">${qty}</div>
-        </td>
-        
-        <td style="padding: 14px 10px; position: relative; text-align:right; color: #475569; cursor: pointer;" class="editable-cell" data-id="${r.detail_id || r.invoice_id}" data-field="price" data-val="${price}">
-           <div class="cell-content">${fmtMoney(price)}</div>
-        </td>
-        
-        <td style="padding: 14px 10px; text-align:right; font-weight: 600; color: #0f172a;">${fmtMoney(lineTotal)}</td>
-        
-        <td style="padding: 14px 10px; position: relative; text-align:right; color: ${discount > 0 ? '#ea580c' : '#94a3b8'}; font-size: 13px; cursor: pointer;" class="editable-cell" data-id="${r.invoice_id}" data-field="discount" data-val="${discount}">
-           <div class="cell-content">${discount > 0 ? "-" + fmtMoney(discount) : "0"}</div>
-        </td>
-        
-        <td style="padding: 14px 10px; text-align:right; font-weight: bold; color: #be123c; font-size: 14px;">${fmtMoney(remaining)}</td>
-        
-        <td style="padding: 14px 10px; position: relative; text-align:center; font-size: 13px; color: #64748b; cursor: pointer;" class="editable-cell" data-id="${r.invoice_id}" data-field="warranty" data-val="${escapeAttr(warranty)}">
-           <div class="cell-content">${escapeAttr(warranty) || "---"}</div>
-        </td>
-        
-        <td style="padding: 14px 10px; position: relative; font-size: 13px; color: #64748b; max-width: 150px; cursor: pointer;" class="editable-cell" data-id="${r.invoice_id}" data-field="invoice_note" data-val="${escapeAttr(note)}">
-          <div class="cell-content" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px dashed #cbd5e1; padding-bottom: 2px;" title="${escapeAttr(note)}">${escapeAttr(note) || "<em style='color:#cbd5e1;'>Thêm ghi chú...</em>"}</div>
-        </td>
-        
-        <td style="padding: 14px 10px; text-align:right; color: #94a3b8;">0</td>
-        
-        <td style="padding: 14px 10px; position: relative; text-align:right; color: #94a3b8; font-size: 13px; cursor: pointer;" class="editable-cell" data-id="${r.detail_id || r.invoice_id}" data-field="cost_price" data-val="${cost}">
-           <div class="cell-content">${fmtMoney(cost * qty)}</div>
-        </td>
-        
-        <td style="padding: 14px 10px; text-align:right;">${profitUI}</td>
-      </tr>
-    `;
+function rowHtml(inv) {
+  const walkIn = inv.customer_code === "KH-LE";
+  const items = inv.items
+    .map((it) => {
+      const gone = it.qty === 0;
+      return `<div class="qp-li ${gone ? "gone" : ""}">
+        <div class="qp-li-name">
+          ${ed(it.detail_id, "product_name", it.name, escapeHtml(it.name))}
+          ${it.returned_qty ? `<span class="qp-pill ret">Trả ${it.returned_qty}</span>` : ""}
+          ${it.serials ? `<span class="qp-li-sn" title="${escapeHtml(it.serials)}"><i class="fa-solid fa-barcode"></i> ${escapeHtml(it.serials)}</span>` : ""}
+        </div>
+        <div class="qp-li-meta">
+          ${ed(it.detail_id, "category", it.category, escapeHtml(it.category || "—"), "qp-li-cat")}
+          <span class="qp-li-calc">${ed(it.detail_id, "qty", it.qty, it.qty)} × ${ed(it.detail_id, "price", it.price, fmtMoney(it.price))}</span>
+          <span class="qp-li-wty" title="Bảo hành"><i class="fa-solid fa-shield-halved"></i> ${ed(it.detail_id, "warranty", it.warranty, escapeHtml(it.warranty) || "—")}</span>
+          <span class="qp-li-cost" title="Giá vốn / 1 sp">vốn ${ed(it.detail_id, "cost_price", it.cost, fmtMoney(it.cost))}</span>
+        </div>
+      </div>`;
     })
     .join("");
+
+  const payCell =
+    inv.debt > 0
+      ? `<div class="qp-paid">Đã trả ${fmtMoney(inv.paid)}</div><div class="qp-pill debt">Nợ ${fmtMoney(inv.debt)}</div>`
+      : `<div class="qp-pill ok"><i class="fa-solid fa-check"></i> Đã thanh toán</div>`;
+  const profitCls = inv.profit > 0 ? "pos" : inv.profit < 0 ? "neg" : "";
+
+  return `<tr data-inv="${inv.id}" class="${inv.debt > 0 ? "has-debt" : ""}">
+    <td>
+      <div class="qp-inv-no">#${inv.id}</div>
+      <div class="qp-inv-date">${fmtDT(inv.created_at)}</div>
+      ${methodBadge(inv)}
+    </td>
+    <td class="qp-cus-cell">
+      ${ed(inv.id, "customer_name", inv.customer_name, `<b>${escapeHtml(inv.customer_name)}</b>`)}
+      ${walkIn ? "" : `<div>${ed(inv.id, "customer_phone", inv.customer_phone, escapeHtml(inv.customer_phone) || '<em class="qp-muted">+ SĐT</em>')}</div>`}
+      <div class="qp-muted">${ed(inv.id, "customer_address", inv.customer_address, escapeHtml(inv.customer_address) || '<em class="qp-muted">+ địa chỉ</em>')}</div>
+    </td>
+    <td class="qp-items-cell">${items || '<em class="qp-muted">Không có hàng</em>'}</td>
+    <td class="num">
+      <div class="qp-total-num">${fmtMoney(inv.final_total)}</div>
+      <div class="qp-sub">Giảm ${ed(inv.id, "discount", inv.discount, inv.discount ? "-" + fmtMoney(inv.discount) : "0")}</div>
+      ${inv.vat ? `<div class="qp-sub">VAT +${fmtMoney(inv.vat)}</div>` : ""}
+    </td>
+    <td class="num">${payCell}</td>
+    <td class="num"><span class="qp-profit ${profitCls}">${inv.profit > 0 ? "+" : ""}${fmtMoney(inv.profit)}</span></td>
+    <td class="qp-note-cell">${ed(inv.id, "invoice_note", inv.note, escapeHtml(inv.note) || '<em class="qp-muted">+ ghi chú</em>')}</td>
+    <td class="qp-actions">
+      <button class="qp-icon-btn" data-act="print" title="In lại hóa đơn"><i class="fa-solid fa-print"></i></button>
+      ${inv.debt > 0 && !walkIn ? `<button class="qp-icon-btn danger" data-act="pay" title="Thu nợ hóa đơn này"><i class="fa-solid fa-hand-holding-dollar"></i></button>` : ""}
+    </td>
+  </tr>`;
+}
+
+export function renderInvoiceRows(invoices, limit) {
+  const tbody = document.getElementById("pos-history-tbody");
+  const more = document.getElementById("hist-more");
+  if (!tbody) return;
+  if (!invoices.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="qp-empty"><i class="fa-solid fa-box-open"></i><p>Không có hóa đơn nào phù hợp</p></div></td></tr>`;
+    if (more) more.innerHTML = "";
+    return;
+  }
+  tbody.innerHTML = invoices.slice(0, limit).map(rowHtml).join("");
+  if (more) {
+    more.innerHTML =
+      invoices.length > limit
+        ? `<button class="qp-btn qp-btn-ghost qp-btn-sm" id="hist-more-btn">Xem thêm (${invoices.length - limit} hóa đơn)</button>`
+        : `<span class="qp-muted">Đã hiện tất cả ${invoices.length} hóa đơn</span>`;
+  }
 }

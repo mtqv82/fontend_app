@@ -21,7 +21,7 @@ export const MOVEMENT_LABELS = {
 };
 
 export const money = (n) => `${fmtMoney(n)} đ`;
-export const parseMoney = (v) => Number(String(v ?? "").replace(/[^0-9]/g, "")) || 0;
+export { parseMoney, moneyToWords } from "../utils/utils.js";
 
 export function fmtDateTime(d) {
   if (!d) return "";
@@ -133,42 +133,3 @@ export function attachProductSuggest(input, list, onPick) {
 }
 
 // Số tiền bằng chữ (in phiếu thu mua)
-export function moneyToWords(n) {
-  n = Math.round(Number(n) || 0);
-  if (n === 0) return "Không đồng";
-  const digits = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"];
-  const read3 = (num, full) => {
-    const h = Math.floor(num / 100), t = Math.floor((num % 100) / 10), u = num % 10;
-    const out = [];
-    if (full || h > 0) out.push(digits[h], "trăm");
-    if (t > 1) {
-      out.push(digits[t], "mươi");
-      if (u === 1) out.push("mốt");
-      else if (u === 5) out.push("lăm");
-      else if (u > 0) out.push(digits[u]);
-    } else if (t === 1) {
-      out.push("mười");
-      if (u === 5) out.push("lăm");
-      else if (u > 0) out.push(digits[u]);
-    } else if (u > 0) {
-      if (full || h > 0) out.push("lẻ");
-      out.push(digits[u]);
-    }
-    return out.join(" ");
-  };
-  const units = ["", "nghìn", "triệu", "tỷ"];
-  const groups = [];
-  while (n > 0) {
-    groups.push(n % 1000);
-    n = Math.floor(n / 1000);
-  }
-  const parts = [];
-  for (let i = groups.length - 1; i >= 0; i--) {
-    if (groups[i] === 0) continue;
-    // nhóm 1 tỷ trở lên lặp lại đơn vị "tỷ"
-    const unit = i >= 3 ? units[(i % 3) || 3] + (i > 3 ? " tỷ" : "") : units[i];
-    parts.push(read3(groups[i], i < groups.length - 1) + (unit ? " " + unit : ""));
-  }
-  const s = parts.join(" ").replace(/\s+/g, " ").trim() + " đồng";
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}

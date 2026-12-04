@@ -1,6 +1,6 @@
 import { updateCustomerFieldApi } from "./../api.js";
 import { showCustomAlert } from "./../alert.js";
-import { renderInvoiceTable } from "../pos/pos-history-ui.js";
+
 
 export function attachCustomerDoubleEdit(allData, refreshCallback) {
   document.querySelectorAll("#customer-tbody .editable-cell").forEach((cell) => {
@@ -69,7 +69,7 @@ export function attachCustomerDoubleEdit(allData, refreshCallback) {
         if (res.success) {
           customer[field] = newValue;
           showCustomAlert("Cập nhật thành công!", "success");
-          renderInvoiceTable()
+          window.dispatchEvent(new Event("refreshInvoiceHistory"));
         } else {
           showCustomAlert(res.error, "error");
         }

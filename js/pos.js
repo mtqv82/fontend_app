@@ -1,96 +1,246 @@
-import { escapeHtml } from "./utils/utils.js";
+import { escapeHtml, fmtMoney } from "./utils/utils.js";
 import { fetchProducts, fetchCustomers } from "./api.js";
 import { initCheckout } from "./pos/pos-checkout.js";
 import { initPosHistory } from "./pos/pos-history.js";
-import { initPosTabs, initPosFiltersAndToggles } from "./../js/pos/pos-ui.js";
-import {
-  initCartEvents,
-  renderCart,
-  cart,
-  addToCart,
-} from "./../js/pos/pos-cart.js";
-import { initCustomerSuggest } from "./../js/pos/pos-customer.js";
+import { initPosDebt } from "./pos/pos-debt.js";
+import { initPosTabs } from "./pos/pos-ui.js";
+import { initCartEvents, renderCart, cart, addToCart, refreshCartPrices } from "./pos/pos-cart.js";
+import { initCustomerSuggest } from "./pos/pos-customer.js";
 
 let allPosProducts = [];
 export let currentPriceType = "retail";
+let currentCat = "all";
+let bound = false;
+const PAGE = 120; // số thẻ vẽ mỗi lần (cuộn xuống để xem thêm)
+let shown = PAGE;
 
+const norm = (s) =>
+  String(s ?? "")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase()
+    .trim();
+
+const COND = {
+  "Mới 100%": ["new", "Mới"],
+  "Like New 99%": ["likenew", "Like New"],
+  "Hàng Cũ (2nd)": ["old", "Cũ"],
+};
+
+/** Gọi lại được nhiều lần (sau khi thêm SP / nhập Excel): chỉ gắn sự kiện 1 lần */
 export async function initPosPage() {
-  initPosTabs();
-  
-  await loadPosProducts(); 
-  
-  initPosFiltersAndToggles(allPosProducts, renderPosProducts);
-  
-  initCartEvents();
-  initPosHistory();
-
-  const posCustomers = await fetchCustomers();
-  initCustomerSuggest(posCustomers);
-
-  initCheckout(
-    () => cart,
-    () => {
-      cart.length = 0;
-      renderCart();
-    },
-  );
+  if (!document.getElementById("pos-sell-view")) return;
+  if (!bound || !document.getElementById("pos-product-list")?.dataset.bound) {
+    bound = true;
+    document.getElementById("pos-product-list").dataset.bound = "1";
+    initPosTabs();
+    initFilters();
+    initCartEvents();
+    initPosHistory();
+    initPosDebt();
+    initCheckout(
+      () => cart,
+      () => {
+        cart.length = 0;
+        renderCart();
+      },
+    );
+    initCustomerSuggest(await fetchCustomers());
+    renderCart();
+  }
+  await loadPosProducts();
 }
 
 async function loadPosProducts() {
-  const grid = document.getElementById("pos-product-list");
-  if (grid)
-    grid.innerHTML =
-      '<div class="empty-state">Đang tải danh sách linh kiện...</div>';
-
-  allPosProducts = await fetchProducts();
-  const inStockProducts = allPosProducts.filter((p) => p.stock > 0);
-  renderPosProducts(inStockProducts);
+  allPosProducts = (await fetchProducts()) || [];
+  renderCategoryChips();
+  applyFilters();
 }
 
+function inStock() {
+  return allPosProducts.filter((p) => Number(p.stock) > 0);
+}
+
+function renderCategoryChips() {
+  const box = document.getElementById("pos-cat-chips");
+  if (!box) return;
+  const counts = new Map();
+  for (const p of inStock()) {
+    const c = p.category || "Khác";
+    counts.set(c, (counts.get(c) || 0) + 1);
+  }
+  const cats = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  if (currentCat !== "all" && !counts.has(currentCat)) currentCat = "all";
+  const chip = (v, label, n) =>
+    `<button data-cat="${escapeHtml(v)}" class="${v === currentCat ? "active" : ""}">${escapeHtml(label)} <span>${n}</span></button>`;
+  box.innerHTML = chip("all", "Tất cả", inStock().length) + cats.map(([c, n]) => chip(c, c, n)).join("");
+}
+
+function applyFilters({ resetPage = true } = {}) {
+  if (resetPage) shown = PAGE;
+  const words = norm(document.getElementById("pos-search")?.value).split(/\s+/).filter(Boolean);
+  const cond = document.getElementById("pos-cond-filter")?.value || "";
+  const list = inStock().filter((p) => {
+    if (currentCat !== "all" && (p.category || "Khác") !== currentCat) return false;
+    if (cond && p.item_condition !== cond) return false;
+    if (words.length) {
+      const hay = norm(`${p.name} ${p.sku} ${p.brand || ""} ${p.serial_numbers || ""}`);
+      if (!words.every((w) => hay.includes(w))) return false;
+    }
+    return true;
+  });
+  renderPosProducts(list);
+}
+
+export function getPrice(p, type = currentPriceType) {
+  const retail = Number(p.retail_price) || 0;
+  const dealer = Number(p.dealer_price) || 0;
+  return type === "dealer" ? dealer || retail : retail;
+}
+
+let lastList = [];
 export function renderPosProducts(data) {
   const grid = document.getElementById("pos-product-list");
   if (!grid) return;
-
-  if (data.length === 0) {
-    grid.innerHTML =
-      '<div class="empty-state" style="width:100%; text-align:center;">Không tìm thấy linh kiện nào!</div>';
+  lastList = data;
+  const foot = document.getElementById("pos-product-foot");
+  if (!data.length) {
+    grid.innerHTML = `<div class="qp-empty"><i class="fa-solid fa-box-open"></i><p>Không có sản phẩm phù hợp (chỉ hiện hàng còn tồn)</p></div>`;
+    if (foot) foot.textContent = "";
     return;
   }
-
-  grid.innerHTML = "";
-  data.forEach((p) => {
-    let displayPrice =
-      currentPriceType === "retail"
-        ? Number(p.retail_price) || 0
-        : Number(p.dealer_price) || 0;
-    let priceLabel = currentPriceType === "retail" ? "Giá lẻ:" : "Giá thợ:";
-
-    const card = document.createElement("div");
-    card.className = "product-card";
-    card.dataset.id = p.id;
-
-    card.innerHTML = `
-      <div class="pc-meta">
-          <span class="pc-sku">${escapeHtml(p.sku)}</span>
-          <span class="pc-stock">Tồn kho: ${escapeHtml(p.stock)}</span>
-      </div>
-      <div class="pc-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
-      <div class="pc-action">
-          <div class="pc-price-box">
-              <span class="pc-price-label">${priceLabel}</span>
-              <span class="pc-price-val">${displayPrice.toLocaleString("vi-VN")} ₫</span>
-          </div>
-          <button class="btn-add-item"><i class="fa-solid fa-plus"></i></button>
-      </div>
-    `;
-
-    card.addEventListener("click", () => addToCart(p, displayPrice));
-    grid.appendChild(card);
-  });
+  const inCart = new Map(cart.map((i) => [i.sku, i.qty]));
+  grid.innerHTML = data
+    .slice(0, shown)
+    .map((p) => {
+      const price = getPrice(p);
+      const [condCls, condLabel] = COND[p.item_condition] || ["", ""];
+      const stock = Number(p.stock) || 0;
+      const qty = inCart.get(p.sku);
+      return `<button class="qp-prod ${qty ? "in-cart" : ""}" data-sku="${escapeHtml(p.sku)}" title="${escapeHtml(p.name)}">
+        <div class="qp-prod-top">
+          ${p.brand ? `<span class="qp-brand">${escapeHtml(p.brand)}</span>` : ""}
+          ${condLabel ? `<span class="qp-cond ${condCls}">${condLabel}</span>` : ""}
+          ${qty ? `<span class="qp-incart"><i class="fa-solid fa-cart-shopping"></i> ${qty}</span>` : ""}
+        </div>
+        <div class="qp-prod-name">${escapeHtml(p.name)}</div>
+        <div class="qp-prod-meta">
+          <span class="qp-sku">${escapeHtml(p.sku)}</span>
+          <span class="qp-stock ${stock <= 2 ? "low" : ""}">Tồn ${stock}</span>
+        </div>
+        <div class="qp-prod-bottom">
+          <span class="qp-price">${fmtMoney(price)} <small>₫</small></span>
+          <span class="qp-add"><i class="fa-solid fa-plus"></i></span>
+        </div>
+      </button>`;
+    })
+    .join("");
+  if (foot) {
+    foot.innerHTML =
+      data.length > shown
+        ? `Đang hiện ${shown}/${data.length} sản phẩm · <a href="#" id="pos-show-more">Xem thêm</a>`
+        : `${data.length} sản phẩm còn hàng`;
+  }
 }
 
-window.addEventListener("refreshPosProducts", loadPosProducts);
+function initFilters() {
+  const search = document.getElementById("pos-search");
+  const clear = document.getElementById("pos-search-clear");
+  let t;
+  search?.addEventListener("input", () => {
+    clear.hidden = !search.value;
+    clearTimeout(t);
+    t = setTimeout(applyFilters, 120);
+  });
+  // Enter: nếu chỉ còn 1 sản phẩm (vd quét mã vạch / gõ đúng SKU) -> thêm luôn vào giỏ
+  search?.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    clearTimeout(t);
+    applyFilters();
+    const q = norm(search.value);
+    const exact = lastList.find((p) => norm(p.sku) === q || norm(p.serial_numbers).split(/[\s,;]+/).includes(q));
+    const pick = exact || (lastList.length === 1 ? lastList[0] : null);
+    if (pick) {
+      addToCart(pick, getPrice(pick));
+      search.select();
+    }
+  });
+  clear?.addEventListener("click", () => {
+    search.value = "";
+    clear.hidden = true;
+    applyFilters();
+    search.focus();
+  });
+  document.getElementById("pos-cond-filter")?.addEventListener("change", () => applyFilters());
+
+  document.getElementById("pos-cat-chips")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-cat]");
+    if (!b) return;
+    currentCat = b.dataset.cat;
+    b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+    applyFilters();
+  });
+
+  const grid = document.getElementById("pos-product-list");
+  grid?.addEventListener("click", (e) => {
+    const card = e.target.closest(".qp-prod");
+    if (!card) return;
+    const p = allPosProducts.find((x) => x.sku === card.dataset.sku);
+    if (p) addToCart(p, getPrice(p));
+  });
+  document.getElementById("pos-product-foot")?.addEventListener("click", (e) => {
+    if (e.target.id !== "pos-show-more") return;
+    e.preventDefault();
+    shown += PAGE;
+    renderPosProducts(lastList);
+  });
+  grid?.addEventListener("scroll", () => {
+    if (lastList.length > shown && grid.scrollTop + grid.clientHeight > grid.scrollHeight - 200) {
+      shown += PAGE;
+      renderPosProducts(lastList);
+    }
+  });
+
+  // Giá lẻ / giá thợ (khách thợ tự chuyển sang giá thợ)
+  const btnRetail = document.getElementById("price-retail");
+  const btnDealer = document.getElementById("price-dealer");
+  const setType = (type) => {
+    currentPriceType = type;
+    btnRetail?.classList.toggle("active", type === "retail");
+    btnDealer?.classList.toggle("active", type === "dealer");
+    refreshCartPrices((sku) => {
+      const p = allPosProducts.find((x) => x.sku === sku);
+      return p ? getPrice(p, type) : null;
+    });
+    renderPosProducts(lastList);
+  };
+  btnRetail?.addEventListener("click", () => setType("retail"));
+  btnDealer?.addEventListener("click", () => setType("dealer"));
+  document.getElementById("pos-cus-type")?.addEventListener("change", (e) =>
+    setType(e.target.value === "Khách thợ" ? "dealer" : "retail"),
+  );
+
+  // Cập nhật huy hiệu "đã trong giỏ"
+  window.addEventListener("posCartChanged", () => renderPosProducts(lastList));
+
+  // Phím tắt
+  document.addEventListener("keydown", (e) => {
+    const sell = document.getElementById("pos-sell-view");
+    if (!sell || !sell.offsetParent || !sell.classList.contains("active-view")) return;
+    if (document.querySelector(".qp-modal.show, #invoice-modal.active")) return;
+    if (e.key === "F2") {
+      e.preventDefault();
+      search?.focus();
+      search?.select();
+    }
+  });
+}
 
 export function setCurrentPriceType(type) {
   currentPriceType = type;
 }
+
+window.addEventListener("refreshPosProducts", () => {
+  if (document.getElementById("pos-product-list")) loadPosProducts();
+});

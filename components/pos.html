@@ -1,374 +1,207 @@
-<div class="pos-container">
-  <!-- 1. Thanh Header POS (Tabs Quầy / Lịch sử) -->
-  <div class="pos-header-tabs">
-    <div class="tabs-left">
-      <button
-        class="btn btn-purple active"
-        id="tab-pos-sell"
-        data-target="pos-sell-view"
-      >
-        <i class="fa-solid fa-cash-register"></i> Quầy Bán Hàng (POS) & Tạo Hóa
-        Đơn
+<div class="pos-container qv-pos">
+  <!-- ===== THANH TAB ===== -->
+  <div class="qp-topbar">
+    <div class="qp-tabs" role="tablist">
+      <button class="qp-tab active" id="tab-pos-sell" data-target="pos-sell-view">
+        <i class="fa-solid fa-cash-register"></i> Bán hàng
       </button>
-      <button
-        class="btn btn-light"
-        id="tab-pos-history"
-        data-target="pos-history-view"
-      >
-        <i class="fa-solid fa-file-invoice"></i> Danh Sách Hóa Đơn & Lợi Nhuận
+      <button class="qp-tab" id="tab-pos-history" data-target="pos-history-view">
+        <i class="fa-solid fa-file-invoice-dollar"></i> Hóa đơn & Lợi nhuận
+      </button>
+      <button class="qp-tab" id="tab-pos-debt" data-target="pos-debt-view">
+        <i class="fa-solid fa-hand-holding-dollar"></i> Công nợ khách
+        <span class="qp-tab-badge" id="qp-debt-badge" hidden>0</span>
       </button>
     </div>
+    <div class="qp-topbar-hint"><kbd>F2</kbd> tìm hàng · <kbd>F9</kbd> thanh toán</div>
   </div>
 
-  <!-- ========================================== -->
-  <!-- VIEW 1: QUẦY BÁN HÀNG (POS) - MẶC ĐỊNH HIỆN -->
-  <!-- ========================================== -->
-  <div id="pos-sell-view" class="pos-workspace active-view">
-    <!-- BÊN TRÁI: DANH SÁCH LINH KIỆN -->
-    <div class="pos-left-panel">
-      <div class="panel-header">
-        <h3>Chọn Linh Kiện Lẻ hoặc Bộ PC Để Bán</h3>
-        <div class="price-toggle">
-          <button class="btn btn-purple active" id="price-retail">
-            <i class="fa-solid fa-user"></i> Giá Khách Lẻ
-          </button>
-          <button class="btn btn-light" id="price-dealer">
-            <i class="fa-solid fa-tools"></i> Giá Bán Thợ
-          </button>
+  <!-- ============ 1. BÁN HÀNG ============ -->
+  <div id="pos-sell-view" class="pos-workspace active-view qp-sell">
+    <!-- Trái: sản phẩm -->
+    <section class="qp-card qp-products">
+      <div class="qp-prod-head">
+        <div class="qp-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="pos-search" placeholder="Tìm tên, mã SP, hãng, serial... (F2)" autocomplete="off" />
+          <button class="qp-search-clear" id="pos-search-clear" hidden>&times;</button>
+        </div>
+        <div class="qp-seg qp-price-toggle">
+          <button class="active" id="price-retail"><i class="fa-solid fa-user"></i> Giá lẻ</button>
+          <button id="price-dealer"><i class="fa-solid fa-screwdriver-wrench"></i> Giá thợ</button>
         </div>
       </div>
+      <div class="qp-chips-row">
+        <div class="qp-chips" id="pos-cat-chips"></div>
+        <select id="pos-cond-filter" class="qp-select-sm" title="Tình trạng">
+          <option value="">Mọi tình trạng</option>
+          <option value="Mới 100%">Mới 100%</option>
+          <option value="Like New 99%">Like New 99%</option>
+          <option value="Hàng Cũ (2nd)">Hàng cũ (2nd)</option>
+        </select>
+      </div>
+      <div class="qp-grid" id="pos-product-list">
+        <div class="qp-empty">Đang tải danh sách sản phẩm...</div>
+      </div>
+      <div class="qp-grid-foot" id="pos-product-foot"></div>
+    </section>
 
-      <div class="pos-filters">
-        <div class="search-box">
-          <i class="fa-solid fa-search"></i>
-          <input
-            type="text"
-            id="pos-search"
-            placeholder="Tìm tên linh kiện, mã SP (CPU, RTX 4060, RAM...)"
-          />
+    <!-- Phải: đơn hàng -->
+    <section class="qp-card qp-order">
+      <div class="qp-order-head">
+        <div>
+          <b><i class="fa-solid fa-receipt"></i> Đơn hàng mới</b>
+          <small id="cart-count-label"><span id="cart-count">0</span> sản phẩm</small>
         </div>
-        <!-- <select id="pos-category" class="filter-select">
-          <option value="all">Tất cả danh mục</option>
-          <option value="CPU - Vi xử lý">CPU - Vi xử lý</option>
-          <option value="Mainboard">Mainboard</option>
-          <option value="RAM">RAM</option>
-          <option value="VGA - Card đồ họa">VGA - Card đồ họa</option>
-          <option value="SSD">SSD</option>
-          <option value="Nguồn (PSU)">Nguồn (PSU)</option>
-          <option value="Vỏ Case">Vỏ Case</option>
-          <option value="Màn hình">Màn hình</option>
-        </select> -->
+        <button class="qp-btn qp-btn-ghost qp-btn-sm" id="btn-clear-cart"><i class="fa-solid fa-rotate-left"></i> Làm mới</button>
       </div>
 
-      <div class="pos-product-grid" id="pos-product-list">
-        <!-- Dữ liệu JS sẽ render các thẻ sản phẩm vào đây -->
-        <div class="empty-state">Đang tải danh sách linh kiện...</div>
-      </div>
-    </div>
-
-    <!-- BÊN PHẢI: GIỎ HÀNG & THANH TOÁN -->
-    <div class="pos-right-panel">
-      <div class="panel-header dark-header">
-        <h3>
-          <i class="fa-solid fa-basket-shopping"></i> Giỏ Hàng / Chi Tiết Hóa
-          Đơn Mới
-        </h3>
-        <button class="btn-clear text-gray" id="btn-clear-cart">
-          <i class="fa-solid fa-trash-can"></i> Làm mới
-        </button>
-      </div>
-
-      <div class="pos-customer-box">
-        <!-- DÒNG 1: TÊN & SĐT & LOẠI KHÁCH -->
-        <div class="pos-customer-box">
-          <div class="box-title">
-            <span
-              ><i class="fa-solid fa-user-tag"></i> THÔNG TIN KHÁCH HÀNG (GỢI Ý
-              HOẶC THÊM MỚI)</span
-            >
+      <div class="qp-order-scroll">
+        <!-- Khách hàng -->
+        <div class="qp-customer">
+          <div class="qp-cus-row">
+            <div class="qp-field">
+              <i class="fa-solid fa-user"></i>
+              <input type="text" id="pos-cus-name" placeholder="Tên khách (để trống = khách lẻ)" autocomplete="off" />
+            </div>
+            <div class="qp-field qp-field-phone">
+              <i class="fa-solid fa-phone"></i>
+              <input type="text" id="pos-cus-phone" placeholder="Số điện thoại" autocomplete="off" inputmode="tel" />
+            </div>
           </div>
-
-          <!-- DÒNG 1: TÊN & SĐT & LOẠI KHÁCH -->
-          <div
-            class="customer-inputs"
-            style="margin-bottom: 8px; display: flex; gap: 10px"
-          >
-            <!-- KHUNG CHỨA TÊN KHÁCH HÀNG -->
-            <div style="position: relative; flex: 1">
-              <input
-                type="text"
-                id="pos-cus-name"
-                placeholder="Tên khách hàng..."
-                autocomplete="off"
-                style="width: 100%"
-              />
+          <div class="qp-cus-row">
+            <div class="qp-field">
+              <i class="fa-solid fa-location-dot"></i>
+              <input type="text" id="pos-cus-address" placeholder="Địa chỉ giao / lắp đặt" />
             </div>
-
-            <!-- KHUNG CHỨA SỐ ĐIỆN THOẠI -->
-            <div style="position: relative; flex: 1">
-              <input
-                type="text"
-                id="pos-cus-phone"
-                placeholder="Số điện thoại..."
-                autocomplete="off"
-                style="width: 100%"
-              />
-            </div>
-
-            <!-- LOẠI KHÁCH -->
-            <select id="pos-cus-type" style="width: 100px">
+            <select id="pos-cus-type" class="qp-select-sm" title="Loại khách">
               <option value="Khách lẻ">Khách lẻ</option>
               <option value="Khách thợ">Khách thợ</option>
             </select>
           </div>
-
-          <!-- DÒNG 2: ĐỊA CHỈ -->
-          <div class="customer-inputs">
-            <input
-              type="text"
-              id="pos-cus-address"
-              placeholder="Địa chỉ giao hàng, lắp đặt (Quận/Huyện, Tỉnh/Thành)..."
-              style="width: 100%"
-            />
-          </div>
+          <div class="qp-cus-debt" id="pos-cus-debt" hidden></div>
         </div>
+
+        <!-- Giỏ hàng -->
+        <div class="qp-cart" id="pos-cart-body"></div>
       </div>
 
-      <div class="pos-cart-items" id="pos-cart-body">
-        <div class="empty-cart">
-          <i
-            class="fa-solid fa-cart-arrow-down fa-3x"
-            style="color: #cbd5e1; margin-bottom: 15px"
-          ></i>
-          <p>Chưa có sản phẩm nào trong giỏ hàng</p>
-          <small style="color: #94a3b8"
-            >Nhấp vào linh kiện bên trái để thêm vào đơn</small
-          >
-        </div>
-      </div>
-
-      <div class="pos-summary">
-        <div class="summary-row">
-          <span>Tổng tiền hàng (<span id="cart-count">0</span> SP):</span>
-          <strong id="cart-subtotal">0 ₫</strong>
-        </div>
-        <div class="summary-row">
-          <span>Chiết khấu / Giảm giá (VNĐ):</span>
-          <input
-            type="number"
-            id="cart-discount"
-            value="0"
-            class="input-number-right"
-            style="width: 100px"
-          />
-        </div>
-        <div class="summary-row">
-          <span
-            ><input type="checkbox" id="cart-vat-check" /> Tính thuế VAT
-            (1.5%):</span
-          >
-          <strong id="cart-vat-amount" class="text-blue">0 ₫</strong>
+      <!-- Thanh toán -->
+      <div class="qp-pay">
+        <div class="qp-sum-row"><span>Tiền hàng</span><b id="cart-subtotal">0 ₫</b></div>
+        <div class="qp-sum-row">
+          <span>Giảm giá</span>
+          <input type="text" id="cart-discount" class="qp-money-input qp-money-sm" value="" placeholder="0" inputmode="numeric" autocomplete="off" />
+          <label class="qp-check qp-vat" title="Thuế VAT 1.5%"><input type="checkbox" id="cart-vat-check" /> VAT <span id="cart-vat-amount" class="qp-muted">0 ₫</span></label>
         </div>
 
-        <div class="payment-method-row">
-          <div class="method-col">
-            <label>PHƯƠNG THỨC TT</label>
-            <select id="cart-payment-method" style="width: 200px">
-              <option value="Chuyển khoản NH (QR)">Chuyển khoản NH (QR)</option>
-              <option value="Tiền mặt">Tiền mặt</option>
-              <option value="Nợ / Trả chậm">Ghi Nợ / Trả chậm</option>
-            </select>
+        <div class="qp-seg qp-pay-methods" id="pos-pay-methods">
+          <button type="button" data-method="Tiền mặt" class="active"><i class="fa-solid fa-money-bill-wave"></i> Tiền mặt</button>
+          <button type="button" data-method="Chuyển khoản NH (QR)"><i class="fa-solid fa-qrcode"></i> Chuyển khoản</button>
+          <button type="button" data-method="Nợ / Trả chậm" class="qp-seg-debt"><i class="fa-solid fa-book"></i> Ghi nợ</button>
+        </div>
+        <input type="hidden" id="cart-payment-method" value="Tiền mặt" />
+
+        <div class="qp-pay-extra" id="cart-cash-row">
+          <span>Khách đưa</span>
+          <input type="text" id="cart-cash-given" class="qp-money-input qp-money-sm" placeholder="0" inputmode="numeric" autocomplete="off" />
+          <span class="qp-change">Trả lại: <b id="cart-cash-change">0 ₫</b></span>
+        </div>
+        <div class="qp-pay-extra qp-debt-box" id="cart-debt-row" hidden>
+          <div class="qp-debt-line">
+            <span>Khách trả trước</span>
+            <input type="text" id="cart-amount-paid" class="qp-money-input qp-money-sm" placeholder="0" inputmode="numeric" autocomplete="off" />
           </div>
-          <div class="method-col">
-            <label>GHI CHÚ HĐ</label>
-            <input
-              type="text"
-              id="cart-note"
-              placeholder="VD: Giao tận nơi, Ráp sẵn..."
-              style="width: 384px"
-            />
+          <div class="qp-debt-line"><span>Ghi nợ đơn này</span><b id="cart-debt-amount" class="qp-red">0 ₫</b></div>
+          <div class="qp-debt-line" id="cart-debt-total-line" hidden><span>Tổng nợ sau đơn</span><b id="cart-debt-total" class="qp-red">0 ₫</b></div>
+        </div>
+
+        <input type="text" id="cart-note" class="qp-input qp-note" placeholder="Ghi chú hóa đơn (giao tận nơi, ráp sẵn...)" />
+
+        <div class="qp-total">
+          <div>
+            <span>KHÁCH PHẢI TRẢ</span>
+            <small class="qp-profit-line" id="cart-profit-line" title="Bấm để ẩn/hiện lãi">
+              <i class="fa-solid fa-eye-slash"></i> <span>Lãi: <b id="cart-profit">0 ₫</b> (<span id="cart-margin-percent">0%</span>)</span>
+            </small>
           </div>
+          <strong id="cart-final-total">0 ₫</strong>
         </div>
-
-        <div
-          class="summary-row"
-          id="cart-debt-row"
-          style="
-            display: none;
-            background: #fef2f2;
-            padding: 8px 10px;
-            border-radius: 6px;
-            border: 1px dashed #fca5a5;
-            margin-top: 8px;
-          "
-        >
-          <span style="color: #dc2626; font-weight: 600"
-            >Khách trả trước (VNĐ):</span
-          >
-          <div style="display: flex; align-items: center; gap: 10px">
-            <input
-              type="number"
-              id="cart-amount-paid"
-              value="0"
-              min="0"
-              class="input-number-right"
-              style="width: 120px"
-            />
-            <span style="font-size: 12px; color: #64748b"
-              >Còn nợ:
-              <strong id="cart-debt-amount" style="color: #dc2626"
-                >0 ₫</strong
-              ></span
-            >
-          </div>
-        </div>
-
-        <div class="profit-box" style="display: none">
-          <div class="profit-row">
-            <span class="text-gray"
-              >Tổng giá vốn: <strong id="cart-total-cost">0 ₫</strong></span
-            >
-            <span class="badge badge-green" id="cart-margin-percent">0%</span>
-          </div>
-          <span class="text-green"
-            >Lợi nhuận ròng đơn này: <strong id="cart-profit">0 ₫</strong></span
-          >
-        </div>
-
-        <div class="summary-total">
-          <span>KHÁCH PHẢI TRẢ:</span>
-          <strong
-            id="cart-final-total"
-            class="text-blue"
-            style="font-size: 24px"
-            >0 ₫</strong
-          >
-        </div>
-
-        <button
-          class="btn btn-purple btn-large"
-          id="btn-checkout"
-          style="
-            width: 100%;
-            margin-top: 15px;
-            font-size: 15px;
-            justify-content: center;
-          "
-        >
-          <i class="fa-solid fa-check-double"></i>
-          <p>Thanh Toán</p>
+        <button class="qp-btn qp-btn-primary qp-btn-checkout" id="btn-checkout">
+          <i class="fa-solid fa-check-double"></i> <span>Thanh toán</span> <kbd>F9</kbd>
         </button>
       </div>
-    </div>
+    </section>
   </div>
 
-  <!-- ========================================== -->
-  <!-- VIEW 2: DANH SÁCH HÓA ĐƠN & LỢI NHUẬN (ẨN) -->
-  <!-- ========================================== -->
-  <div
-    id="pos-history-view"
-    class="pos-workspace"
-    style="display: none; flex-direction: column"
-  >
-    <div
-      class="history-toolbar"
-      style="
-        display: flex;
-        justify-content: space-between;
-        padding: 15px 20px;
-        background: #fff;
-        border-radius: 12px;
-        border: 1px solid #e2e8f0;
-      "
-    >
-      <div
-        class="toolbar-left"
-        style="display: flex; gap: 10px; align-items: center"
-      >
-        <input
-          type="date"
-          id="history-date-from"
-          class="input-search"
-          style="padding: 8px"
-        />
-        <span>đến</span>
-        <input
-          type="date"
-          id="history-date-to"
-          class="input-search"
-          style="padding: 8px"
-        />
-        <button class="btn btn-light" id="btn-filter-history">
-          <i class="fa-solid fa-filter"></i> Lọc
-        </button>
+  <!-- ============ 2. HÓA ĐƠN ============ -->
+  <div id="pos-history-view" class="pos-workspace qp-history">
+    <div class="qp-card qp-hist-toolbar">
+      <div class="qp-chips" id="hist-presets">
+        <button data-preset="today">Hôm nay</button>
+        <button data-preset="yesterday">Hôm qua</button>
+        <button data-preset="7d">7 ngày</button>
+        <button data-preset="month" class="active">Tháng này</button>
+        <button data-preset="lastmonth">Tháng trước</button>
+        <button data-preset="all">Tất cả</button>
       </div>
-      <div class="toolbar-right" style="display: flex; gap: 10px">
-        <div class="search-box" style="width: 300px">
-          <i class="fa-solid fa-search"></i>
-          <input
-            type="text"
-            id="history-search"
-            placeholder="Tìm tên KH, SĐT, Tên hàng, Serial..."
-            style="
-              width: 100%;
-              padding: 10px 10px 10px 35px;
-              border: 1px solid #cbd5e1;
-              border-radius: 8px;
-            "
-          />
-        </div>
-        <button class="btn btn-green" id="btn-export-history">
-          <i class="fa-solid fa-file-excel"></i> Xuất Excel
-        </button>
+      <div class="qp-dates">
+        <input type="date" id="history-date-from" />
+        <span>→</span>
+        <input type="date" id="history-date-to" />
       </div>
+      <div class="qp-search qp-search-sm">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="history-search" placeholder="Mã HĐ, khách, SĐT, hàng, serial..." autocomplete="off" />
+      </div>
+      <select id="hist-status" class="qp-select-sm">
+        <option value="">Mọi trạng thái</option>
+        <option value="debt">Còn nợ</option>
+        <option value="paid">Đã thanh toán đủ</option>
+        <option value="returned">Có trả hàng</option>
+      </select>
+      <button class="qp-btn qp-btn-soft qp-btn-sm" id="btn-export-history"><i class="fa-solid fa-file-excel"></i> Xuất Excel</button>
     </div>
 
-    <div
-      class="table-container"
-      style="
-        flex: 1;
-        overflow: auto;
-        background: #fff;
-        border-radius: 12px;
-        border: 1px solid #e2e8f0;
-        margin-top: 15px;
-      "
-    >
-      <table class="data-table" style="min-width: 1500px">
-        <!-- Cố tình để min-width lớn vì bảng rất nhiều cột -->
-        <thead style="background: #f8fafc">
+    <div class="qp-stats" id="hist-cards"></div>
+
+    <div class="qp-card qp-table-wrap">
+      <table class="qp-table qp-inv-table">
+        <thead>
           <tr>
-            <th style="white-space: nowrap">
-              Ngày xuất <i class="fa-solid fa-caret-down text-gray"></i>
-            </th>
-            <th style="white-space: nowrap">Khách hàng</th>
-            <th style="white-space: nowrap">SĐT</th>
-            <th style="white-space: nowrap">Địa chỉ</th>
-            <th style="white-space: nowrap">
-              Loại HH <i class="fa-solid fa-caret-down text-gray"></i>
-            </th>
-            <th>Hàng hoá</th>
-            <th style="white-space: nowrap">ĐVT</th>
-            <th style="white-space: nowrap">Đơn giá</th>
-            <th style="white-space: nowrap">Thành tiền</th>
-            <th style="white-space: nowrap">KM/ Nhập lại</th>
-            <th style="white-space: nowrap">Còn lại</th>
-            <th style="white-space: nowrap">Bảo hành</th>
-            <th>Ghi chú</th>
-            <th style="white-space: nowrap">Công nợ</th>
-            <th style="white-space: nowrap">SX</th>
-            <th style="white-space: nowrap">CL</th>
+            <th style="width: 120px">Hóa đơn</th>
+            <th style="width: 190px">Khách hàng</th>
+            <th>Hàng hóa <small class="qp-muted">(nhấp đúp để sửa)</small></th>
+            <th class="num" style="width: 150px">Tổng tiền</th>
+            <th class="num" style="width: 150px">Thanh toán</th>
+            <th class="num" style="width: 110px">Lãi</th>
+            <th style="width: 150px">Ghi chú</th>
+            <th style="width: 92px"></th>
           </tr>
         </thead>
         <tbody id="pos-history-tbody">
-          <!-- Dữ liệu JS -->
-          <tr>
-            <td colspan="16" class="empty-state">
-              Đang tải danh sách hóa đơn...
-            </td>
-          </tr>
+          <tr><td colspan="8" class="qp-empty">Đang tải danh sách hóa đơn...</td></tr>
         </tbody>
       </table>
+      <div class="qp-more" id="hist-more"></div>
     </div>
+  </div>
+
+  <!-- ============ 3. CÔNG NỢ ============ -->
+  <div id="pos-debt-view" class="pos-workspace qp-debt">
+    <section class="qp-card qp-debt-list">
+      <div class="qp-debt-summary" id="debt-summary"></div>
+      <div class="qp-search qp-search-sm">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="debt-search" placeholder="Tìm khách nợ (tên, SĐT)..." autocomplete="off" />
+      </div>
+      <div class="qp-debtors" id="debt-list"><div class="qp-empty">Đang tải...</div></div>
+    </section>
+    <section class="qp-card qp-debt-detail" id="debt-detail">
+      <div class="qp-empty qp-empty-big">
+        <i class="fa-solid fa-hand-holding-dollar"></i>
+        <p>Chọn một khách bên trái để xem chi tiết nợ và thu tiền</p>
+      </div>
+    </section>
   </div>
 </div>

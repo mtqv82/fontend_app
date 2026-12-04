@@ -1,173 +1,212 @@
-import { getSettings } from "./api.js";
-import { escapeHtml } from "./utils/utils.js";
+// PHIẾU XUẤT KHO KIÊM BẢO HÀNH: xem trước -> lưu -> in; in lại từ lịch sử
+import { getSettings, fetchInvoiceDetail } from "./api.js";
+import { escapeHtml, fmtMoney, moneyToWords } from "./utils/utils.js";
+import { showCustomAlert } from "./alert.js";
+import { printHtml } from "./utils/print.js";
 
-export async function openInvoiceModal(cart, totals, customer, options = {}) {
-    try {
-        const {
-            isReprint = false,
-            orderId = null,
-            onSave = null
-        } = options;
+const B = "border: 1px solid #00529c;";
+const footRow = (label, value, style = "") =>
+  `<tr><td colspan="4" style="${B} padding: 6px 12px; text-align: right; ${style}">${label}</td>
+   <td style="${B} padding: 6px 12px; text-align: right; font-weight: 600; ${style}">${value}</td><td style="${B}"></td></tr>`;
 
-        let modalContainer = document.getElementById("invoice-modal-container");
-        if (!modalContainer) {
-            modalContainer = document.createElement("div");
-            modalContainer.id = "invoice-modal-container";
-            document.body.appendChild(modalContainer);
-        }
+/**
+ * @param {object} o
+ *  mode: "new" (xem trước, có nút lưu) | "reprint"
+ *  invoiceId, createdAt
+ *  items: [{name, serial_note, qty, price, warranty}]
+ *  totals: {subTotal, discount, vatAmount, finalTotal, paymentMethod, note}
+ *  customer: {cusName, cusPhone, cusAddress}
+ *  debt: {paid, debt, previousDebt}
+ *  onSave: async () => kết quả checkout ({invoiceId, paidAmount, debtAmount, previousDebt, totalDebt}) | ném lỗi
+ *  onClose: () => void
+ */
+export async function openInvoiceModal(o) {
+  const { mode = "new", items = [], totals = {}, customer = {}, onSave, onClose } = o;
+  let state = { invoiceId: o.invoiceId || null, createdAt: o.createdAt || new Date(), debt: { ...(o.debt || {}) } };
 
-        try {
-            const res = await fetch('./components/invoice.html');
-            if (!res.ok) throw new Error("Không tìm thấy file invoice.html");
-            modalContainer.innerHTML = await res.text();
-        } catch (e) {
-            alert("Lỗi: Không tải được giao diện hóa đơn (invoice.html).");
-            return;
-        }
+  let container = document.getElementById("invoice-modal-container");
+  if (!container) {
+    container = document.createElement("div");
+    container.id = "invoice-modal-container";
+    document.body.appendChild(container);
+  }
+  try {
+    const res = await fetch("./components/invoice.html");
+    if (!res.ok) throw new Error();
+    container.innerHTML = await res.text();
+  } catch {
+    showCustomAlert("Không tải được mẫu hóa đơn (invoice.html).", "error");
+    return;
+  }
+  const $ = (id) => document.getElementById(id);
+  const modal = $("invoice-modal");
+  modal.classList.add("active");
 
-        const modal = document.getElementById("invoice-modal");
-        if (!modal) {
-            alert("Lỗi: File invoice.html tải thành công nhưng bên trong KHÔNG có thẻ nào mang id='invoice-modal'!");
-            return;
-        }
+  // Thông tin cửa hàng
+  let store = { name: "MÁY TÍNH QUỐC VƯỢNG" };
+  try {
+    store = { ...store, ...((await getSettings()) || {}) };
+  } catch {}
+  const setText = (id, v) => $(id) && ($(id).textContent = v || "");
+  setText("inv-store-name", store.name);
+  setText("inv-store-address", store.address);
+  setText("inv-store-sales", store.phoneSales);
+  setText("inv-store-warranty", store.phoneWarranty);
+  setText("inv-store-fanpage", store.fanpage);
+  setText("inv-store-fb", store.facebook);
+  setText("inv-store-web", store.website);
 
-        modal.classList.add("active");
-        modal.style.position = "fixed";
-        Object.assign(modal.style, {
-            top: "0", left: "0", width: "100vw", height: "100vh",
-            backgroundColor: "rgba(15, 23, 42, 0.75)",
-            backdropFilter: "blur(4px)", display: "flex",
-            alignItems: "center", justifyContent: "center", zIndex: "999999"
-        });
+  setText("inv-cus-name", customer.cusName || "Khách lẻ");
+  setText("inv-cus-phone", customer.cusPhone);
+  setText("inv-cus-address", customer.cusAddress);
 
-        let store = { name: "MÁY TÍNH QUỐC VƯỢNG", address: "", phoneSales: "", phoneWarranty: "", fanpage: "", facebook: "", website: "", warrantyTerms: "" };
-        try {
-            const dbSettings = await getSettings();
-            if (dbSettings) {
-                store = { ...store, ...dbSettings, warrantyTerms: dbSettings.warranty_terms || "" };
-            }
-        } catch (e) {
-            console.warn("Lỗi lấy cấu hình DB");
-        }
+  $("inv-table-body").innerHTML = items
+    .map(
+      (it, i) => `<tr>
+        <td style="${B} padding: 6px 4px; text-align: center;">${i + 1}</td>
+        <td style="${B} padding: 6px;">${escapeHtml(it.name)}${it.serial_note ? `<br><i style="font-size: 11px;">S/N: ${escapeHtml(it.serial_note)}</i>` : ""}</td>
+        <td style="${B} padding: 6px; text-align: center;">${Number(it.qty)}</td>
+        <td style="${B} padding: 6px; text-align: right;">${fmtMoney(it.price)}</td>
+        <td style="${B} padding: 6px; text-align: right;">${fmtMoney(it.price * it.qty)}</td>
+        <td style="${B} padding: 6px; text-align: center;">${escapeHtml(it.warranty)}</td>
+      </tr>`,
+    )
+    .join("");
 
-        document.getElementById("inv-store-name").textContent = store.name;
-        
-        const elAddress = document.getElementById("inv-store-address");
-        if(elAddress) elAddress.textContent = store.address || "";
-        
-        const elSales = document.getElementById("inv-store-sales");
-        if(elSales) elSales.textContent = store.phoneSales || "";
-        
-        const elWarranty = document.getElementById("inv-store-warranty");
-        if(elWarranty) elWarranty.textContent = store.phoneWarranty || "";
-        
-        const elFanpage = document.getElementById("inv-store-fanpage");
-        if(elFanpage) elFanpage.textContent = store.fanpage || "";
-        
-        const elFb = document.getElementById("inv-store-fb");
-        if(elFb) elFb.textContent = store.facebook || "";
-        
-        const elWeb = document.getElementById("inv-store-web");
-        if(elWeb) elWeb.textContent = store.website || "";
+  setText("inv-words", `Bằng chữ: ${moneyToWords(totals.finalTotal)}`);
+  setText("inv-note", totals.note ? `Ghi chú: ${totals.note}` : "");
 
-        const invoiceDate = new Date();
-        document.getElementById("inv-date-d").textContent = invoiceDate.getDate().toString().padStart(2, "0");
-        document.getElementById("inv-date-m").textContent = (invoiceDate.getMonth() + 1).toString().padStart(2, "0");
-        document.getElementById("inv-date-y").textContent = String(invoiceDate.getFullYear()).slice(-2);
-        
-        const elNo = document.getElementById("inv-no");
-        if(elNo) elNo.textContent = orderId || String(Date.now()).slice(-7);
+  const terms = String(store.warranty_terms || "")
+    .split("\n")
+    .filter((l) => l.trim())
+    .map((l) => `<p style="margin: 2px 0;">${escapeHtml(l)}</p>`)
+    .join("");
+  $("inv-terms-box").innerHTML = terms
+    ? `<p style="margin: 0 0 6px 0; font-weight: bold; text-decoration: underline;">Hình thức bảo hành:</p>${terms}`
+    : "";
 
-        document.getElementById("inv-cus-name").textContent = customer.cusName || "Khách lẻ";
-        
-        const elCusPhone = document.getElementById("inv-cus-phone");
-        if(elCusPhone) elCusPhone.textContent = customer.cusPhone || "";
-        
-        const elCusAddr = document.getElementById("inv-cus-address");
-        if(elCusAddr) elCusAddr.textContent = customer.cusAddress || "";
+  // Số HĐ, ngày, phần tổng tiền + công nợ (vẽ lại sau khi lưu)
+  const renderDynamic = () => {
+    const d = new Date(state.createdAt);
+    setText("inv-date-d", String(d.getDate()).padStart(2, "0"));
+    setText("inv-date-m", String(d.getMonth() + 1).padStart(2, "0"));
+    setText("inv-date-y", String(d.getFullYear()).slice(-2));
+    setText("inv-no", state.invoiceId ? String(state.invoiceId) : "(chưa lưu)");
 
-        document.getElementById("inv-table-body").innerHTML = cart.map((item, index) => `
-            <tr>
-                <td style="border: 1px solid #00529c; padding: 6px 4px; text-align: center;">${index + 1}</td>
-                <td style="border: 1px solid #00529c; padding: 6px;">${escapeHtml(item.name)} ${item.serial_note ? `<br><i style="font-size: 11px;">S/N: ${escapeHtml(item.serial_note)}</i>` : ""}</td>
-                <td style="border: 1px solid #00529c; padding: 6px; text-align: center;">${item.qty}</td>
-                <td style="border: 1px solid #00529c; padding: 6px; text-align: right;">${item.price.toLocaleString("vi-VN")}</td>
-                <td style="border: 1px solid #00529c; padding: 6px; text-align: right;">${(item.price * item.qty).toLocaleString("vi-VN")}</td>
-                <td style="border: 1px solid #00529c; padding: 6px; text-align: center;">${escapeHtml(item.warranty)}</td>
-            </tr>`).join("");
-
-        let tfootHtml = "";
-        if (totals.discount > 0) {
-            tfootHtml += `<tr><td colspan="4" style="border: 1px solid #00529c; padding: 8px 12px; text-align: right;">Giảm giá/Chiết khấu:</td><td style="border: 1px solid #00529c; padding: 8px 12px; text-align: right; font-weight: 500;">- ${totals.discount.toLocaleString("vi-VN")}</td><td></td></tr>`;
-        }
-        if (totals.vatAmount > 0) {
-            tfootHtml += `<tr><td colspan="4" style="border: 1px solid #00529c; padding: 8px 12px; text-align: right;">Thuế VAT (1.5%):</td><td style="border: 1px solid #00529c; padding: 8px 12px; text-align: right; font-weight: 500;">+ ${totals.vatAmount.toLocaleString("vi-VN")}</td><td></td></tr>`;
-        }
-
-        const methodLabel = totals.paymentMethod ? ` (${totals.paymentMethod})` : "";
-        tfootHtml += `<tr style="background-color: rgba(0, 82, 156, 0.02);"><td colspan="4" style="border: 1px solid #00529c; padding: 10px 15px; text-align: right; font-weight: bold;">Tổng cộng${methodLabel}:</td><td style="border: 1px solid #00529c; padding: 10px 12px; text-align: right; font-weight: bold; font-family: 'Segoe UI', cursive; color: #dc2626; font-size: 15px;">${totals.finalTotal.toLocaleString("vi-VN")}</td><td></td></tr>`;
-
-        if (totals.debtAmount > 0) {
-            const paid = totals.amountPaid ?? (totals.finalTotal - totals.debtAmount);
-            tfootHtml += `<tr><td colspan="4" style="border: 1px solid #00529c; padding: 6px 12px; text-align: right;">Đã thanh toán:</td><td style="border: 1px solid #00529c; padding: 6px 12px; text-align: right; font-weight: 500;">${paid.toLocaleString("vi-VN")}</td><td></td></tr>`;
-            tfootHtml += `<tr><td colspan="4" style="border: 1px solid #00529c; padding: 6px 12px; text-align: right; font-weight: bold; color: #dc2626;">Còn nợ lại:</td><td style="border: 1px solid #00529c; padding: 6px 12px; text-align: right; font-weight: bold; color: #dc2626;">${totals.debtAmount.toLocaleString("vi-VN")}</td><td></td></tr>`;
-        }
-
-        const tableFoot = document.getElementById("inv-table-foot");
-        if(tableFoot) tableFoot.innerHTML = tfootHtml;
-
-        const termsHtml = store.warrantyTerms
-            ? store.warrantyTerms.split('\n').map(line => `<p style="margin: 2px 0;">${escapeHtml(line)}</p>`).join('')
-            : '<p>- Chưa thiết lập điều khoản.</p>';
-            
-        const termsBox = document.getElementById("inv-terms-box");
-        if(termsBox) termsBox.innerHTML = `<p style="margin: 0 0 6px 0; font-weight: bold; text-decoration: underline;">Hình thức bảo hành:</p>${termsHtml}`;
-
-        const btnSave = document.getElementById("btn-save-invoice");
-        if (isReprint && btnSave) {
-            btnSave.style.display = 'none';
-        }
-
-        const closeModal = () => {
-            modal.classList.remove("active");
-            modal.style.display = "none";
-        };
-        
-        document.getElementById("btn-close-invoice").addEventListener("click", closeModal);
-        document.getElementById("btn-cancel-invoice").addEventListener("click", closeModal);
-
-        document.getElementById("btn-print-invoice").addEventListener("click", () => {
-            const printContent = document.getElementById("print-area").innerHTML;
-            const printFrame = document.createElement("iframe");
-            printFrame.style.display = "none";
-            document.body.appendChild(printFrame);
-            const doc = printFrame.contentWindow.document;
-            doc.open();
-            doc.write(`
-                <html><head><title>In Hóa Đơn</title>
-                <style>
-                    @page { size: A5 portrait; margin: 8mm; }
-                    body { font-family: Arial, sans-serif; color: #00529c !important; line-height: 1.4; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-                    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px; }
-                    th, td { border: 1px solid #00529c !important; padding: 6px; }
-                    th { background: #e6f2ff !important; }
-                    img { max-width: 100%; height: auto; }
-                </style></head>
-                <body onload="window.print();">${printContent}</body></html>
-            `);
-            doc.close();
-            setTimeout(() => document.body.removeChild(printFrame), 1000);
-        });
-
-        if (btnSave && !isReprint && typeof onSave === 'function') {
-            btnSave.addEventListener("click", async () => {
-                btnSave.disabled = true;
-                btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý...';
-                await onSave(closeModal, btnSave);
-            });
-        }
-    } catch (errModal) {
-        alert("Có lỗi lúc mở giao diện phiếu in:\n" + errModal.message);
-        console.error(errModal);
+    let f = "";
+    if (Number(totals.discount) > 0) f += footRow("Giảm giá / Chiết khấu:", `- ${fmtMoney(totals.discount)}`);
+    if (Number(totals.vatAmount) > 0) f += footRow("Thuế VAT (1.5%):", `+ ${fmtMoney(totals.vatAmount)}`);
+    f += footRow(
+      `Tổng cộng${totals.paymentMethod ? ` (${escapeHtml(totals.paymentMethod)})` : ""}:`,
+      fmtMoney(totals.finalTotal),
+      "font-weight: bold; color: #dc2626; font-size: 15px; padding: 9px 12px;",
+    );
+    const debt = Number(state.debt.debt) || 0;
+    const prev = Number(state.debt.previousDebt) || 0;
+    if (debt > 0) {
+      f += footRow("Khách đã trả:", fmtMoney(state.debt.paid ?? Number(totals.finalTotal) - debt));
+      f += footRow("Còn nợ đơn này:", fmtMoney(debt), "color: #dc2626;");
     }
+    if (prev > 0) {
+      f += footRow("Nợ cũ:", fmtMoney(prev));
+      f += footRow("TỔNG NỢ HIỆN TẠI:", fmtMoney(prev + debt), "font-weight: bold; color: #dc2626;");
+    }
+    $("inv-table-foot").innerHTML = f;
+
+    const saved = !!state.invoiceId;
+    const status = $("inv-status");
+    status.className = "qp-inv-badge " + (saved ? "saved" : "draft");
+    status.innerHTML = saved
+      ? `<i class="fa-solid fa-circle-check"></i> ${mode === "reprint" ? "In lại" : "Đã lưu"} hóa đơn #${state.invoiceId}`
+      : `<i class="fa-solid fa-eye"></i> Xem trước — chưa lưu`;
+    $("btn-save-invoice").hidden = saved;
+    $("btn-save-print-invoice").hidden = saved;
+    $("btn-print-invoice").hidden = !saved;
+  };
+  renderDynamic();
+
+  const print = () =>
+    printHtml(`Hóa đơn ${state.invoiceId || ""}`, $("print-area").innerHTML, {
+      css: `body { color: #00529c; } table { font-size: 13px; } th, td { border: 1px solid #00529c !important; padding: 6px; } th { background: #e6f2ff !important; }`,
+    });
+
+  const close = () => {
+    document.removeEventListener("keydown", onKey);
+    modal.classList.remove("active");
+    container.innerHTML = "";
+    onClose?.(state);
+  };
+  const save = async (andPrint) => {
+    if (typeof onSave !== "function") return;
+    const btns = [$("btn-save-invoice"), $("btn-save-print-invoice")];
+    btns.forEach((b) => (b.disabled = true));
+    const label = $("btn-save-print-invoice").innerHTML;
+    $(andPrint ? "btn-save-print-invoice" : "btn-save-invoice").innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+    try {
+      const r = await onSave();
+      state.invoiceId = r.invoiceId;
+      state.createdAt = new Date();
+      state.debt = {
+        paid: r.paidAmount,
+        debt: r.debtAmount,
+        previousDebt: r.previousDebt,
+      };
+      renderDynamic();
+      if (andPrint) print();
+    } catch (err) {
+      showCustomAlert(err.message, "error");
+      btns.forEach((b) => (b.disabled = false));
+      $("btn-save-print-invoice").innerHTML = label;
+      $("btn-save-invoice").innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Lưu đơn';
+    }
+  };
+  const onKey = (e) => {
+    if (e.key === "Escape") close();
+    else if (e.key === "Enter" && !e.repeat) {
+      e.preventDefault();
+      if (!state.invoiceId && mode === "new") save(true);
+      else print();
+    }
+  };
+  document.addEventListener("keydown", onKey);
+
+  $("btn-close-invoice").addEventListener("click", close);
+  $("btn-cancel-invoice").addEventListener("click", close);
+  $("btn-print-invoice").addEventListener("click", print);
+  $("btn-save-invoice").addEventListener("click", () => save(false));
+  $("btn-save-print-invoice").addEventListener("click", () => save(true));
+  modal.addEventListener("mousedown", (e) => e.target === modal && state.invoiceId && close());
+  return { close };
+}
+
+/** In lại hóa đơn đã lưu (từ danh sách hóa đơn / công nợ) */
+export async function reprintInvoice(invoiceId) {
+  const rows = await fetchInvoiceDetail(invoiceId);
+  if (!rows?.length) return showCustomAlert("Không tìm thấy hóa đơn #" + invoiceId, "error");
+  const h = rows[0];
+  const items = rows
+    .filter((r) => r.detail_id && Number(r.qty) > 0)
+    .map((r) => ({ name: r.product_name, serial_note: r.serials || "", qty: Number(r.qty), price: Number(r.price), warranty: r.warranty || "" }));
+  const debt = Number(h.debt_amount) || 0;
+  const walkIn = h.customer_code === "KH-LE";
+  return openInvoiceModal({
+    mode: "reprint",
+    invoiceId: h.id,
+    createdAt: h.created_at,
+    items,
+    totals: {
+      subTotal: Number(h.sub_total),
+      discount: Number(h.discount),
+      vatAmount: Number(h.vat_amount),
+      finalTotal: Number(h.final_total),
+      paymentMethod: h.payment_method,
+      note: h.invoice_note,
+    },
+    customer: { cusName: h.customer_name, cusPhone: h.customer_phone, cusAddress: h.customer_address },
+    debt: {
+      paid: Number(h.paid_amount),
+      debt,
+      previousDebt: walkIn ? 0 : Math.max(Number(h.customer_total_debt) - debt, 0),
+    },
+  });
 }

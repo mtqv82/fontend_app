@@ -1,213 +1,174 @@
+// THANH TOÁN: chọn hình thức (tiền mặt / chuyển khoản / ghi nợ) -> xem trước hóa đơn -> lưu & in
 import { checkoutOrder } from "../api.js";
 import { showCustomAlert } from "../alert.js";
-import { openInvoiceModal } from "./../invoice.js";
+import { openInvoiceModal } from "../invoice.js";
+import { fmtMoney, parseMoney } from "../utils/utils.js";
+import { getCartTotals, resetOrderForm } from "./pos-cart.js";
+import { getSelectedCustomer } from "./pos-customer.js";
+import { bindMoneyInput } from "./pos-debt-pay.js";
 
-const strToNum = (str) => parseInt(String(str).replace(/[^0-9]/g, "")) || 0;
+const val = (id) => document.getElementById(id)?.value?.trim() || "";
+const isDebtMethod = (m) => m.toLowerCase().includes("nợ");
 
-function ensureDebtRow(paymentSelect) {
-  let debtRow = document.getElementById("cart-debt-row");
-  if (!debtRow && paymentSelect) {
-    const anchor = paymentSelect.closest(".payment-method-row") || paymentSelect.parentElement;
-    if (anchor) {
-      anchor.insertAdjacentHTML(
-        "afterend",
-        `
-        <div class="summary-row" id="cart-debt-row" style="display: none; background: #fff5f5; padding: 12px 15px; border-radius: 8px; border: 1px dashed #ef4444; margin-top: 15px; justify-content: space-between; align-items: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
-          <span style="color: #ef4444; font-weight: 600; font-size: 14px;">Khách trả trước (VNĐ):</span>
-          <div style="display: flex; align-items: center; gap: 15px;">
-            <input 
-              type="number" 
-              id="cart-amount-paid" 
-              value="0" 
-              min="0" 
-              class="input-number-right" 
-              style="width: 140px; padding: 8px 12px; border: 1px solid #fca5a5; border-radius: 6px; text-align: right; font-weight: 600; color: #b91c1c; font-size: 15px; outline: none; transition: all 0.2s;" 
-              onfocus="this.style.borderColor='#ef4444'; this.style.boxShadow='0 0 0 2px rgba(239,68,68,0.2)';" 
-              onblur="this.style.borderColor='#fca5a5'; this.style.boxShadow='none';"
-            />
-            <span style="font-size: 14px; color: #64748b; min-width: 130px; text-align: right;">
-              Còn nợ: <strong id="cart-debt-amount" style="color: #ef4444; font-size: 16px;">0 ₫</strong>
-            </span>
-          </div>
-        </div>
-        `
-      );
-      debtRow = document.getElementById("cart-debt-row");
-    }
-  }
-  return debtRow;
+function currentMethod() {
+  return val("cart-payment-method") || "Tiền mặt";
 }
 
-function syncDebtUi() {
-  try {
-    const paymentSelect = document.getElementById("cart-payment-method");
-    if (!paymentSelect) return;
+/** Cập nhật ô "Khách đưa / trả lại" và "Trả trước / còn nợ" theo tổng đơn */
+function syncPayUi() {
+  const method = currentMethod();
+  const debtMode = isDebtMethod(method);
+  const t = getCartTotals();
+  const cashRow = document.getElementById("cart-cash-row");
+  const debtRow = document.getElementById("cart-debt-row");
+  if (cashRow) cashRow.hidden = method !== "Tiền mặt";
+  if (debtRow) debtRow.hidden = !debtMode;
 
-    const debtRow = ensureDebtRow(paymentSelect);
-    const amountPaidInput = document.getElementById("cart-amount-paid");
-    const debtAmountDisplay = document.getElementById("cart-debt-amount");
-    const finalTotalEl = document.getElementById("cart-final-total");
-
-    if (!debtRow || !amountPaidInput || !debtAmountDisplay) return;
-
-    const isDebt = paymentSelect.value.toLowerCase().includes("nợ");
-    if (isDebt) {
-      debtRow.style.display = "flex";
-      const finalTotal = strToNum(finalTotalEl ? finalTotalEl.textContent : "0");
-      const paid = Math.max(0, Number(amountPaidInput.value) || 0);
-      const remaining = Math.max(0, finalTotal - paid);
-      debtAmountDisplay.textContent = remaining.toLocaleString("vi-VN") + " ₫";
-    } else {
-      debtRow.style.display = "none";
-      amountPaidInput.value = 0;
-      debtAmountDisplay.textContent = "0 ₫";
-    }
-  } catch (err) {
-    console.error("Lỗi giao diện nợ:", err);
+  const given = parseMoney(val("cart-cash-given"));
+  const change = document.getElementById("cart-cash-change");
+  if (change) {
+    const diff = given - t.finalTotal;
+    change.textContent = given ? (diff >= 0 ? fmtMoney(diff) + " ₫" : "thiếu " + fmtMoney(-diff) + " ₫") : "0 ₫";
+    change.classList.toggle("qp-red", given > 0 && diff < 0);
   }
+
+  const paidEl = document.getElementById("cart-amount-paid");
+  const paid = parseMoney(paidEl?.value);
+  paidEl?.classList.toggle("invalid", paid > t.finalTotal);
+  const debt = Math.max(t.finalTotal - paid, 0);
+  const debtEl = document.getElementById("cart-debt-amount");
+  if (debtEl) debtEl.textContent = fmtMoney(debt) + " ₫";
+
+  const prev = Number(getSelectedCustomer()?.total_debt) || 0;
+  const totalLine = document.getElementById("cart-debt-total-line");
+  if (totalLine) totalLine.hidden = !prev;
+  const totalEl = document.getElementById("cart-debt-total");
+  if (totalEl) totalEl.textContent = fmtMoney(prev + debt) + " ₫";
+
+  const btn = document.getElementById("btn-checkout");
+  const label = btn?.querySelector("span");
+  if (label) label.textContent = debtMode ? "Ghi nợ & xuất hóa đơn" : "Thanh toán";
+  btn?.classList.toggle("is-debt", debtMode);
 }
 
-if (!window.__posDebtListenersAttached) {
-  window.__posDebtListenersAttached = true;
-  document.addEventListener("change", (e) => {
-    if (e.target && e.target.id === "cart-payment-method") syncDebtUi();
-  });
-  document.addEventListener("input", (e) => {
-    if (e.target && (e.target.id === "cart-amount-paid" || e.target.id === "cart-discount")) syncDebtUi();
-  });
+function setMethod(method) {
+  const hidden = document.getElementById("cart-payment-method");
+  if (hidden) hidden.value = method;
+  document.querySelectorAll("#pos-pay-methods button").forEach((b) => b.classList.toggle("active", b.dataset.method === method));
+  if (!isDebtMethod(method)) {
+    const paid = document.getElementById("cart-amount-paid");
+    if (paid) paid.value = "";
+  }
+  syncPayUi();
+  if (isDebtMethod(method)) setTimeout(() => document.getElementById("cart-amount-paid")?.focus(), 30);
 }
 
 export function initCheckout(getCart, clearCart) {
-  let btnCheckout = document.getElementById("btn-checkout");
-  if (!btnCheckout) return;
+  document.getElementById("pos-pay-methods")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-method]");
+    if (b) setMethod(b.dataset.method);
+  });
+  bindMoneyInput(document.getElementById("cart-cash-given"), syncPayUi);
+  bindMoneyInput(document.getElementById("cart-amount-paid"), syncPayUi);
+  ["posTotalsChanged", "posCustomerChanged"].forEach((ev) => window.addEventListener(ev, syncPayUi));
+  window.addEventListener("posOrderReset", () => setMethod("Tiền mặt"));
 
-  const newBtn = btnCheckout.cloneNode(true);
-  btnCheckout.parentNode.replaceChild(newBtn, btnCheckout);
-  btnCheckout = newBtn;
+  const btn = document.getElementById("btn-checkout");
+  btn?.addEventListener("click", () => startCheckout(getCart, clearCart));
 
-  const finalTotalEl = document.getElementById("cart-final-total");
-  if (finalTotalEl) {
-    const observer = new MutationObserver(syncDebtUi);
-    observer.observe(finalTotalEl, { childList: true, characterData: true, subtree: true });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "F9") return;
+    const sell = document.getElementById("pos-sell-view");
+    if (!sell?.classList.contains("active-view") || !sell.offsetParent) return;
+    if (document.querySelector(".qp-modal.show, #invoice-modal.active")) return;
+    e.preventDefault();
+    startCheckout(getCart, clearCart);
+  });
+  syncPayUi();
+}
+
+async function startCheckout(getCart, clearCart) {
+  const cart = getCart();
+  if (!cart.length) return showCustomAlert("Đơn hàng đang trống — hãy chọn sản phẩm trước.", "warning");
+  const over = cart.find((i) => i.qty > i.stock);
+  if (over) return showCustomAlert(`"${over.name}" chỉ còn ${over.stock} trong kho!`, "error");
+
+  // Serial chọn phải đủ (nếu sản phẩm có quản lý serial)
+  const snShort = cart.find((i) => {
+    const avail = String(i.available_serials || "").split(/[\n,;]+/).filter((s) => s.trim());
+    const picked = String(i.serial_note || "").split(/[\n,;]+/).filter((s) => s.trim());
+    return avail.length && picked.length > 0 && picked.length !== i.qty;
+  });
+  if (snShort) return showCustomAlert(`"${snShort.name}": số serial đã chọn khác số lượng bán (${snShort.qty}).`, "warning");
+
+  const sel = getSelectedCustomer();
+  const rawName = val("pos-cus-name");
+  const cusPhone = val("pos-cus-phone");
+  const customer = {
+    customerId: sel?.id || null,
+    cusName: rawName || "Khách lẻ",
+    cusPhone,
+    cusAddress: val("pos-cus-address"),
+    cusType: val("pos-cus-type") || "Khách lẻ",
+  };
+
+  const method = currentMethod();
+  const debtMode = isDebtMethod(method);
+  const t = getCartTotals();
+  const amountPaid = debtMode ? parseMoney(val("cart-amount-paid")) : t.finalTotal;
+  if (debtMode && amountPaid > t.finalTotal) return showCustomAlert("Số tiền trả trước lớn hơn tổng hóa đơn!", "error");
+  const debtAmount = debtMode ? t.finalTotal - amountPaid : 0;
+  if (debtAmount > 0 && !rawName && !cusPhone) {
+    document.getElementById("pos-cus-name")?.focus();
+    return showCustomAlert("Ghi nợ cần có tên hoặc số điện thoại khách để theo dõi công nợ.", "warning");
   }
 
-  syncDebtUi();
+  const totals = {
+    subTotal: t.subTotal,
+    discount: t.discount,
+    vatAmount: t.vatAmount,
+    finalTotal: t.finalTotal,
+    paymentMethod: method,
+    amountPaid,
+    debtAmount,
+    note: val("cart-note"),
+  };
+  const items = cart.map((i) => ({ ...i }));
+  let saved = false;
 
-  btnCheckout.addEventListener("click", async (e) => {
-    e.preventDefault();
-
-    try {
-      const cart = getCart();
-      if (cart.length === 0) {
-        showCustomAlert("Giỏ hàng đang trống! Vui lòng chọn linh kiện trước khi thanh toán.", "error");
-        return;
-      }
-
-      const outOfStockItems = cart.filter((item) => item.stock !== undefined && item.qty > item.stock);
-      if (outOfStockItems.length > 0) {
-        showCustomAlert("Không đủ số lượng tồn kho!", "error");
-        return;
-      }
-
-      // Lấy thông tin khách an toàn
-      const elName = document.getElementById("pos-cus-name");
-      const rawCusName = (elName && elName.value) ? elName.value.trim() : "";
-      const cusName = rawCusName || "Khách lẻ";
-
-      const elPhone = document.getElementById("pos-cus-phone");
-      const cusPhone = (elPhone && elPhone.value) ? elPhone.value.trim() : "";
-
-      const elAddress = document.getElementById("pos-cus-address");
-      const cusAddress = (elAddress && elAddress.value) ? elAddress.value.trim() : "";
-
-      const elType = document.getElementById("pos-cus-type");
-      const cusType = (elType && elType.value) ? elType.value : "Khách lẻ";
-
-      const paymentSelect = document.getElementById("cart-payment-method");
-      const paymentMethod = (paymentSelect && paymentSelect.value) ? paymentSelect.value : "Tiền mặt";
-      const isDebt = paymentMethod.toLowerCase().includes("nợ");
-
-      if (isDebt && (!rawCusName || rawCusName === "Khách lẻ") && !cusPhone) {
-        showCustomAlert("Vui lòng nhập Tên hoặc Số điện thoại khách khi chọn Ghi nợ!", "error");
-        return;
-      }
-
-      const elFinal = document.getElementById("cart-final-total");
-      const finalTotal = strToNum(elFinal ? elFinal.textContent : "0");
-
-      const amountPaidInput = document.getElementById("cart-amount-paid");
-      const amountPaid = isDebt ? Math.max(0, Number(amountPaidInput ? amountPaidInput.value : 0) || 0) : finalTotal;
-
-      if (isDebt && amountPaid > finalTotal) {
-        showCustomAlert("Số tiền trả trước không được lớn hơn tổng hóa đơn!", "error");
-        return;
-      }
-
-      const debtAmount = isDebt ? Math.max(0, finalTotal - amountPaid) : 0;
-      
-      const elSub = document.getElementById("cart-subtotal");
-      const elDiscount = document.getElementById("cart-discount");
-      const elVat = document.getElementById("cart-vat-amount");
-      const elNote = document.getElementById("cart-note");
-
-      const totals = {
-        subTotal: strToNum(elSub ? elSub.textContent : "0"),
-        discount: Number(elDiscount ? elDiscount.value : 0) || 0,
-        vatAmount: strToNum(elVat ? elVat.textContent : "0"),
-        finalTotal,
-        paymentMethod,
-        amountPaid,
-        debtAmount,
-        note: (elNote && elNote.value) ? elNote.value : "",
-      };
-
-      const customer = { cusName, cusPhone, cusAddress, cusType };
-
-      // Chạy mở Modal
-      await openInvoiceModal(cart, totals, customer, {
-        onSave: async (closeModal, btnSave) => {
-          try {
-            const orderData = {
-              customer,
-              totals,
-              cart: cart.map((item) => ({
-                sku: item.sku,
-                name: item.name,
-                price: item.price,
-                qty: item.qty,
-                cost: item.cost,
-                warranty: item.warranty || "",
-                serial_note: item.serial_note || "",
-              })),
-            };
-
-            const result = await checkoutOrder(orderData);
-            if (result.success) {
-              showCustomAlert("Thanh toán & trừ kho thành công!", "success");
-              window.dispatchEvent(new Event("refreshInvoiceHistory"));
-              window.dispatchEvent(new Event("refreshCustomers"));
-              closeModal();
-              clearCart();
-
-              if (elType) elType.value = "Khách lẻ";
-              if (paymentSelect) {
-                paymentSelect.selectedIndex = 0;
-                paymentSelect.dispatchEvent(new Event("change", { bubbles: true }));
-              }
-              syncDebtUi();
-              window.dispatchEvent(new Event("refreshPosProducts"));
-            }
-          } catch (error) {
-            showCustomAlert(error.message, "error");
-            btnSave.disabled = false;
-            btnSave.innerHTML = '<i class="fa-solid fa-check"></i> Lưu & Hoàn Thành';
-          }
-        },
+  await openInvoiceModal({
+    mode: "new",
+    items,
+    totals,
+    customer,
+    debt: { paid: amountPaid, debt: debtAmount, previousDebt: Number(sel?.total_debt) || 0 },
+    onSave: async () => {
+      const result = await checkoutOrder({
+        customer,
+        totals,
+        cart: items.map((i) => ({
+          sku: i.sku,
+          name: i.name,
+          price: i.price,
+          qty: i.qty,
+          warranty: i.warranty || "",
+          serial_note: i.serial_note || "",
+        })),
       });
-
-    } catch (err) {
-      alert("Phát hiện lỗi lúc bấm Thanh toán:\n" + err.message);
-      console.error(err);
-    }
+      if (!result?.success) throw new Error(result?.error || "Lưu đơn thất bại");
+      saved = true;
+      // Đơn đã lưu: làm mới quầy ngay (modal vẫn mở để in)
+      clearCart();
+      resetOrderForm();
+      ["refreshInvoiceHistory", "refreshCustomers", "refreshPosProducts", "refreshDebts"].forEach((ev) => window.dispatchEvent(new Event(ev)));
+      showCustomAlert(
+        result.debtAmount > 0 ? `Đã lưu HĐ #${result.invoiceId} — ghi nợ ${fmtMoney(result.debtAmount)} ₫` : `Đã lưu HĐ #${result.invoiceId}`,
+        "success",
+      );
+      return result;
+    },
+    onClose: () => {
+      if (saved) document.getElementById("pos-search")?.focus();
+    },
   });
 }

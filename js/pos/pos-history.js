@@ -1,164 +1,153 @@
-import { fetchInvoices, updateInvoiceField } from "./../api.js";
+import { fetchInvoices, updateInvoiceField } from "../api.js";
 import { escapeHtml } from "../utils/utils.js";
-import { renderInvoiceTable } from "./pos-history-ui.js";
+import { groupInvoices, renderStats, renderInvoiceRows } from "./pos-history-ui.js";
 import { exportInvoicesToCsv } from "./pos-history-export.js";
 import { showCustomAlert } from "../alert.js";
-let currentInvoiceRows = [];
+import { reprintInvoice } from "../invoice.js";
+import { openPayDebtModal } from "./pos-debt-pay.js";
+
+const PAGE = 50;
+let rawRows = [];
+let invoices = [];
+let filtered = [];
+let limit = PAGE;
+
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+function presetRange(p) {
+  const now = new Date();
+  const d = (y, m, day) => ymd(new Date(y, m, day));
+  const Y = now.getFullYear(), M = now.getMonth(), D = now.getDate();
+  switch (p) {
+    case "today": return [d(Y, M, D), d(Y, M, D)];
+    case "yesterday": return [d(Y, M, D - 1), d(Y, M, D - 1)];
+    case "7d": return [d(Y, M, D - 6), d(Y, M, D)];
+    case "month": return [d(Y, M, 1), d(Y, M, D)];
+    case "lastmonth": return [d(Y, M - 1, 1), d(Y, M, 0)];
+    default: return ["", ""];
+  }
+}
 
 export function initPosHistory() {
-  const tabHistory = document.getElementById("tab-pos-history");
-  const filterBtn = document.querySelector(
-    "#pos-history-view button.btn-light",
-  );
-  const searchInput = document.querySelector(
-    '#pos-history-view input[type="text"]',
-  );
-  const dateInputs = document.querySelectorAll(
-    '#pos-history-view input[type="date"]',
-  );
-  const exportBtn = document.querySelector(
-    "#pos-history-view .btn-green, #pos-history-view button[class*='excel']",
-  );
+  const view = document.getElementById("pos-history-view");
+  if (!view) return;
+  const from = document.getElementById("history-date-from");
+  const to = document.getElementById("history-date-to");
+  const search = document.getElementById("history-search");
+  const status = document.getElementById("hist-status");
+  const presets = document.getElementById("hist-presets");
+  let loaded = false;
 
-  const fromDateInput = dateInputs[0] || null;
-  const toDateInput = dateInputs[1] || null;
+  const setPreset = (p) => {
+    [from.value, to.value] = presetRange(p);
+    presets.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.preset === p));
+  };
+  setPreset("month");
 
-  const loadHistory = async () => {
-    const tbody = document.querySelector("#pos-history-view tbody");
-    if (tbody) {
-      tbody.innerHTML = `<tr><td colspan="16" style="text-align:center; padding: 24px; color:#64748b;">Đang tải danh sách hóa đơn...</td></tr>`;
-    }
-
-    const filters = {
-      fromDate: fromDateInput?.value || "",
-      toDate: toDateInput?.value || "",
-      keyword: searchInput?.value.trim() || "",
-    };
-
-    currentInvoiceRows = await fetchInvoices(filters);
-    renderInvoiceTable(currentInvoiceRows);
+  const applyStatus = () => {
+    const s = status.value;
+    filtered = invoices.filter((i) =>
+      s === "debt" ? i.debt > 0 : s === "paid" ? i.debt <= 0 : s === "returned" ? i.returned > 0 : true,
+    );
+    renderStats(filtered);
+    renderInvoiceRows(filtered, limit);
   };
 
-  if (tabHistory) tabHistory.addEventListener("click", loadHistory);
-  if (filterBtn) filterBtn.addEventListener("click", loadHistory);
+  const load = async () => {
+    loaded = true;
+    const tbody = document.getElementById("pos-history-tbody");
+    if (tbody && !invoices.length) tbody.innerHTML = `<tr><td colspan="8" class="qp-empty">Đang tải...</td></tr>`;
+    rawRows = await fetchInvoices({ fromDate: from.value, toDate: to.value, keyword: search.value.trim() });
+    invoices = groupInvoices(rawRows);
+    applyStatus();
+  };
 
-  if (searchInput) {
-    let debounceTimer;
-    searchInput.addEventListener("input", () => {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(loadHistory, 250);
+  window.addEventListener("posTabShown", (e) => e.detail === "pos-history-view" && load());
+  window.addEventListener("refreshInvoiceHistory", () => loaded && load());
+
+  presets.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-preset]");
+    if (!b) return;
+    setPreset(b.dataset.preset);
+    limit = PAGE;
+    load();
+  });
+  [from, to].forEach((el) =>
+    el.addEventListener("change", () => {
+      presets.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+      limit = PAGE;
+      load();
+    }),
+  );
+  let t;
+  search.addEventListener("input", () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      limit = PAGE;
+      load();
+    }, 250);
+  });
+  status.addEventListener("change", () => {
+    limit = PAGE;
+    applyStatus();
+  });
+  document.getElementById("hist-more")?.addEventListener("click", (e) => {
+    if (e.target.id !== "hist-more-btn") return;
+    limit += PAGE;
+    renderInvoiceRows(filtered, limit);
+  });
+  document.getElementById("btn-export-history")?.addEventListener("click", () => {
+    const ids = new Set(filtered.map((i) => i.id));
+    exportInvoicesToCsv(rawRows.filter((r) => ids.has(r.invoice_id)));
+  });
+
+  // Nút In lại / Thu nợ
+  view.addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-act]");
+    if (!btn) return;
+    const id = Number(btn.closest("tr[data-inv]")?.dataset.inv);
+    const inv = invoices.find((i) => i.id === id);
+    if (!inv) return;
+    if (btn.dataset.act === "print") reprintInvoice(id);
+    if (btn.dataset.act === "pay") openPayDebtModal({ customerId: inv.customer_id, invoiceId: id });
+  });
+
+  // ===== Sửa nhanh: nhấp đúp =====
+  view.addEventListener("dblclick", (e) => {
+    const cell = e.target.closest(".editable-cell");
+    if (!cell || cell.querySelector(".edit-input-inline")) return;
+    const old = cell.dataset.val || "";
+    const display = cell.querySelector(".cell-content");
+    const input = document.createElement("input");
+    input.value = old;
+    input.className = "edit-input-inline qp-inline-input";
+    display.style.display = "none";
+    cell.appendChild(input);
+    input.focus();
+    input.select();
+
+    let done = false;
+    const finish = async (save) => {
+      if (done) return;
+      done = true;
+      const v = input.value.trim();
+      input.remove();
+      display.style.display = "";
+      if (!save || v === old) return;
+      display.innerHTML = escapeHtml(v) || "—";
+      const r = await updateInvoiceField(cell.dataset.id, cell.dataset.field, v);
+      if (!r?.success) {
+        showCustomAlert("Lỗi khi lưu: " + (r?.error || "không rõ"), "error");
+        load();
+        return;
+      }
+      showCustomAlert("Đã cập nhật", "success");
+      load(); // tải lại để tổng tiền / nợ / lãi tính lại đúng
+    };
+    input.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") finish(true);
+      if (ev.key === "Escape") finish(false);
     });
-  }
-
-  if (exportBtn) {
-    exportBtn.addEventListener("click", () =>
-      exportInvoicesToCsv(currentInvoiceRows),
-    );
-  }
-
-  window.addEventListener("refreshInvoiceHistory", loadHistory);
-
-  // KẾT THÚC PHẦN LOAD DATA - BẮT ĐẦU PHẦN EDIT INLINE
-  const historyContainer = document.querySelector("#pos-history-view");
-  if (historyContainer) {
-    historyContainer.addEventListener("dblclick", (e) => {
-      const cell = e.target.closest(".editable-cell");
-      if (!cell) return;
-
-      // Nếu ô này đang được sửa rồi thì thôi không tạo thêm input nữa
-      if (cell.querySelector(".edit-input-inline")) return;
-
-      const currentVal = cell.dataset.val || "";
-      const displayEl = cell.querySelector(".cell-content");
-
-      // Ẩn text cũ đi
-      if (displayEl) displayEl.style.display = "none";
-
-      // Tạo ô input mới chèn thẳng vào trong td
-      const input = document.createElement("input");
-      input.type = "text";
-      input.value = currentVal;
-      input.className = "edit-input-inline";
-      input.style.cssText =
-        "width: 100%; min-width: 100px; padding: 6px 8px; border: 2px solid #3b82f6; border-radius: 4px; font-size: 13px; outline: none; color: #0f172a; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2); background: #fff;";
-
-      cell.appendChild(input);
-
-      // Focus và bôi đen toàn bộ chữ để tiện gõ đè
-      input.focus();
-      input.select();
-
-      // Hàm xử lý lưu
-      // Hàm xử lý lưu
-      const saveEdit = async () => {
-        // Tránh lưu 2 lần (do sự kiện blur và enter đá nhau)
-        if (!input.parentNode) return;
-
-        const newVal = input.value.trim();
-
-        // Hủy ô input
-        input.remove();
-
-        // Hiện lại text
-        if (displayEl) {
-          displayEl.style.display = "block";
-
-          if (newVal !== currentVal) {
-            try {
-              cell.dataset.val = newVal;
-
-              // Tùy biến text hiển thị nếu rỗng
-              let displayHtml = escapeHtml(newVal);
-              if (newVal === "") {
-                if (cell.dataset.field === "invoice_note")
-                  displayHtml =
-                    "<em style='color:#cbd5e1;'>Thêm ghi chú...</em>";
-                else displayHtml = "<em style='color:#cbd5e1;'>---</em>";
-              }
-
-              displayEl.innerHTML = displayHtml;
-              displayEl.title = newVal;
-
-              // 1. GỌI API LƯU VÀO DATABASE
-              const result = await updateInvoiceField(
-                cell.dataset.id,
-                cell.dataset.field,
-                newVal,
-              );
-
-              if (!result || !result.success) {
-                throw new Error(result?.error || "Lỗi không xác định");
-              }
-              showCustomAlert("Cập nhật thông tin thành công!", "success");
-              // 2. KÍCH HOẠT TÍNH TOÁN LẠI (TẢI LẠI BẢNG)
-              // Chỉ tải lại bảng nếu trường vừa sửa liên quan đến Toán học (Tiền, Số lượng)
-              const mathFields = ["qty", "price", "discount", "cost_price"];
-              if (mathFields.includes(cell.dataset.field)) {
-                console.log(
-                  "Đã cập nhật dữ liệu liên quan đến tiền, đang tải lại bảng...",
-                );
-                window.dispatchEvent(new Event("refreshInvoiceHistory"));
-              }
-            } catch (error) {
-              alert("Lỗi khi lưu dữ liệu: " + error.message);
-              // Rollback lại UI nếu Backend báo lỗi
-              cell.dataset.val = currentVal;
-              displayEl.innerHTML =
-                escapeHtml(currentVal) || "<em style='color:#cbd5e1;'>---</em>";
-            }
-          }
-        }
-      };
-
-      input.addEventListener("keydown", (ev) => {
-        if (ev.key === "Enter") saveEdit();
-        if (ev.key === "Escape") {
-          input.remove();
-          if (displayEl) displayEl.style.display = "block";
-        }
-      });
-
-      input.addEventListener("blur", saveEdit);
-    });
-  }
+    input.addEventListener("blur", () => finish(true));
+  });
 }

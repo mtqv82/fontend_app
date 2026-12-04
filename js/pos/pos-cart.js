@@ -1,266 +1,243 @@
-import { escapeHtml } from "../utils/utils.js";
-import { showCustomAlert } from "../alert.js";
+import { escapeHtml, fmtMoney, parseMoney } from "../utils/utils.js";
+import { showCustomAlert, showConfirm } from "../alert.js";
+import { bindMoneyInput } from "./pos-debt-pay.js";
 
 export let cart = [];
+const SHOW_PROFIT = "qv_pos_show_profit";
+const COND_WARRANTY = { "Mới 100%": "24 Tháng", "Like New 99%": "12 Tháng", "Hàng Cũ (2nd)": "1 Tháng" };
+
+const changed = () => window.dispatchEvent(new Event("posCartChanged"));
 
 export function initCartEvents() {
-  document
-    .getElementById("cart-vat-check")
-    ?.addEventListener("change", updateCartTotals);
-  document
-    .getElementById("cart-discount")
-    ?.addEventListener("input", updateCartTotals);
+  document.getElementById("cart-vat-check")?.addEventListener("change", updateCartTotals);
+  bindMoneyInput(document.getElementById("cart-discount"), updateCartTotals);
 
-  //   document.getElementById("btn-clear-cart")?.addEventListener("click", () => {
-  //     if (confirm("Bạn có chắc chắn muốn xóa hết sản phẩm trong đơn?")) {
-  //       cart = [];
-  //       renderCart();
-  //     }
-  //   });
+  document.getElementById("btn-clear-cart")?.addEventListener("click", async () => {
+    const hasData = cart.length || document.getElementById("pos-cus-name")?.value;
+    if (hasData && !(await showConfirm({ title: "Làm mới đơn hàng?", message: "Xóa hết sản phẩm và thông tin khách đang nhập.", confirmText: "Làm mới", type: "warning" }))) return;
+    resetOrderForm();
+  });
+
+  // Ẩn/hiện lãi (để khách đứng cạnh không thấy)
+  const line = document.getElementById("cart-profit-line");
+  const applyProfit = () => {
+    const on = localStorage.getItem(SHOW_PROFIT) === "1";
+    line?.classList.toggle("on", on);
+    line?.querySelector("i")?.classList.toggle("fa-eye", on);
+    line?.querySelector("i")?.classList.toggle("fa-eye-slash", !on);
+  };
+  line?.addEventListener("click", () => {
+    localStorage.setItem(SHOW_PROFIT, localStorage.getItem(SHOW_PROFIT) === "1" ? "0" : "1");
+    applyProfit();
+  });
+  applyProfit();
+
+  // Sự kiện trong giỏ (gắn 1 lần, dùng ủy quyền)
+  const body = document.getElementById("pos-cart-body");
+  body?.addEventListener("click", (e) => {
+    const row = e.target.closest(".qp-ci");
+    if (!row) return;
+    const item = cart[Number(row.dataset.idx)];
+    if (!item) return;
+    if (e.target.closest(".qp-ci-remove")) {
+      cart.splice(Number(row.dataset.idx), 1);
+      renderCart();
+    } else if (e.target.closest(".qp-minus")) {
+      if (item.qty > 1) item.qty--;
+      else cart.splice(Number(row.dataset.idx), 1);
+      renderCart();
+    } else if (e.target.closest(".qp-plus")) {
+      if (item.qty < item.stock) {
+        item.qty++;
+        renderCart();
+      } else showCustomAlert(`Chỉ còn ${item.stock} sản phẩm trong kho!`);
+    } else if (e.target.closest(".qp-sn-pick")) {
+      const sn = e.target.closest(".qp-sn-pick").dataset.sn;
+      const list = splitSerials(item.serial_note);
+      const i = list.indexOf(sn);
+      if (i >= 0) list.splice(i, 1);
+      else list.push(sn);
+      item.serial_note = list.join(", ");
+      if (list.length > item.qty && list.length <= item.stock) item.qty = list.length;
+      renderCart();
+    }
+  });
+  body?.addEventListener("change", (e) => {
+    const row = e.target.closest(".qp-ci");
+    const item = row && cart[Number(row.dataset.idx)];
+    if (!item) return;
+    if (e.target.classList.contains("qp-ci-qty")) {
+      let v = parseInt(e.target.value) || 1;
+      if (v > item.stock) {
+        v = item.stock;
+        showCustomAlert(`Chỉ còn ${item.stock} sản phẩm trong kho!`);
+      }
+      item.qty = Math.max(v, 1);
+      renderCart();
+    } else if (e.target.classList.contains("qp-ci-price")) {
+      item.price = parseMoney(e.target.value);
+      renderCart();
+    }
+  });
+  body?.addEventListener("input", (e) => {
+    const row = e.target.closest(".qp-ci");
+    const item = row && cart[Number(row.dataset.idx)];
+    if (!item) return;
+    if (e.target.classList.contains("qp-ci-sn")) item.serial_note = e.target.value;
+    if (e.target.classList.contains("qp-ci-warranty")) item.warranty = e.target.value;
+  });
+  body?.addEventListener("focusin", (e) => {
+    if (e.target.classList.contains("qp-ci-price")) e.target.select();
+  });
 }
 
+const splitSerials = (s) =>
+  String(s || "")
+    .split(/[\n,;]+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+
 export function addToCart(product, salePrice) {
-  const existingItem = cart.find((item) => item.id === product.id);
-
-  if (existingItem) {
-    if (existingItem.qty < product.stock) {
-      existingItem.qty += 1;
-    } else {
-      showCustomAlert(
-        `Sản phẩm "${product.name}" chỉ còn tối đa ${product.stock} trong kho!`,
-      );
-    }
+  const existing = cart.find((i) => i.sku === product.sku);
+  if (existing) {
+    if (existing.qty < Number(product.stock)) existing.qty += 1;
+    else return showCustomAlert(`"${product.name}" chỉ còn ${product.stock} trong kho!`);
   } else {
-    const costPrice = Number(product.capital_price) || 0;
-
     let rawSerials = product.serial_numbers || "";
     if (rawSerials === "null" || rawSerials === "undefined") rawSerials = "";
-
     cart.push({
       id: product.id,
       sku: product.sku,
       name: product.name,
       price: salePrice,
-      cost: costPrice,
+      cost: Number(product.cost_price) || 0,
       qty: 1,
-      stock: product.stock,
+      stock: Number(product.stock) || 0,
       serial_note: "",
       available_serials: String(rawSerials),
-      warranty: "",
+      warranty: product.warranty || COND_WARRANTY[product.item_condition] || "",
     });
   }
+  renderCart();
+  // Cuộn tới món vừa thêm
+  const idx = cart.findIndex((i) => i.sku === product.sku);
+  const el = document.querySelector(`#pos-cart-body .qp-ci[data-idx="${idx}"]`);
+  el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  el?.classList.add("flash");
+}
 
+/** Đổi giá lẻ/thợ: cập nhật giá các món trong giỏ */
+export function refreshCartPrices(getPriceForSku) {
+  let any = false;
+  cart.forEach((i) => {
+    const p = getPriceForSku(i.sku);
+    if (p !== null && p !== undefined) {
+      i.price = p;
+      any = true;
+    }
+  });
+  if (any) renderCart();
+}
+
+export function resetOrderForm() {
+  cart.length = 0;
+  ["pos-cus-name", "pos-cus-phone", "pos-cus-address", "cart-note", "cart-discount", "cart-amount-paid", "cart-cash-given"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  const vat = document.getElementById("cart-vat-check");
+  if (vat) vat.checked = false;
+  const type = document.getElementById("pos-cus-type");
+  if (type && type.value !== "Khách lẻ") {
+    type.value = "Khách lẻ";
+    type.dispatchEvent(new Event("change"));
+  }
+  window.dispatchEvent(new Event("posOrderReset"));
   renderCart();
 }
 
 export function renderCart() {
-  const cartBody = document.getElementById("pos-cart-body");
-  if (!cartBody) return;
+  const body = document.getElementById("pos-cart-body");
+  if (!body) return;
 
-  if (cart.length === 0) {
-    cartBody.innerHTML = `
-            <div class="empty-cart">
-                <i class="fa-solid fa-cart-arrow-down fa-3x" style="color: #cbd5e1; margin-bottom: 15px;"></i>
-                <p>Chưa có sản phẩm nào trong giỏ hàng</p>
-                <small style="color: #94a3b8;">Nhấp vào linh kiện bên trái để thêm vào đơn</small>
-            </div>
-        `;
+  if (!cart.length) {
+    body.innerHTML = `<div class="qp-cart-empty">
+      <i class="fa-solid fa-cart-arrow-down"></i>
+      <p>Chưa có sản phẩm</p>
+      <small>Bấm vào sản phẩm bên trái, hoặc gõ mã / quét mã vạch rồi Enter</small>
+    </div>`;
     updateCartTotals();
+    changed();
     return;
   }
 
-  cartBody.innerHTML = "";
-  cart.forEach((item, index) => {
-    const itemTotal = item.price * item.qty;
-
-    const div = document.createElement("div");
-    div.className = "cart-item";
-    div.innerHTML = `
-            <div class="ci-header">
-                <span class="ci-name">${index + 1}. ${escapeHtml(item.name)}</span>
-                <button class="ci-remove" title="Xóa"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-            
-            <div class="ci-body">
-                <div class="ci-price-group" title="Bạn có thể sửa giá trực tiếp">
-                    <input type="text" class="ci-input-price" value="${item.price.toLocaleString("vi-VN")}" min="0">
-                </div>
-                
-                <div class="ci-qty-group">
-                    <button class="ci-btn btn-minus">-</button>
-                    <input type="number" class="ci-qty" value="${item.qty}" min="1" max="${item.stock}">
-                    <button class="ci-btn btn-plus">+</button>
-                </div>
-                
-                <div class="ci-total">${itemTotal.toLocaleString("vi-VN")} ₫</div>
-            </div>
-            
-            <div class="ci-footer" style="display: flex; gap: 10px; position: relative;">
-                <div style="flex: 1; position: relative;">
-                    <input type="text" class="ci-input-serial" autocomplete="off" value="${escapeHtml(item.serial_note)}" placeholder="Nhập Serial (S/N) hoặc ghi chú...">
-                    <ul class="custom-suggest-list sn-suggest-list" style="display: none; top: 100%; position: absolute; width: 100%; z-index: 10; margin-top: 4px;"></ul>
-                </div>
-                <input type="text" class="ci-input-warranty" value="${escapeHtml(item.warranty)}" placeholder="BH (VD: 12T)" style="width: 80px;">
-            </div>
-        `;
-
-    div.querySelector(".ci-remove").addEventListener("click", () => {
-      cart.splice(index, 1);
-      renderCart();
-    });
-    div.querySelector(".btn-minus").addEventListener("click", () => {
-      if (item.qty > 1) {
-        item.qty--;
-        renderCart();
-      } else {
-        cart.splice(index, 1);
-        renderCart();
-      }
-    });
-    div.querySelector(".btn-plus").addEventListener("click", () => {
-      if (item.qty < item.stock) {
-        item.qty++;
-        renderCart();
-      } else {
-        showCustomAlert("Vượt quá số lượng tồn kho!");
-      }
-    });
-
-    div.querySelector(".ci-qty").addEventListener("change", (e) => {
-      let val = parseInt(e.target.value) || 1;
-      if (val > item.stock) {
-        val = item.stock;
-        showCustomAlert("Vượt quá số lượng tồn kho!");
-      }
-      if (val < 1) val = 1;
-      item.qty = val;
-      renderCart();
-    });
-
-    div.querySelector(".ci-input-price").addEventListener("change", (e) => {
-      let rawValue = e.target.value.replace(/[^0-9]/g, "");
-      let newPrice = parseInt(rawValue) || 0;
-      item.price = newPrice;
-      renderCart();
-    });
-
-    const snInput = div.querySelector(".ci-input-serial");
-    const snList = div.querySelector(".sn-suggest-list");
-
-    snInput.addEventListener("input", (e) => {
-      item.serial_note = e.target.value;
-      const text = e.target.value;
-
-      const parts = text.split(",");
-      const currentSearch = parts[parts.length - 1].trim().toLowerCase();
-
-      if (
-        !currentSearch ||
-        !item.available_serials ||
-        item.available_serials === "undefined"
-      ) {
-        snList.style.display = "none";
-        return;
-      }
-
-      const serialsInStock = item.available_serials
-        .split(/[\n,;]+/)
-        .map((s) => s.trim())
-        .filter((s) => s !== "");
-      const matches = serialsInStock.filter((s) =>
-        s.toLowerCase().includes(currentSearch),
-      );
-
-      if (matches.length > 0) {
-        snList.innerHTML = matches.map((s) => `<li>${escapeHtml(s)}</li>`).join("");
-        snList.style.display = "block";
-      } else {
-        snList.style.display = "none";
-      }
-    });
-
-    snInput.addEventListener("blur", () => {
-      setTimeout(() => {
-        snList.style.display = "none";
-      }, 200);
-    });
-
-    snList.addEventListener("click", (e) => {
-      if (e.target.tagName === "LI") {
-        const selectedSN = e.target.textContent;
-        const parts = item.serial_note.split(",");
-
-        parts.pop();
-
-        let newValue =
-          parts.length > 0 ? parts.join(", ") + ", " + selectedSN : selectedSN;
-
-        if (item.qty > 1 && newValue.split(",").length < item.qty) {
-          newValue += ", ";
-        }
-
-        snInput.value = newValue;
-        item.serial_note = newValue;
-        snList.style.display = "none";
-        snInput.focus();
-      }
-    });
-
-    const warrantyInput = div.querySelector(".ci-input-warranty");
-    if (warrantyInput) {
-      warrantyInput.addEventListener("input", (e) => {
-        item.warranty = e.target.value;
-      });
-    }
-
-    cartBody.appendChild(div);
-  });
+  body.innerHTML = cart
+    .map((item, idx) => {
+      const serials = splitSerials(item.available_serials);
+      const picked = splitSerials(item.serial_note);
+      const snChips = serials.length
+        ? `<div class="qp-sn-chips">${serials
+            .slice(0, 30)
+            .map((s) => `<button type="button" class="qp-sn-pick ${picked.includes(s) ? "on" : ""}" data-sn="${escapeHtml(s)}">${escapeHtml(s)}</button>`)
+            .join("")}</div>`
+        : "";
+      const needSn = serials.length && picked.length < item.qty;
+      return `<div class="qp-ci" data-idx="${idx}">
+        <div class="qp-ci-top">
+          <span class="qp-ci-no">${idx + 1}</span>
+          <span class="qp-ci-name">${escapeHtml(item.name)}</span>
+          <button class="qp-ci-remove" title="Bỏ khỏi đơn"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="qp-ci-mid">
+          <input class="qp-ci-price" value="${fmtMoney(item.price)}" inputmode="numeric" title="Sửa giá bán" />
+          <div class="qp-qty">
+            <button class="qp-minus" type="button">−</button>
+            <input type="number" class="qp-ci-qty" value="${item.qty}" min="1" max="${item.stock}" />
+            <button class="qp-plus" type="button">+</button>
+          </div>
+          <b class="qp-ci-total">${fmtMoney(item.price * item.qty)} ₫</b>
+        </div>
+        <div class="qp-ci-bot">
+          <input class="qp-ci-sn ${needSn ? "need" : ""}" value="${escapeHtml(item.serial_note)}" placeholder="${serials.length ? `Serial (chọn bên dưới, cần ${item.qty})` : "Serial / ghi chú"}" />
+          <input class="qp-ci-warranty" value="${escapeHtml(item.warranty)}" placeholder="BH" title="Bảo hành" />
+        </div>
+        ${snChips}
+      </div>`;
+    })
+    .join("");
 
   updateCartTotals();
+  changed();
 }
 
-function updateCartTotals() {
-  let totalItems = 0;
-  let subTotal = 0;
-  let totalCost = 0;
-
-  cart.forEach((item) => {
-    totalItems += item.qty;
-    subTotal += item.price * item.qty;
-    totalCost += item.cost * item.qty;
+/** Tính tổng đơn hiện tại (dùng cho thanh toán) */
+export function getCartTotals() {
+  let count = 0, subTotal = 0, cost = 0;
+  cart.forEach((i) => {
+    count += i.qty;
+    subTotal += i.price * i.qty;
+    cost += i.cost * i.qty;
   });
+  const discount = Math.min(parseMoney(document.getElementById("cart-discount")?.value), subTotal);
+  const vat = document.getElementById("cart-vat-check")?.checked ? Math.round((subTotal - discount) * 0.015) : 0;
+  const finalTotal = subTotal - discount + vat;
+  const profit = subTotal - discount - cost;
+  return { count, subTotal, discount, vatAmount: vat, finalTotal, cost, profit };
+}
 
-  const discountInput = document.getElementById("cart-discount");
-  let discount = 0;
-  if (discountInput) {
-    discount = Number(discountInput.value) || 0;
-    if (discount < 0) {
-      discount = 0;
-      discountInput.value = 0;
-    }
-  }
-
-  const isVatChecked =
-    document.getElementById("cart-vat-check")?.checked || false;
-  const vatAmount = isVatChecked ? (subTotal - discount) * 0.015 : 0;
-
-  const finalTotal = subTotal - discount + vatAmount;
-  const profit = finalTotal - (isVatChecked ? vatAmount : 0) - totalCost;
-  let marginPercent =
-    finalTotal > 0 ? ((profit / finalTotal) * 100).toFixed(1) : 0;
-
-  const setTxt = (id, val, isMoney = true) => {
+export function updateCartTotals() {
+  const t = getCartTotals();
+  const set = (id, v) => {
     const el = document.getElementById(id);
-    if (el) el.textContent = isMoney ? val.toLocaleString("vi-VN") + " ₫" : val;
+    if (el) el.textContent = v;
   };
-
-  setTxt("cart-count", totalItems, false);
-  setTxt("cart-subtotal", subTotal);
-  setTxt("cart-vat-amount", vatAmount);
-  setTxt("cart-final-total", finalTotal);
-
-  setTxt("cart-total-cost", totalCost);
-  setTxt("cart-profit", profit);
-  const marginBadge = document.getElementById("cart-margin-percent");
-  if (marginBadge) marginBadge.textContent = marginPercent + "%";
+  set("cart-count", t.count);
+  set("cart-subtotal", fmtMoney(t.subTotal) + " ₫");
+  set("cart-vat-amount", fmtMoney(t.vatAmount) + " ₫");
+  set("cart-final-total", fmtMoney(t.finalTotal) + " ₫");
+  set("cart-profit", fmtMoney(t.profit) + " ₫");
+  set("cart-margin-percent", (t.finalTotal > 0 ? ((t.profit / (t.subTotal - t.discount || 1)) * 100).toFixed(1) : 0) + "%");
+  const btn = document.getElementById("btn-checkout");
+  if (btn) btn.disabled = !cart.length;
+  window.dispatchEvent(new Event("posTotalsChanged"));
 }
