@@ -87,6 +87,18 @@
 .inv-table .inv-name { min-width: 220px; max-width: 360px; }
 .inv-table .inv-name b { font-weight: 600; color: #1e293b; }
 .inv-table .inv-sku { display: block; font-size: 11px; color: #94a3b8; margin-top: 2px; font-family: ui-monospace, Consolas, monospace; }
+.inv-brand {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 16px;
+}
 .inv-table .inv-sn { max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #64748b; font-size: 12px; }
 .inv-table .inv-muted { color: #cbd5e1; }
 .inv-table .inv-note { color: #888; font-style: italic; max-width: 200px; }

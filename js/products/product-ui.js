@@ -64,10 +64,10 @@ function renderPage() {
         const cond = p.item_condition || p.condition || "";
         return `<tr class="${stock <= 0 ? "inv-row-out" : ""}">
           <td class="inv-idx">${start + i + 1}</td>
-          ${cell(p, "name", `<b>${escapeHtml(p.name)}</b><span class="inv-sku">${escapeHtml(p.sku)}</span>`, "inv-name")}
+          ${cell(p, "name", `<b>${escapeHtml(p.name)}</b><span class="inv-sku">${p.brand ? `<span class="inv-brand">${escapeHtml(p.brand)}</span>` : ""}${escapeHtml(p.sku)}</span>`, "inv-name")}
           ${cell(p, "serial_numbers", p.serial_numbers ? escapeHtml(p.serial_numbers) : '<span class="inv-muted">—</span>', "inv-sn")}
           ${cell(p, "category", escapeHtml(p.category))}
-          ${cell(p, "brand", escapeHtml(p.brand))}
+          ${cell(p, "brand", p.brand ? escapeHtml(p.brand) : '<span class="inv-muted">—</span>')}
           ${cell(p, "item_condition", `<span class="inv-cond ${condClass(cond)}">${escapeHtml(cond)}</span>`)}
           ${cell(p, "stock", `<span class="inv-stock ${stock <= 0 ? "out" : ""}">${stock}</span>`, "inv-num")}
           ${cell(p, "cost_price", fmtMoney(p.cost_price), "inv-num")}
