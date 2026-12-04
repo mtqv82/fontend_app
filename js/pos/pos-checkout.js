@@ -97,7 +97,8 @@ async function startCheckout(getCart, clearCart) {
   const snShort = cart.find((i) => {
     const avail = String(i.available_serials || "").split(/[\n,;]+/).filter((s) => s.trim());
     const picked = String(i.serial_note || "").split(/[\n,;]+/).filter((s) => s.trim());
-    return avail.length && picked.length > 0 && picked.length !== i.qty;
+    const real = picked.filter((x) => avail.some((v) => v.trim() === x.trim()));
+    return real.length > 0 && real.length !== i.qty;
   });
   if (snShort) return showCustomAlert(`"${snShort.name}": số serial đã chọn khác số lượng bán (${snShort.qty}).`, "warning");
 
