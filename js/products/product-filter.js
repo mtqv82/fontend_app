@@ -2,6 +2,7 @@ import { escapeHtml } from "../utils/utils.js";
 import { fetchCategories, fetchBrands } from "../api.js";
 import { allProducts } from "../product.js";
 import { renderTableData, setRefilter } from "./product-ui.js";
+import { fetchSuppliers } from "../api/purchases.js";
 
 export let allCategories = [];
 export let allBrands = [];
@@ -21,8 +22,32 @@ export async function loadCategoriesAndTabs() {
     );
   }
 
+  fillDatalist("inv-brand-list", allBrands.map((b) => b.name));
+  await refreshSupplierList();
+
   setupAutocomplete("brand-filter", "brand-list-filter", allBrands);
   setupAutocomplete("add-brand", "brand-list-add", allBrands);
+}
+
+// <datalist> dùng chung cho ô gợi ý (sửa nhanh trong bảng, form thêm sản phẩm)
+function fillDatalist(id, names) {
+  let dl = document.getElementById(id);
+  if (!dl) {
+    dl = document.createElement("datalist");
+    dl.id = id;
+    document.body.appendChild(dl);
+  }
+  dl.innerHTML = [...new Set(names.filter(Boolean))].map((n) => `<option value="${escapeHtml(n)}">`).join("");
+}
+
+/** Tải lại danh sách NCC cho ô gợi ý (sau khi thêm NCC mới) */
+export async function refreshSupplierList() {
+  try {
+    const sups = await fetchSuppliers();
+    fillDatalist("inv-supplier-list", sups.map((s) => s.name));
+  } catch {
+    fillDatalist("inv-supplier-list", []);
+  }
 }
 
 function setupAutocomplete(inputId, listId, dataArray) {
@@ -151,7 +176,7 @@ export function applyInventoryFilters({ keepPage = false } = {}) {
     if (stock === "in" && s <= 0) return false;
     if (stock === "out" && s > 0) return false;
     if (words.length) {
-      const hay = norm(`${p.name} ${p.sku} ${p.serial_numbers || ""} ${p.note || ""}`);
+      const hay = norm(`${p.name} ${p.sku} ${p.serial_numbers || ""} ${p.note || ""} ${p.supplier_name || ""}`);
       if (!words.every((w) => hay.includes(w))) return false;
     }
     return true;

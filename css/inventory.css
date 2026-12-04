@@ -80,7 +80,9 @@
 .inv-table th { white-space: nowrap; }
 .inv-table td:nth-child(4),
 .inv-table td:nth-child(5),
-.inv-table td:nth-child(11) { white-space: nowrap; }
+.inv-table td:nth-child(6),
+.inv-table td:nth-child(12) { white-space: nowrap; }
+.inv-table .inv-supplier { color: #0f766e; font-weight: 500; }
 .inv-table td { padding: 9px 12px; font-size: 13px; }
 .inv-table .inv-num { text-align: right; white-space: nowrap; }
 .inv-table .inv-idx { color: #94a3b8; font-size: 12px; }

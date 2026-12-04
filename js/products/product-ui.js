@@ -4,6 +4,7 @@ import { showCustomAlert } from "../alert.js";
 import { allProducts, loadAndRenderTable } from "../product.js";
 import { openDeleteModal } from "./product-delete.js";
 import { initPosPage } from "../pos.js";
+import { refreshSupplierList } from "./product-filter.js";
 
 const PAGE_SIZES = [20, 50, 100, 200];
 const MONEY_FIELDS = ["cost_price", "dealer_price", "retail_price", "stock"];
@@ -54,7 +55,7 @@ function renderPage() {
   const rows = view.slice(start, start + pageSize);
 
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="13" class="empty-state">Không tìm thấy sản phẩm nào!</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="14" class="empty-state">Không tìm thấy sản phẩm nào!</td></tr>';
   } else {
     const cell = (p, field, content, cls = "") =>
       `<td class="editable-cell ${cls}" data-id="${p.id}" data-field="${field}" title="Nhấp đúp để sửa">${content}</td>`;
@@ -68,6 +69,7 @@ function renderPage() {
           ${cell(p, "serial_numbers", p.serial_numbers ? escapeHtml(p.serial_numbers) : '<span class="inv-muted">—</span>', "inv-sn")}
           ${cell(p, "category", escapeHtml(p.category))}
           ${cell(p, "brand", p.brand ? escapeHtml(p.brand) : '<span class="inv-muted">—</span>')}
+          ${cell(p, "supplier_name", p.supplier_name ? escapeHtml(p.supplier_name) : '<span class="inv-muted">—</span>', "inv-supplier")}
           ${cell(p, "item_condition", `<span class="inv-cond ${condClass(cond)}">${escapeHtml(cond)}</span>`)}
           ${cell(p, "stock", `<span class="inv-stock ${stock <= 0 ? "out" : ""}">${stock}</span>`, "inv-num")}
           ${cell(p, "cost_price", fmtMoney(p.cost_price), "inv-num")}
@@ -167,6 +169,8 @@ function startInlineEdit(cell) {
   input.type = "text";
   input.value = rawValue;
   input.className = "inline-edit-input";
+  if (fieldName === "supplier_name") input.setAttribute("list", "inv-supplier-list"); // gợi ý tên NCC
+  if (fieldName === "brand") input.setAttribute("list", "inv-brand-list");
   input.style.width = "100%";
   input.style.minWidth = fieldName === "name" ? "250px" : "90px";
   input.style.boxSizing = "border-box";
@@ -185,6 +189,7 @@ function startInlineEdit(cell) {
 
     input.disabled = true;
     if (await updateProductFieldApi(productId, fieldName, newValue)) {
+      if (fieldName === "supplier_name") refreshSupplierList(); // có thể vừa tạo NCC mới
       if (MONEY_FIELDS.includes(fieldName)) product[fieldName] = newValue.replace(/\D/g, "");
       else product[fieldName] = newValue;
       showCustomAlert("Cập nhật thành công!", "success");

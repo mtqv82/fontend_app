@@ -2,6 +2,7 @@ import { addProductApi } from "../api.js";
 import { showCustomAlert } from "../alert.js";
 import { loadAndRenderTable, getAllCategories } from "../product.js";
 import { initPosPage } from "../pos.js";
+import { refreshSupplierList } from "../products/product-filter.js";
 
 export async function loadAddProductModal() {
   try {
@@ -129,6 +130,7 @@ function initAddProductModal() {
         serial_numbers: snList,
         category: categorySelect ? categorySelect.value : "",
         brand: document.getElementById("add-brand").value.trim(),
+        supplier: document.getElementById("add-supplier")?.value.trim() || "",
         condition: document.getElementById("add-condition").value,
         stock: stockCount,
         costPrice: document.getElementById("add-cost").value.trim(),
@@ -150,6 +152,7 @@ function initAddProductModal() {
       if (success) {
         closeModal();
         loadAndRenderTable();
+        refreshSupplierList();
         initPosPage();
         showCustomAlert("Đã lưu sản phẩm mới thành công!", "success");
       } else {

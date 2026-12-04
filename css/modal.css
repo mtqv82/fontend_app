@@ -237,6 +237,7 @@
 /* ============ THÊM SẢN PHẨM: chọn tình trạng & bảo hành ============ */
 .cond-picker {
     flex: 1;
+    max-width: 520px;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 6px;
