@@ -131,3 +131,63 @@
 .btn-history:hover {
   background: #e2e8f0;
 }
+
+/* =========================================
+   KHÁCH HÀNG v2 (dùng chung màu/nút qp- của POS)
+========================================= */
+.cx-page { gap: 14px; }
+.cx-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.cx-stat { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; }
+.cx-stat > i { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; flex: none; }
+.cx-stat small { display: block; color: #64748b; font-size: 12.5px; }
+.cx-stat b { font-size: 22px; color: #0f172a; font-variant-numeric: tabular-nums; }
+.cx-stat em { display: block; font-style: normal; font-size: 12px; color: #94a3b8; }
+.cx-stat.blue > i { background: #eff6ff; color: #2563eb; }
+.cx-stat.orange > i { background: #fff7ed; color: #ea580c; }
+.cx-stat.green > i { background: #ecfdf5; color: #059669; }
+.cx-stat.green b { color: #059669; }
+.cx-stat.red > i { background: #fef2f2; color: #dc2626; }
+.cx-stat.red b { color: #dc2626; }
+
+.cx-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; }
+.cx-toolbar .qp-seg > .tab-btn { margin: 0; border: 0; box-shadow: none; display: inline-flex; align-items: center; gap: 6px; }
+.cx-toolbar .qp-seg > .tab-btn span { font-size: 11px; background: #e2e8f0; color: #475569; border-radius: 10px; padding: 0 6px; min-width: 20px; text-align: center; }
+.cx-toolbar .qp-seg > .tab-btn.active { background: #fff; color: #4338ca; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12); }
+.cx-toolbar .qp-seg > .tab-btn.active span { background: #4f46e5; color: #fff; }
+.cx-toolbar .qp-seg > .tab-btn[data-type="debt"].active { color: #dc2626; }
+.cx-toolbar .qp-seg > .tab-btn[data-type="debt"].active span { background: #dc2626; }
+.cx-search { max-width: 360px; }
+.cx-search input { height: 36px; }
+.cx-actions { margin-left: auto; display: flex; gap: 8px; }
+
+.cx-table-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
+.cx-table-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; font-size: 13px; color: #475569; border-bottom: 1px solid #e2e8f0; }
+.cx-hint { color: #94a3b8; font-size: 12px; }
+.cx-table-wrap { overflow: auto; }
+.cx-table td { vertical-align: middle; }
+.cx-table tr.has-debt td:first-child { box-shadow: inset 3px 0 0 #dc2626; }
+.cx-table tr.cx-walkin td { background: #fafafa; }
+.cx-who { display: flex; align-items: center; gap: 12px; }
+.cx-avatar { width: 38px; height: 38px; border-radius: 50%; color: #fff; font-weight: 700; display: grid; place-items: center; flex: none; font-size: 15px; }
+.cx-walkin .cx-avatar { background: #94a3b8 !important; }
+.cx-name { font-weight: 700; color: #0f172a; font-size: 14px; }
+.cx-code { font-size: 12px; color: #94a3b8; }
+.cx-phone { color: #2563eb; font-weight: 600; }
+.cx-addr { font-size: 12.5px; color: #64748b; margin-top: 2px; }
+.cx-phone i, .cx-addr i { font-size: 11px; width: 14px; opacity: 0.7; }
+.cx-note { font-size: 12.5px; color: #475569; max-width: 240px; }
+.cx-type { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.cx-type.dealer { background: #fff7ed; color: #c2410c; }
+.cx-type.retail { background: #eef2ff; color: #4338ca; }
+.cx-sub { font-size: 12px; }
+.cx-nodebt { color: #cbd5e1; }
+.cx-table .editable-cell { cursor: text; border-radius: 4px; }
+.cx-table .editable-cell:hover { background: #fef9c3; box-shadow: 0 0 0 2px #fef9c3; }
+.cx-table .inline-edit-input { height: 30px; border: 2px solid #4f46e5; border-radius: 6px; padding: 0 6px; font-size: 13px; outline: none; }
+.cx-table .qp-actions .qp-icon-btn { margin-left: 4px; vertical-align: middle; }
+.cx-table .btn-history { gap: 6px; }
+
+@media (max-width: 1200px) {
+  .cx-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cx-hint { display: none; }
+}

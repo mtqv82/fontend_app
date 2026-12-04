@@ -1,101 +1,70 @@
-<div class="customer-container">
-  <!-- 1. Ba thẻ thống kê trên cùng -->
-  <div class="customer-stats">
-    <div class="stat-card">
-      <div class="icon-box bg-blue-light">
-        <i class="fa-solid fa-users text-blue"></i>
-      </div>
-      <div class="stat-info">
-        <span>Tổng số Khách hàng</span>
-        <h3 id="total-customers">0 khách hàng</h3>
-      </div>
+<div class="customer-container cx-page">
+  <!-- Thẻ thống kê -->
+  <div class="cx-stats">
+    <div class="cx-stat blue">
+      <i class="fa-solid fa-users"></i>
+      <div><small>Tổng khách hàng</small><b id="total-customers">0</b><em id="cx-new-month"></em></div>
     </div>
-    <div class="stat-card">
-      <div class="icon-box bg-orange-light">
-        <i class="fa-solid fa-tools text-orange"></i>
-      </div>
-      <div class="stat-info">
-        <span>Khách Thợ / Đại lý lấy sỉ</span>
-        <h3 id="total-dealers" class="text-orange">0 khách thợ / đại lý</h3>
-      </div>
+    <div class="cx-stat orange">
+      <i class="fa-solid fa-screwdriver-wrench"></i>
+      <div><small>Khách thợ / Đại lý</small><b id="total-dealers">0</b><em id="total-retail"></em></div>
     </div>
-    <div class="stat-card">
-      <div class="icon-box bg-green-light">
-        <i class="fa-solid fa-user text-green"></i>
-      </div>
-      <div class="stat-info">
-        <span>Khách Lẻ tiêu dùng</span>
-        <h3 id="total-retail" class="text-green">0 khách lẻ</h3>
-      </div>
+    <div class="cx-stat green">
+      <i class="fa-solid fa-sack-dollar"></i>
+      <div><small>Tổng doanh số</small><b id="cx-total-spent">0 ₫</b><em id="cx-total-orders"></em></div>
+    </div>
+    <div class="cx-stat red">
+      <i class="fa-solid fa-book"></i>
+      <div><small>Khách đang nợ</small><b id="cx-total-debt">0 ₫</b><em id="cx-debtor-count"></em></div>
     </div>
   </div>
 
-  <div
-    class="toolbar customer-toolbar"
-    style="
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 15px;
-    "
-  >
-    <div
-      class="category-tabs customer-tabs"
-      style="margin-bottom: 0; display: flex; gap: 8px"
-    >
-      <button class="tab-btn active" data-type="all">Tất cả khách hàng</button>
-      <button class="tab-btn" data-type="Khách lẻ">
-        <i class="fa-solid fa-user"></i> Khách lẻ
-      </button>
-      <button class="tab-btn" data-type="Khách thợ">
-        <i class="fa-solid fa-tools"></i> Khách thợ / Đại lý
-      </button>
+  <!-- Thanh công cụ -->
+  <div class="cx-toolbar">
+    <div class="qp-seg customer-tabs">
+      <button class="tab-btn active" data-type="all">Tất cả <span data-count="all">0</span></button>
+      <button class="tab-btn" data-type="Khách lẻ"><i class="fa-solid fa-user"></i> Khách lẻ <span data-count="Khách lẻ">0</span></button>
+      <button class="tab-btn" data-type="Khách thợ"><i class="fa-solid fa-screwdriver-wrench"></i> Thợ / Đại lý <span data-count="Khách thợ">0</span></button>
+      <button class="tab-btn" data-type="debt"><i class="fa-solid fa-book"></i> Đang nợ <span data-count="debt">0</span></button>
     </div>
-
-    <div class="actions" style="display: flex; gap: 10px; align-items: center">
-      <input
-        type="text"
-        id="search-customer"
-        class="input-search"
-        placeholder="Tìm tên khách, SĐT, địa chỉ, ghi chú..."
-        style="width: 250px"
-      />
-
-      <button class="btn btn-green" id="btn-export-customers">
-        <i class="fa-solid fa-file-excel"></i> Xuất Excel
-      </button>
-
-      <button class="btn btn-purple" id="btn-add-customer">
-        <i class="fa-solid fa-user-plus"></i> Thêm Khách Hàng
-      </button>
+    <div class="qp-search cx-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" id="search-customer" placeholder="Tìm tên, SĐT, mã KH, địa chỉ, ghi chú..." autocomplete="off" />
+    </div>
+    <select id="cx-sort" class="qp-select-sm" title="Sắp xếp">
+      <option value="new">Mới thêm gần đây</option>
+      <option value="recent">Mua gần đây</option>
+      <option value="spent">Mua nhiều nhất</option>
+      <option value="debt">Nợ nhiều nhất</option>
+      <option value="name">Tên A → Z</option>
+    </select>
+    <div class="cx-actions">
+      <button class="qp-btn qp-btn-ghost qp-btn-sm" id="btn-export-customers"><i class="fa-solid fa-file-excel"></i> Xuất Excel</button>
+      <button class="qp-btn qp-btn-primary qp-btn-sm" id="btn-add-customer"><i class="fa-solid fa-user-plus"></i> Thêm khách hàng</button>
     </div>
   </div>
-  <div class="table-container">
-    <div class="table-header-dark">
-      <span
-        >Hiển thị <strong id="showing-customers">0 / 0</strong> khách hàng</span
-      >
-      <span class="hint-text"
-        ><i class="fa-solid fa-wand-magic-sparkles"></i> Nhấp đúp chuột
-        (Double-click) vào thông tin bất kỳ để sửa nhanh trực tiếp</span
-      >
+
+  <!-- Bảng -->
+  <div class="cx-table-card">
+    <div class="cx-table-head">
+      <span>Hiển thị <b id="showing-customers">0 / 0</b> khách hàng</span>
+      <span class="cx-hint"><i class="fa-solid fa-pen"></i> Nhấp đúp vào tên, SĐT, loại, địa chỉ, ghi chú để sửa nhanh</span>
     </div>
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>MÃ KH</th>
-          <th>HỌ VÀ TÊN KHÁCH HÀNG</th>
-          <th>SỐ ĐIỆN THOẠI</th>
-          <th>PHÂN LOẠI</th>
-          <th>ĐỊA CHỈ LIÊN HỆ</th>
-          <th>GHI CHÚ</th>
-          <th>TỔNG MUA</th>
-          <th>LỊCH SỬ ĐƠN</th>
-        </tr>
-      </thead>
-      <tbody id="customer-tbody"></tbody>
-    </table>
+    <div class="cx-table-wrap">
+      <table class="qp-table cx-table">
+        <thead>
+          <tr>
+            <th>Khách hàng</th>
+            <th>Liên hệ</th>
+            <th style="width: 120px">Phân loại</th>
+            <th>Ghi chú</th>
+            <th class="num" style="width: 150px">Đã mua</th>
+            <th class="num" style="width: 150px">Công nợ</th>
+            <th style="width: 150px"></th>
+          </tr>
+        </thead>
+        <tbody id="customer-tbody"></tbody>
+      </table>
+    </div>
   </div>
 </div>
