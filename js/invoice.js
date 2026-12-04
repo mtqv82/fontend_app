@@ -5,6 +5,30 @@ import { showCustomAlert } from "./alert.js";
 import { printHtml } from "./utils/print.js";
 
 const B = "border: 1px solid #00529c;";
+
+// Khổ A5 hẹp (~130mm): thu nhỏ logo, bỏ cột đệm, giảm cỡ chữ để vừa 1 trang
+const PRINT_CSS = `
+  body { color: #00529c; font-size: 11.5px; }
+  .inv > div:first-child { margin-bottom: 8px !important; gap: 10px; border-bottom: 1.5px solid #00529c; padding-bottom: 6px; }
+  .inv > div:first-child > div:first-child { width: 72px !important; flex: none; }
+  .inv > div:first-child > div:last-child { display: none !important; }
+  .inv #inv-logo { width: 68px !important; height: 68px !important; }
+  .inv #inv-store-name { font-size: 17px !important; margin: 0 0 2px !important; }
+  .inv > div:first-child p { font-size: 10.5px !important; margin: 0 !important; line-height: 1.35 !important; }
+  .inv > div:nth-child(2) { margin-bottom: 8px !important; }
+  .inv h3 { font-size: 15px !important; margin: 2px 0 4px !important; }
+  .inv > div:nth-child(2) > div { font-size: 11.5px !important; }
+  .inv > div:nth-child(3) { font-size: 12px !important; gap: 6px !important; margin-bottom: 8px !important; }
+  .inv #inv-cus-phone { width: 110px !important; }
+  .inv table { font-size: 11.5px !important; margin-bottom: 4px !important; }
+  .inv th, .inv td { border: 1px solid #00529c !important; padding: 3px 5px !important; }
+  .inv th { background: #e6f2ff !important; }
+  .inv tbody td:last-child { white-space: nowrap; }
+  .inv #inv-words, .inv #inv-note { font-size: 11px !important; margin: 2px 0 !important; }
+  .inv #inv-terms-box { font-size: 10px !important; line-height: 1.35 !important; margin: 6px 0 8px !important; }
+  .inv #inv-terms-box p { margin: 0 !important; }
+  .inv > div:last-child { font-size: 12px !important; margin-bottom: 0 !important; height: 70px; }
+`;
 const footRow = (label, value, style = "") =>
   `<tr><td colspan="4" style="${B} padding: 6px 12px; text-align: right; ${style}">${label}</td>
    <td style="${B} padding: 6px 12px; text-align: right; font-weight: 600; ${style}">${value}</td><td style="${B}"></td></tr>`;
@@ -126,9 +150,7 @@ export async function openInvoiceModal(o) {
   renderDynamic();
 
   const print = () =>
-    printHtml(`Hóa đơn ${state.invoiceId || ""}`, $("print-area").innerHTML, {
-      css: `body { color: #00529c; } table { font-size: 13px; } th, td { border: 1px solid #00529c !important; padding: 6px; } th { background: #e6f2ff !important; }`,
-    });
+    printHtml(`Hóa đơn ${state.invoiceId || ""}`, `<div class="inv">${$("print-area").innerHTML}</div>`, { css: PRINT_CSS });
 
   const close = () => {
     document.removeEventListener("keydown", onKey);
@@ -153,11 +175,12 @@ export async function openInvoiceModal(o) {
       };
       renderDynamic();
       if (andPrint) print();
+      else close(); // Không in: lưu xong đóng luôn, quay lại bán đơn mới
     } catch (err) {
       showCustomAlert(err.message, "error");
       btns.forEach((b) => (b.disabled = false));
       $("btn-save-print-invoice").innerHTML = label;
-      $("btn-save-invoice").innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Lưu đơn';
+      $("btn-save-invoice").innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Lưu, không in';
     }
   };
   const onKey = (e) => {
