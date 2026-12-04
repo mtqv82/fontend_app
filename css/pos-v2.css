@@ -149,45 +149,38 @@
 .qp-prod-head { display: flex; gap: 10px; align-items: center; }
 .qp-chips-row { display: flex; gap: 10px; align-items: center; }
 .qp-chips-row .qp-chips { flex: 1; min-width: 0; }
-.qp-grid {
-  flex: 1; overflow-y: auto; display: grid; gap: 10px; align-content: start;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); padding: 2px 4px 2px 2px;
-}
+.qp-grid { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px 4px 2px 2px; }
 .qp-grid-foot { font-size: 12px; color: var(--qp-muted); text-align: center; }
 .qp-prod {
-  text-align: left; border: 1px solid var(--qp-line); background: #fff; border-radius: 10px; padding: 10px 12px;
-  display: flex; flex-direction: column; gap: 6px; cursor: pointer; transition: 0.15s; position: relative; min-height: 132px;
-  font: inherit; color: inherit;
+  display: flex; align-items: center; gap: 12px; width: 100%; flex: none; text-align: left;
+  border: 1px solid var(--qp-line); background: #fff; border-radius: 10px; padding: 8px 10px 8px 14px;
+  cursor: pointer; transition: 0.12s; font: inherit; color: inherit;
 }
-.qp-prod:hover { border-color: #a5b4fc; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.12); transform: translateY(-1px); }
-.qp-prod:active { transform: scale(0.98); }
-.qp-prod.in-cart { border-color: var(--qp-primary); background: #fafaff; }
-.qp-prod-top { display: flex; gap: 4px; flex-wrap: wrap; min-height: 20px; }
-.qp-brand { font-size: 11px; font-weight: 700; color: #334155; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
-.qp-cond { font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 4px; }
+.qp-prod:hover { border-color: #a5b4fc; background: #fafaff; box-shadow: 0 2px 10px rgba(79, 70, 229, 0.1); }
+.qp-prod:active { transform: scale(0.995); }
+.qp-prod.in-cart { border-color: var(--qp-primary); background: #f5f5ff; box-shadow: inset 3px 0 0 var(--qp-primary); }
+.qp-prod-main { flex: 1; min-width: 0; }
+.qp-prod-name { font-weight: 600; font-size: 14px; line-height: 1.35; color: var(--qp-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qp-prod-sub { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 11.5px; color: #94a3b8; min-width: 0; }
+.qp-brand { font-size: 10.5px; font-weight: 700; color: #334155; background: #f1f5f9; padding: 1px 6px; border-radius: 4px; text-transform: uppercase; flex: none; }
+.qp-cond { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 4px; flex: none; }
 .qp-cond.new { background: var(--qp-green-50); color: var(--qp-green); }
 .qp-cond.likenew { background: #eff6ff; color: #2563eb; }
 .qp-cond.old { background: #fff7ed; color: #c2410c; }
-.qp-incart { margin-left: auto; font-size: 11px; font-weight: 700; color: #fff; background: var(--qp-primary); padding: 2px 7px; border-radius: 999px; }
-.qp-prod-name {
-  font-weight: 600; font-size: 13.5px; line-height: 1.35; color: var(--qp-text);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: 1;
-}
-.qp-prod-meta { display: flex; justify-content: space-between; font-size: 11.5px; color: #94a3b8; gap: 6px; }
 .qp-sku { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.qp-stock { white-space: nowrap; color: var(--qp-green); font-weight: 600; }
+.qp-incart { flex: none; font-size: 11px; font-weight: 700; color: #fff; background: var(--qp-primary); padding: 2px 8px; border-radius: 999px; }
+.qp-stock { flex: none; width: 58px; text-align: right; font-size: 12.5px; white-space: nowrap; color: var(--qp-green); font-weight: 600; }
 .qp-stock.low { color: var(--qp-amber); }
-.qp-prod-bottom { display: flex; align-items: center; justify-content: space-between; }
-.qp-price { font-weight: 800; font-size: 16px; color: var(--qp-primary-600); font-variant-numeric: tabular-nums; }
+.qp-price { flex: none; width: 120px; text-align: right; font-weight: 800; font-size: 15px; color: var(--qp-primary-600); font-variant-numeric: tabular-nums; }
 .qp-price small { font-size: 11px; font-weight: 600; }
 .qp-add {
-  width: 28px; height: 28px; border-radius: 8px; background: var(--qp-primary-50); color: var(--qp-primary);
-  display: grid; place-items: center; transition: 0.15s;
+  flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--qp-primary-50); color: var(--qp-primary);
+  display: grid; place-items: center; transition: 0.12s;
 }
 .qp-prod:hover .qp-add { background: var(--qp-primary); color: #fff; }
 
 /* Đơn hàng (phải) */
-.qp-order { width: 440px; flex: none; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.qp-order { flex: 1 1 0; min-width: 400px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
 .qp-order-head {
   display: flex; align-items: center; justify-content: space-between; padding: 12px 14px;
   border-bottom: 1px solid var(--qp-line); background: linear-gradient(135deg, #312e81, #4f46e5); color: #fff;
@@ -440,8 +433,7 @@
 
 /* =================== MÀN NHỎ =================== */
 @media (max-width: 1280px) {
-  .qp-order { width: 390px; }
-  .qp-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+  .qp-price { width: 100px; }
   .qp-topbar-hint { display: none; }
   .qp-debt-list { width: 320px; }
 }

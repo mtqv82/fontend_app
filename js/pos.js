@@ -119,20 +119,18 @@ export function renderPosProducts(data) {
       const stock = Number(p.stock) || 0;
       const qty = inCart.get(p.sku);
       return `<button class="qp-prod ${qty ? "in-cart" : ""}" data-sku="${escapeHtml(p.sku)}" title="${escapeHtml(p.name)}">
-        <div class="qp-prod-top">
-          ${p.brand ? `<span class="qp-brand">${escapeHtml(p.brand)}</span>` : ""}
-          ${condLabel ? `<span class="qp-cond ${condCls}">${condLabel}</span>` : ""}
-          ${qty ? `<span class="qp-incart"><i class="fa-solid fa-cart-shopping"></i> ${qty}</span>` : ""}
+        <div class="qp-prod-main">
+          <div class="qp-prod-name">${escapeHtml(p.name)}</div>
+          <div class="qp-prod-sub">
+            ${p.brand ? `<span class="qp-brand">${escapeHtml(p.brand)}</span>` : ""}
+            ${condLabel ? `<span class="qp-cond ${condCls}">${condLabel}</span>` : ""}
+            <span class="qp-sku">${escapeHtml(p.sku)}</span>
+          </div>
         </div>
-        <div class="qp-prod-name">${escapeHtml(p.name)}</div>
-        <div class="qp-prod-meta">
-          <span class="qp-sku">${escapeHtml(p.sku)}</span>
-          <span class="qp-stock ${stock <= 2 ? "low" : ""}">Tồn ${stock}</span>
-        </div>
-        <div class="qp-prod-bottom">
-          <span class="qp-price">${fmtMoney(price)} <small>₫</small></span>
-          <span class="qp-add"><i class="fa-solid fa-plus"></i></span>
-        </div>
+        ${qty ? `<span class="qp-incart"><i class="fa-solid fa-cart-shopping"></i> ${qty}</span>` : ""}
+        <span class="qp-stock ${stock <= 2 ? "low" : ""}">Tồn ${stock}</span>
+        <span class="qp-price">${fmtMoney(price)} <small>₫</small></span>
+        <span class="qp-add"><i class="fa-solid fa-plus"></i></span>
       </button>`;
     })
     .join("");
