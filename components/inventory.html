@@ -1,32 +1,39 @@
-<div class="category-tabs"></div>
-<div class="toolbar">
+<div class="inv-cat-bar">
+  <button class="inv-cat-arrow" data-scroll="-1" title="Cuộn trái"><i class="fa-solid fa-chevron-left"></i></button>
+  <div class="category-tabs inv-cat-tabs" id="inv-category-tabs"></div>
+  <button class="inv-cat-arrow" data-scroll="1" title="Cuộn phải"><i class="fa-solid fa-chevron-right"></i></button>
+</div>
+
+<div class="toolbar inv-toolbar">
   <div class="toolbar-left">
-    <input
-      type="text"
-      class="input-search"
-      id="search-inventory"
-      placeholder="Tìm theo tên linh kiện, mã SKU..."
-    />
-    <div style="position: relative; display: inline-block">
+    <div class="inv-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
       <input
         type="text"
-        id="brand-filter"
-        placeholder="Gõ tên hãng để lọc..."
+        class="input-search"
+        id="search-inventory"
+        placeholder="Tìm tên, mã SKU, serial..."
         autocomplete="off"
-        style="
-          padding: 8px;
-          border: 1px solid #cbd5e1;
-          border-radius: 6px;
-          outline: none;
-          width: 180px;
-        "
       />
-      <ul
-        id="brand-list-filter"
-        class="custom-suggest-list"
-        style="display: none"
-      ></ul>
     </div>
+    <div style="position: relative; display: inline-block">
+      <input type="text" id="brand-filter" class="inv-filter-input" placeholder="Lọc theo hãng..." autocomplete="off" />
+      <ul id="brand-list-filter" class="custom-suggest-list" style="display: none"></ul>
+    </div>
+    <select id="inv-filter-condition" class="inv-filter-select">
+      <option value="">Mọi tình trạng</option>
+      <option value="Mới 100%">Mới 100%</option>
+      <option value="Like New 99%">Like New 99%</option>
+      <option value="Hàng Cũ (2nd)">Hàng Cũ (2nd)</option>
+    </select>
+    <select id="inv-filter-stock" class="inv-filter-select">
+      <option value="">Mọi tồn kho</option>
+      <option value="in">Còn hàng</option>
+      <option value="out">Hết hàng</option>
+    </select>
+    <button class="btn btn-light inv-clear-filter" id="inv-clear-filter" title="Xóa bộ lọc" style="display: none">
+      <i class="fa-solid fa-filter-circle-xmark"></i> Bỏ lọc
+    </button>
   </div>
   <div class="toolbar-right">
     <button class="btn btn-green" id="btn-import-excel">
@@ -41,48 +48,45 @@
   </div>
 </div>
 
-<div class="table-container">
+<div class="table-container inv-table-container">
   <div class="table-header-info">
     <div class="info-left">
       <span class="highlight" id="total-items">0</span> mã linh kiện & sản phẩm
+      <span class="inv-sum" id="inv-sum"></span>
       <span class="divider">|</span>
-      <i class="fa-regular fa-lightbulb text-yellow"></i> Mẹo: Nhấp đúp chuột
-      (Double-click) vào ô để sửa nhanh
+      <i class="fa-regular fa-lightbulb text-yellow"></i> Nhấp đúp vào ô để sửa nhanh
     </div>
     <div class="info-right">
-      <span class="status-dot dot-new"
-        ><i class="fa-solid fa-circle"></i> Mới 100%</span
-      >
-      <span class="status-dot dot-likenew"
-        ><i class="fa-solid fa-circle"></i> Like New 99%</span
-      >
-      <span class="status-dot dot-old"
-        ><i class="fa-solid fa-circle"></i> Hàng Cũ (2nd)</span
-      >
+      <span class="status-dot dot-new"><i class="fa-solid fa-circle"></i> Mới 100%</span>
+      <span class="status-dot dot-likenew"><i class="fa-solid fa-circle"></i> Like New 99%</span>
+      <span class="status-dot dot-old"><i class="fa-solid fa-circle"></i> Hàng Cũ (2nd)</span>
     </div>
   </div>
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th>#</th>
-        <th>TÊN LINH KIỆN / SẢN PHẨM</th>
-        <th>S/N (SERIAL)</th>
-        <th>LOẠI</th>
-        <th>NPP / HÃNG</th>
-        <th>TÌNH TRẠNG</th>
-        <th>TỒN</th>
-        <th>GIÁ VỐN</th>
-        <th>GIÁ THỢ</th>
-        <th>GIÁ LẺ</th>
-        <th>BẢO HÀNH</th>
-        <th>GHI CHÚ</th>
-        <th>THAO TÁC</th>
-      </tr>
-    </thead>
-    <tbody id="inventory-tbody">
-      <tr>
-        <td colspan="13" class="empty-state">Đang tải dữ liệu...</td>
-      </tr>
-    </tbody>
-  </table>
+  <div class="inv-table-scroll">
+    <table class="data-table inv-table">
+      <thead>
+        <tr>
+          <th style="width: 44px">#</th>
+          <th>Tên linh kiện / sản phẩm</th>
+          <th>S/N (Serial)</th>
+          <th>Loại</th>
+          <th>Hãng</th>
+          <th>Tình trạng</th>
+          <th class="inv-num">Tồn</th>
+          <th class="inv-num">Giá vốn</th>
+          <th class="inv-num">Giá thợ</th>
+          <th class="inv-num">Giá lẻ</th>
+          <th>Bảo hành</th>
+          <th>Ghi chú</th>
+          <th style="width: 56px"></th>
+        </tr>
+      </thead>
+      <tbody id="inventory-tbody">
+        <tr>
+          <td colspan="13" class="empty-state">Đang tải dữ liệu...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="inv-pager" id="inv-pager"></div>
 </div>

@@ -110,3 +110,85 @@
 .custom-alert-box:has(.error) {
     border-left: 4px solid #ef4444;
 }
+/* ============ HỘP XÁC NHẬN (showConfirm) ============ */
+.qv-confirm-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(15, 23, 42, 0.45);
+    backdrop-filter: blur(2px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+.qv-confirm-overlay.show { opacity: 1; }
+
+.qv-confirm-box {
+    background: #fff;
+    width: 420px;
+    max-width: 100%;
+    border-radius: 14px;
+    padding: 24px 24px 18px;
+    box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.35);
+    text-align: center;
+    transform: scale(0.92);
+    transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    border-top: 4px solid #6366f1;
+}
+.qv-confirm-overlay.show .qv-confirm-box { transform: scale(1); }
+
+.qv-confirm-icon {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    background: #eef2ff;
+    color: #6366f1;
+}
+.qv-confirm-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0 0 8px;
+}
+.qv-confirm-message {
+    font-size: 14px;
+    color: #475569;
+    line-height: 1.6;
+    white-space: pre-line;
+    text-align: left;
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 18px;
+}
+.qv-confirm-message:empty { display: none; }
+.qv-confirm-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.qv-confirm-actions button {
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: 0.15s;
+}
+.qv-confirm-cancel { background: #f1f5f9; color: #475569; }
+.qv-confirm-cancel:hover { background: #e2e8f0; }
+.qv-confirm-ok { background: #6366f1; color: #fff; }
+.qv-confirm-ok:hover { background: #4f46e5; }
+.qv-confirm-ok:focus-visible { outline: 3px solid #c7d2fe; }
+
+.qv-confirm-warning { border-top-color: #f59e0b; }
+.qv-confirm-warning .qv-confirm-icon { background: #fffbeb; color: #f59e0b; }
+.qv-confirm-danger { border-top-color: #ef4444; }
+.qv-confirm-danger .qv-confirm-icon { background: #fef2f2; color: #ef4444; }
+.qv-confirm-danger .qv-confirm-ok { background: #ef4444; }
+.qv-confirm-danger .qv-confirm-ok:hover { background: #dc2626; }

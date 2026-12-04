@@ -1,6 +1,6 @@
 // Tab "Nhà cung cấp"
 import { fetchSuppliers, addSupplier, updateSupplierField, deleteSupplier } from "../api/purchases.js";
-import { showCustomAlert } from "../alert.js";
+import { showCustomAlert, showConfirm } from "../alert.js";
 import { escapeHtml, fmtMoney, fmtDate } from "../utils/utils.js";
 
 const $ = (id) => document.getElementById(id);
@@ -20,7 +20,9 @@ export function initSuppliers() {
     const btn = e.target.closest("[data-del]");
     if (!btn) return;
     const s = all.find((x) => x.id === Number(btn.dataset.del));
-    if (!s || !confirm(`Xóa nhà cung cấp "${s.name}"?`)) return;
+    if (!s) return;
+    const ok = await showConfirm({ title: "Xóa nhà cung cấp?", message: s.name, confirmText: "Xóa", type: "danger" });
+    if (!ok) return;
     try {
       await deleteSupplier(s.id);
       await loadSuppliers();

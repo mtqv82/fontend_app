@@ -1,7 +1,7 @@
 // Tab "Phiếu nhập mới": nhập từ NCC hoặc thu mua đồ cũ
 import { fetchCategories, fetchBrands } from "../api/products.js";
 import { createPurchase, fetchSuppliers } from "../api/purchases.js";
-import { showCustomAlert } from "../alert.js";
+import { showCustomAlert, showConfirm } from "../alert.js";
 import { escapeHtml, fmtMoney } from "../utils/utils.js";
 import { attachProductSuggest, invalidateProducts, money, parseMoney } from "./shared.js";
 
@@ -48,8 +48,17 @@ export function initPurchaseForm({ onSavedCallback } = {}) {
     updateTotals();
   });
   $("po-paid").addEventListener("blur", (e) => (e.target.value = fmtMoney(parseMoney(e.target.value))));
-  $("po-reset").addEventListener("click", () => {
-    if (items.length && !confirm("Xóa hết nội dung phiếu đang nhập?")) return;
+  $("po-reset").addEventListener("click", async () => {
+    if (
+      items.length &&
+      !(await showConfirm({
+        title: "Làm lại phiếu?",
+        message: "Xóa hết nội dung phiếu đang nhập.",
+        confirmText: "Xóa hết",
+        type: "danger",
+      }))
+    )
+      return;
     resetForm();
   });
   $("po-save").addEventListener("click", save);
@@ -242,18 +251,32 @@ async function save() {
     if (!it.sku && !it.name.trim()) return showCustomAlert("Có món hàng mới chưa nhập tên.", "warning");
     if (!it.sku && !it.category) return showCustomAlert(`Chọn danh mục cho "${it.name}".`, "warning");
     if (it.qty <= 0) return showCustomAlert(`Số lượng của "${it.name}" phải lớn hơn 0.`, "warning");
-    if (!it.cost_price && !confirm(`"${it.name}" có giá nhập 0 đ. Vẫn lưu?`)) return;
+    if (
+      !it.cost_price &&
+      !(await showConfirm({
+        title: "Giá nhập bằng 0",
+        message: `"${it.name}" có giá nhập 0 đ. Vẫn lưu?`,
+        confirmText: "Vẫn lưu",
+      }))
+    )
+      return;
   }
 
   const total = items.reduce((s, it) => s + it.qty * it.cost_price, 0);
   const paid = Math.min(total, parseMoney($("po-paid").value));
   const isNewSupplier = !isBuy && !suppliers.some((s) => s.name === partnerName);
   const msg =
-    `${isBuy ? "Lưu phiếu THU MUA" : "Lưu phiếu NHẬP"} từ "${partnerName}"?\n\n` +
-    `${items.length} món, tổng ${money(total)}\nĐã trả: ${money(paid)}` +
-    (total - paid > 0 ? `\nCòn nợ: ${money(total - paid)}` : "") +
-    (isNewSupplier ? `\n\n(Nhà cung cấp mới, sẽ được thêm vào danh sách)` : "");
-  if (!confirm(msg)) return;
+    `${isBuy ? "Người bán" : "Nhà cung cấp"}: ${partnerName}${isNewSupplier ? " (mới, sẽ thêm vào danh sách)" : ""}\n` +
+    `Số món: ${items.length} · Tổng tiền: ${money(total)}\n` +
+    `Đã trả: ${money(paid)}` +
+    (total - paid > 0 ? `\nCòn nợ: ${money(total - paid)}` : "");
+  const okSave = await showConfirm({
+    title: isBuy ? "Lưu phiếu thu mua?" : "Lưu phiếu nhập kho?",
+    message: msg,
+    confirmText: "Lưu phiếu",
+    type: "info",
+  });
+  if (!okSave) return;
 
   const btn = $("po-save");
   btn.disabled = true;

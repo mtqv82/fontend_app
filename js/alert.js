@@ -37,3 +37,54 @@ export function showCustomAlert(
     }
   }, 3000);
 }
+
+/**
+ * Hộp xác nhận cùng kiểu với thông báo (thay cho window.confirm).
+ * @returns {Promise<boolean>} true nếu bấm nút đồng ý
+ */
+export function showConfirm({
+  title = "Xác nhận",
+  message = "",
+  confirmText = "Đồng ý",
+  cancelText = "Hủy",
+  type = "warning", // warning | danger | info
+} = {}) {
+  return new Promise((resolve) => {
+    const icons = {
+      warning: "fa-circle-question",
+      danger: "fa-triangle-exclamation",
+      info: "fa-circle-info",
+    };
+    const wrap = document.createElement("div");
+    wrap.className = "qv-confirm-overlay";
+    wrap.innerHTML = `
+      <div class="qv-confirm-box qv-confirm-${type}" role="dialog" aria-modal="true">
+        <div class="qv-confirm-icon"><i class="fa-solid ${icons[type] || icons.warning}"></i></div>
+        <h3 class="qv-confirm-title">${escapeHtml(title)}</h3>
+        <div class="qv-confirm-message">${escapeHtml(message)}</div>
+        <div class="qv-confirm-actions">
+          <button type="button" class="qv-confirm-cancel">${escapeHtml(cancelText)}</button>
+          <button type="button" class="qv-confirm-ok">${escapeHtml(confirmText)}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(wrap);
+    requestAnimationFrame(() => wrap.classList.add("show"));
+
+    const ok = wrap.querySelector(".qv-confirm-ok");
+    const close = (result) => {
+      document.removeEventListener("keydown", onKey, true);
+      wrap.classList.remove("show");
+      setTimeout(() => wrap.remove(), 200);
+      resolve(result);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(false); }
+      if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); close(true); }
+    };
+    document.addEventListener("keydown", onKey, true);
+    ok.addEventListener("click", () => close(true));
+    wrap.querySelector(".qv-confirm-cancel").addEventListener("click", () => close(false));
+    wrap.addEventListener("mousedown", (e) => e.target === wrap && close(false));
+    ok.focus();
+  });
+}

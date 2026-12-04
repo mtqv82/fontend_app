@@ -11,7 +11,7 @@ import {
   normalizeServerUrl,
   saveServerUrl,
 } from "./api/config.js";
-import { showCustomAlert } from "./alert.js";
+import { showCustomAlert, showConfirm } from "./alert.js";
 import { escapeHtml } from "./utils/utils.js";
 
 export async function loadSettingsHTML() {
@@ -113,9 +113,11 @@ function bindServerConnection() {
 
     const status = await testUrl(url || DEFAULT_SERVER_URL, key);
     if (status !== "ok") {
-      const proceed = window.confirm(
-        `${describe(status, url || DEFAULT_SERVER_URL)}\nVẫn lưu?`,
-      );
+      const proceed = await showConfirm({
+        title: "Chưa kết nối được máy chủ",
+        message: `${describe(status, url || DEFAULT_SERVER_URL)}\nVẫn lưu địa chỉ này?`,
+        confirmText: "Vẫn lưu",
+      });
       if (!proceed) return;
     }
     saveServerUrl(url);

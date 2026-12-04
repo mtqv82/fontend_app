@@ -1,10 +1,10 @@
 import { fetchProducts } from "./api.js";
-import { renderTableData } from "./products/product-ui.js";
 import { loadDeleteModal } from "./products/product-delete.js";
 import {
   loadCategoriesAndTabs,
   initFilters,
   allCategories,
+  applyInventoryFilters,
 } from "./products/product-filter.js";
 
 export let allProducts = [];
@@ -17,7 +17,8 @@ export async function loadAndRenderTable() {
       '<tr><td colspan="14" class="empty-state">Đang tải dữ liệu...</td></tr>';
 
   allProducts = await fetchProducts();
-  renderTableData(allProducts);
+  // Giữ nguyên bộ lọc & trang đang xem khi tải lại
+  applyInventoryFilters({ keepPage: true });
 }
 export async function loadInventoryHTML() {
   try {

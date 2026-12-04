@@ -1,7 +1,7 @@
 // Tab "Lịch sử phiếu" + cửa sổ chi tiết / hủy / in phiếu
 import { fetchPurchases, fetchPurchaseDetail, cancelPurchase } from "../api/purchases.js";
 import { getSettings } from "../api.js";
-import { showCustomAlert } from "../alert.js";
+import { showCustomAlert, showConfirm } from "../alert.js";
 import { escapeHtml, fmtMoney } from "../utils/utils.js";
 import { TYPE_LABELS, money, fmtDateTime, debounce, moneyToWords, invalidateProducts } from "./shared.js";
 
@@ -118,13 +118,14 @@ function closeDetail() {
 
 async function doCancel() {
   if (!current) return;
-  if (
-    !confirm(
-      `Hủy phiếu ${current.code}?\n\nToàn bộ hàng trong phiếu sẽ bị TRỪ khỏi kho.\n` +
-        `(Chỉ hủy được khi hàng chưa bán đi.)`,
-    )
-  )
-    return;
+  const okCancel = await showConfirm({
+    title: `Hủy phiếu ${current.code}?`,
+    message: "Toàn bộ hàng trong phiếu sẽ bị TRỪ khỏi kho.\nChỉ hủy được khi hàng chưa bán đi.",
+    confirmText: "Hủy phiếu",
+    cancelText: "Không",
+    type: "danger",
+  });
+  if (!okCancel) return;
   try {
     const res = await cancelPurchase(current.id);
     showCustomAlert(res.message, "success", "Đã hủy phiếu");

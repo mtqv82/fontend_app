@@ -1,7 +1,7 @@
 import { escapeHtml } from "../utils/utils.js";
 import { fetchCategories, fetchBrands } from "../api.js";
 import { allProducts } from "../product.js";
-import { renderTableData } from "./product-ui.js";
+import { renderTableData, setRefilter } from "./product-ui.js";
 
 export let allCategories = [];
 export let allBrands = [];
@@ -10,15 +10,7 @@ export async function loadCategoriesAndTabs() {
   allCategories = await fetchCategories();
   allBrands = await fetchBrands();
 
-  const tabsContainer = document.querySelector(".category-tabs");
-  if (tabsContainer) {
-    tabsContainer.innerHTML =
-      '<button class="tab-btn active" data-cat="all">Tất cả</button>';
-    allCategories.forEach(
-      (c) =>
-        (tabsContainer.innerHTML += `<button class="tab-btn" data-cat="${escapeHtml(c.name)}">${escapeHtml(c.name)}</button>`),
-    );
-  }
+  renderCategoryTabs();
 
   const categorySelect = document.getElementById("add-category");
   if (categorySelect) {
@@ -90,61 +82,141 @@ function setupAutocomplete(inputId, listId, dataArray) {
   });
 }
 
-export function initFilters() {
-  const searchInput = document.getElementById("search-inventory");
-  const brandInput = document.getElementById("brand-filter");
-  const tabsContainer = document.querySelector(".category-tabs");
+// ================== THANH DANH MỤC ==================
+let currentCategory = "all";
+const norm = (s) =>
+  String(s ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/gi, "d")
+    .toLowerCase()
+    .trim();
 
-  let currentCategory = "all";
+const getTabs = () => document.getElementById("inv-category-tabs");
 
-  const filterProducts = () => {
-    const searchText = searchInput
-      ? searchInput.value.toLowerCase().trim()
-      : "";
-    const selectedBrand = brandInput
-      ? brandInput.value.toLowerCase().trim()
-      : "";
-
-    const filtered = allProducts.filter((p) => {
-      // 1. Chuẩn hóa chuỗi Category (Fix lỗi "RAM" khác "Ram" hoặc dư khoảng trắng)
-      const safeCategory = (p.category || "").toString().trim().toLowerCase();
-      const targetCategory = (currentCategory || "all").toString().trim().toLowerCase();
-      const matchCategory = 
-        targetCategory === "all" || safeCategory === targetCategory;
-
-      // 2. Chống lỗi Null cho Brand
-      const safeBrand = (p.brand || "").toString().trim().toLowerCase();
-      const matchBrand = 
-        selectedBrand === "" || safeBrand.includes(selectedBrand);
-
-      // 3. Chống lỗi Null cho Tên và SKU (Ngăn sập hàm filter)
-      const safeName = (p.name || "").toString().toLowerCase();
-      const safeSku = (p.sku || "").toString().toLowerCase();
-      const matchSearch = 
-        safeName.includes(searchText) || safeSku.includes(searchText);
-
-      return matchCategory && matchBrand && matchSearch;
-    });
-
-    renderTableData(filtered);
-  };
-
-  if (searchInput) searchInput.addEventListener("input", filterProducts);
-  if (brandInput) brandInput.addEventListener("input", filterProducts);
-
-  if (tabsContainer) {
-    tabsContainer.addEventListener("click", (e) => {
-      // Dùng closest() để lỡ bấm trúng chữ hoặc icon bên trong nút vẫn ăn sự kiện
-      const tabBtn = e.target.closest(".tab-btn");
-      if (tabBtn) {
-        document
-          .querySelectorAll(".tab-btn")
-          .forEach((t) => t.classList.remove("active"));
-        tabBtn.classList.add("active");
-
-        currentCategory = tabBtn.getAttribute("data-cat");
-        filterProducts();
-      }
-    });
-  }
+function renderCategoryTabs() {
+  const tabs = getTabs();
+  if (!tabs) return;
+  const btn = (value, label) =>
+    `<button class="tab-btn ${norm(value) === norm(currentCategory) ? "active" : ""}" data-cat="${escapeHtml(value)}">
+      ${escapeHtml(label)}<span class="inv-cat-count" data-count-for="${escapeHtml(value)}">0</span></button>`;
+  tabs.innerHTML = btn("all", "Tất cả") + allCategories.map((c) => btn(c.name, c.name)).join("");
+  updateCategoryCounts();
 }
+
+// Số sản phẩm mỗi danh mục (theo các bộ lọc khác, trừ danh mục)
+function updateCategoryCounts(baseList = allProducts) {
+  const tabs = getTabs();
+  if (!tabs) return;
+  const counts = new Map();
+  for (const p of baseList) {
+    const k = norm(p.category);
+    counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  tabs.querySelectorAll(".tab-btn").forEach((b) => {
+    const cat = b.dataset.cat;
+    const n = cat === "all" ? baseList.length : counts.get(norm(cat)) || 0;
+    const badge = b.querySelector(".inv-cat-count");
+    if (badge) badge.textContent = n;
+    b.classList.toggle("is-empty", n === 0);
+  });
+  updateArrows();
+}
+
+function updateArrows() {
+  const tabs = getTabs();
+  if (!tabs) return;
+  const bar = tabs.parentElement;
+  const [left, right] = bar.querySelectorAll(".inv-cat-arrow");
+  if (!left || !right) return;
+  left.disabled = tabs.scrollLeft <= 2;
+  right.disabled = tabs.scrollLeft + tabs.clientWidth >= tabs.scrollWidth - 2;
+}
+
+// ================== LỌC SẢN PHẨM ==================
+const val = (id) => document.getElementById(id)?.value ?? "";
+
+/** Lọc lại theo các bộ lọc đang chọn. keepPage: giữ trang hiện tại (sau khi sửa / tải lại) */
+export function applyInventoryFilters({ keepPage = false } = {}) {
+  const words = norm(val("search-inventory")).split(/\s+/).filter(Boolean);
+  const brand = norm(val("brand-filter"));
+  const condition = val("inv-filter-condition");
+  const stock = val("inv-filter-stock");
+
+  // Lọc theo mọi thứ trừ danh mục -> dùng để đếm số trên tab
+  const base = allProducts.filter((p) => {
+    if (brand && !norm(p.brand).includes(brand)) return false;
+    if (condition && (p.item_condition || "") !== condition) return false;
+    const s = Number(p.stock) || 0;
+    if (stock === "in" && s <= 0) return false;
+    if (stock === "out" && s > 0) return false;
+    if (words.length) {
+      const hay = norm(`${p.name} ${p.sku} ${p.serial_numbers || ""} ${p.note || ""}`);
+      if (!words.every((w) => hay.includes(w))) return false;
+    }
+    return true;
+  });
+  const target = norm(currentCategory);
+  const filtered = target === "all" ? base : base.filter((p) => norm(p.category) === target);
+
+  updateCategoryCounts(base);
+  const clearBtn = document.getElementById("inv-clear-filter");
+  if (clearBtn) {
+    clearBtn.style.display = words.length || brand || condition || stock || target !== "all" ? "" : "none";
+  }
+  renderTableData(filtered, { keepPage });
+}
+
+export function initFilters() {
+  setRefilter(applyInventoryFilters);
+  const run = () => applyInventoryFilters();
+
+  let t;
+  document.getElementById("search-inventory")?.addEventListener("input", () => {
+    clearTimeout(t);
+    t = setTimeout(run, 150);
+  });
+  document.getElementById("brand-filter")?.addEventListener("input", run);
+  document.getElementById("inv-filter-condition")?.addEventListener("change", run);
+  document.getElementById("inv-filter-stock")?.addEventListener("change", run);
+
+  document.getElementById("inv-clear-filter")?.addEventListener("click", () => {
+    ["search-inventory", "brand-filter", "inv-filter-condition", "inv-filter-stock"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    });
+    currentCategory = "all";
+    getTabs()?.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.cat === "all"));
+    run();
+  });
+
+  const tabs = getTabs();
+  if (!tabs) return;
+  tabs.addEventListener("click", (e) => {
+    const tabBtn = e.target.closest(".tab-btn");
+    if (!tabBtn) return;
+    // Chỉ đổi trạng thái các tab trong thanh danh mục kho (không đụng tab ở trang khác)
+    tabs.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === tabBtn));
+    tabBtn.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    currentCategory = tabBtn.dataset.cat;
+    run();
+  });
+  // Lăn chuột dọc -> cuộn ngang thanh danh mục
+  tabs.addEventListener(
+    "wheel",
+    (e) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      e.preventDefault();
+      tabs.scrollLeft += e.deltaY;
+    },
+    { passive: false },
+  );
+  tabs.addEventListener("scroll", updateArrows);
+  window.addEventListener("resize", updateArrows);
+  tabs.parentElement.querySelectorAll(".inv-cat-arrow").forEach((a) =>
+    a.addEventListener("click", () => {
+      tabs.scrollLeft += Number(a.dataset.scroll) * tabs.clientWidth * 0.7;
+    }),
+  );
+}
+
