@@ -1,6 +1,7 @@
 // File: src/js/ui.js
 import { loadAndRenderTable } from "./product.js";
 import { loadAndRenderCustomers } from "./customer.js";
+import { refreshPurchasePage } from "./purchase.js";
 export function initMenuNavigation() {
   const menuItems = document.querySelectorAll(".menu-item");
   const pages = document.querySelectorAll(".page-section");
@@ -28,6 +29,8 @@ export function initMenuNavigation() {
         await loadAndRenderTable();
       } else if (targetId === "page-customers") {
         await loadAndRenderCustomers();
+      } else if (targetId === "page-purchases") {
+        refreshPurchasePage();
       }
     });
   });

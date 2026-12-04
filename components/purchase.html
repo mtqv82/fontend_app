@@ -1,0 +1,246 @@
+<div class="po-container">
+  <div class="category-tabs po-tabs">
+    <button class="tab-btn active" data-po-tab="new">
+      <i class="fa-solid fa-file-circle-plus"></i> Phiếu nhập mới
+    </button>
+    <button class="tab-btn" data-po-tab="history">
+      <i class="fa-solid fa-clock-rotate-left"></i> Lịch sử phiếu
+    </button>
+    <button class="tab-btn" data-po-tab="suppliers">
+      <i class="fa-solid fa-truck"></i> Nhà cung cấp
+    </button>
+    <button class="tab-btn" data-po-tab="stock">
+      <i class="fa-solid fa-book"></i> Thẻ kho
+    </button>
+  </div>
+
+  <!-- ============ 1. PHIẾU NHẬP MỚI ============ -->
+  <section class="po-panel active" data-po-panel="new">
+    <div class="po-type-switch">
+      <button class="po-type-btn active" data-po-type="PURCHASE">
+        <i class="fa-solid fa-truck-ramp-box"></i>
+        <span><b>Nhập từ Nhà cung cấp</b><small>Hàng mới lấy từ NCC / đại lý</small></span>
+      </button>
+      <button class="po-type-btn" data-po-type="BUYBACK">
+        <i class="fa-solid fa-hand-holding-dollar"></i>
+        <span><b>Thu mua đồ cũ</b><small>Mua lại máy / linh kiện của khách</small></span>
+      </button>
+    </div>
+
+    <div class="po-card">
+      <h3 class="po-card-title" id="po-partner-title">Thông tin nhà cung cấp</h3>
+      <div class="po-grid">
+        <label class="po-field po-field-wide">
+          <span id="po-partner-name-label">Tên nhà cung cấp *</span>
+          <input type="text" id="po-partner-name" list="po-supplier-list" autocomplete="off" />
+          <datalist id="po-supplier-list"></datalist>
+        </label>
+        <label class="po-field">
+          <span>Số điện thoại</span>
+          <input type="text" id="po-partner-phone" autocomplete="off" />
+        </label>
+        <label class="po-field po-buyback-only">
+          <span>Số CCCD người bán</span>
+          <input type="text" id="po-partner-idcard" autocomplete="off" />
+        </label>
+        <label class="po-field po-field-wide po-buyback-only">
+          <span>Địa chỉ người bán</span>
+          <input type="text" id="po-partner-address" autocomplete="off" />
+        </label>
+      </div>
+    </div>
+
+    <div class="po-card">
+      <div class="po-card-head">
+        <h3 class="po-card-title">Hàng nhập</h3>
+        <div class="po-add-row">
+          <div class="po-search-wrap">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="po-product-search" placeholder="Tìm hàng đã có trong kho (tên, mã SKU)..." autocomplete="off" />
+            <ul id="po-product-suggest" class="custom-suggest-list" style="display: none"></ul>
+          </div>
+          <button class="btn btn-light" id="po-add-new-item">
+            <i class="fa-solid fa-plus"></i> Hàng mới (chưa có trong kho)
+          </button>
+        </div>
+      </div>
+
+      <div class="po-table-scroll">
+        <table class="data-table po-items-table">
+          <thead>
+            <tr>
+              <th style="min-width: 260px">Sản phẩm</th>
+              <th style="width: 150px">Danh mục / Hãng</th>
+              <th style="width: 150px">Tình trạng</th>
+              <th style="width: 70px">SL</th>
+              <th style="width: 120px">Giá nhập</th>
+              <th style="width: 120px">Giá bán lẻ</th>
+              <th style="width: 170px">Serial (mỗi dòng 1 mã)</th>
+              <th style="width: 120px; text-align: right">Thành tiền</th>
+              <th style="width: 40px"></th>
+            </tr>
+          </thead>
+          <tbody id="po-items-tbody">
+            <tr class="po-empty-row"><td colspan="9" class="empty-state">Chưa có món nào. Tìm hàng có sẵn ở ô trên hoặc bấm "Hàng mới".</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="po-card po-footer">
+      <div class="po-grid po-footer-left">
+        <label class="po-field">
+          <span>Hình thức trả tiền</span>
+          <select id="po-payment-method">
+            <option>Tiền mặt</option>
+            <option>Chuyển khoản</option>
+          </select>
+        </label>
+        <label class="po-field">
+          <span>Đã trả</span>
+          <input type="text" id="po-paid" class="po-money" inputmode="numeric" />
+        </label>
+        <label class="po-field po-field-wide">
+          <span>Ghi chú phiếu</span>
+          <input type="text" id="po-note" />
+        </label>
+      </div>
+      <div class="po-summary">
+        <div><span>Tổng số lượng</span><b id="po-sum-qty">0</b></div>
+        <div><span>Tổng tiền hàng</span><b id="po-sum-total">0 đ</b></div>
+        <div class="po-debt-line"><span id="po-debt-label">Còn nợ NCC</span><b id="po-sum-debt">0 đ</b></div>
+        <div class="po-actions">
+          <button class="btn btn-light" id="po-reset"><i class="fa-solid fa-rotate-left"></i> Làm lại</button>
+          <button class="btn btn-purple btn-large" id="po-save"><i class="fa-solid fa-floppy-disk"></i> Lưu phiếu & nhập kho</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. LỊCH SỬ PHIẾU ============ -->
+  <section class="po-panel" data-po-panel="history">
+    <div class="toolbar po-toolbar">
+      <div class="toolbar-left">
+        <select id="po-h-type">
+          <option value="">Tất cả loại phiếu</option>
+          <option value="PURCHASE">Nhập từ NCC</option>
+          <option value="BUYBACK">Thu mua đồ cũ</option>
+        </select>
+        <input type="date" id="po-h-from" title="Từ ngày" />
+        <input type="date" id="po-h-to" title="Đến ngày" />
+        <input type="text" id="po-h-q" class="input-search" placeholder="Mã phiếu, đối tác, SĐT, tên hàng, serial..." />
+      </div>
+      <div class="toolbar-right">
+        <span class="po-muted" id="po-h-summary"></span>
+      </div>
+    </div>
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Mã phiếu</th>
+            <th>Ngày</th>
+            <th>Loại</th>
+            <th>Đối tác</th>
+            <th>Hàng nhập</th>
+            <th style="text-align: right">Tổng tiền</th>
+            <th style="text-align: right">Đã trả</th>
+            <th style="text-align: right">Còn nợ</th>
+            <th>Trạng thái</th>
+            <th style="width: 120px"></th>
+          </tr>
+        </thead>
+        <tbody id="po-h-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ 3. NHÀ CUNG CẤP ============ -->
+  <section class="po-panel" data-po-panel="suppliers">
+    <div class="toolbar po-toolbar">
+      <div class="toolbar-left po-sup-form">
+        <input type="text" id="sup-name" placeholder="Tên nhà cung cấp *" />
+        <input type="text" id="sup-phone" placeholder="Số điện thoại" />
+        <input type="text" id="sup-address" placeholder="Địa chỉ" style="width: 220px" />
+        <button class="btn btn-purple" id="sup-add"><i class="fa-solid fa-plus"></i> Thêm NCC</button>
+      </div>
+      <div class="toolbar-right">
+        <input type="text" id="sup-search" class="input-search" placeholder="Tìm nhà cung cấp..." style="width: 220px" />
+      </div>
+    </div>
+    <div class="table-container">
+      <div class="table-header-dark">
+        <span>Có <strong id="sup-count">0</strong> nhà cung cấp</span>
+        <span class="hint-text"><i class="fa-solid fa-wand-magic-sparkles"></i> Nhấp đúp vào tên, SĐT, địa chỉ, ghi chú để sửa nhanh</span>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Tên nhà cung cấp</th>
+            <th>Số điện thoại</th>
+            <th>Địa chỉ</th>
+            <th>Ghi chú</th>
+            <th style="text-align: right">Số phiếu</th>
+            <th style="text-align: right">Tổng đã nhập</th>
+            <th style="text-align: right">Còn nợ</th>
+            <th>Lần nhập gần nhất</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="sup-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ 4. THẺ KHO ============ -->
+  <section class="po-panel" data-po-panel="stock">
+    <div class="toolbar po-toolbar">
+      <div class="toolbar-left">
+        <div class="po-search-wrap">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="sc-search" placeholder="Chọn sản phẩm để xem thẻ kho (bỏ trống = tất cả)" autocomplete="off" style="width: 340px" />
+          <ul id="sc-suggest" class="custom-suggest-list" style="display: none"></ul>
+        </div>
+        <select id="sc-type">
+          <option value="">Mọi loại biến động</option>
+        </select>
+        <input type="date" id="sc-from" title="Từ ngày" />
+        <input type="date" id="sc-to" title="Đến ngày" />
+      </div>
+      <div class="toolbar-right">
+        <span class="po-muted" id="sc-current"></span>
+      </div>
+    </div>
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Thời gian</th>
+            <th>Sản phẩm</th>
+            <th>Loại</th>
+            <th style="text-align: right">Thay đổi</th>
+            <th style="text-align: right">Tồn sau</th>
+            <th>Chứng từ</th>
+            <th>Ghi chú</th>
+          </tr>
+        </thead>
+        <tbody id="sc-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- Xem chi tiết phiếu -->
+<div id="po-detail-modal" class="po-modal" style="display: none">
+  <div class="po-modal-box">
+    <div class="po-modal-head">
+      <h3 id="po-detail-title">Chi tiết phiếu</h3>
+      <button class="btn btn-light" id="po-detail-close"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div id="po-detail-body"></div>
+    <div class="po-modal-foot">
+      <button class="btn btn-red" id="po-detail-cancel"><i class="fa-solid fa-ban"></i> Hủy phiếu</button>
+      <button class="btn btn-purple" id="po-detail-print"><i class="fa-solid fa-print"></i> In phiếu</button>
+    </div>
+  </div>
+</div>
