@@ -1,314 +1,311 @@
-import { escapeHtml } from "../utils/utils.js";
+// LỊCH SỬ MUA HÀNG & ĐỔI TRẢ của 1 khách
+import { escapeHtml, fmtMoney } from "../utils/utils.js";
 import { fetchCustomerHistory, returnInvoiceItemsApi } from "./../api.js";
-import { showCustomAlert } from "./../alert.js";
-import { initPosPage } from "../pos.js";
+import { fetchCustomerDebt } from "../api/debts.js";
+import { showCustomAlert, showConfirm } from "./../alert.js";
+import { openPayDebtModal } from "../pos/pos-debt-pay.js";
+import { reprintInvoice } from "../invoice.js";
 import { loadAndRenderTable } from "../product.js";
-import { loadAndRenderCustomers } from "../customer.js";
 
-function getHistoryModalContainer() {
-    let modal = document.getElementById("modal-cus-history-v2");
+const p2 = (n) => String(n).padStart(2, "0");
+const fmtDT = (d) => {
+  const t = new Date(d);
+  return isNaN(t) ? "" : `${p2(t.getDate())}/${p2(t.getMonth() + 1)}/${t.getFullYear()} ${p2(t.getHours())}:${p2(t.getMinutes())}`;
+};
 
-    if (!modal) {
-        modal = document.createElement("div");
-        modal.id = "modal-cus-history-v2";
+let state = { customerId: null, phone: "", invoices: [], customer: null, totalDebt: 0, filter: "all" };
 
-        modal.style.cssText = "position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(15, 23, 42, 0.75); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 2147483647;";
+function getModal() {
+  let m = document.getElementById("cx-history-modal");
+  if (m) return m;
+  m = document.createElement("div");
+  m.id = "cx-history-modal";
+  m.className = "qp-modal cx-hmodal";
+  m.innerHTML = `<div class="qp-modal-box cx-hbox" role="dialog" aria-modal="true">
+      <div class="cx-hhead" id="cx-hhead"></div>
+      <div class="cx-hfilter" id="cx-hfilter"></div>
+      <div class="cx-hbody" id="cx-hbody"></div>
+    </div>`;
+  document.body.appendChild(m);
 
-        modal.innerHTML = `
-            <div class="modal-content" style="background: #fff; width: 1050px; max-width: 95vw; border-radius: 12px; padding: 20px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2);">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #e2e8f0; padding-bottom: 15px;">
-                    <h3 style="margin: 0; font-size: 20px; color: #0f172a; font-weight: bold;"><i class="fa-solid fa-clock-rotate-left"></i> Lịch sử mua hàng & Đổi Trả</h3>
-                    <button id="btn-close-cus-history-v2" style="background: transparent; border: none; font-size: 26px; cursor: pointer; color: #64748b; line-height: 1;">&times;</button>
-                </div>
-                <div style="max-height: 65vh; overflow-y: auto; overflow-x: hidden;">
-                    <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 15px;">
-                        <thead style="position: sticky; top: 0; background: #f8fafc; z-index: 10; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
-                            <tr>
-                                <th style="padding: 12px 10px; text-align: left; border-bottom: 2px solid #e2e8f0; width: 130px;">Thời gian</th>
-                                <th style="padding: 12px 10px; text-align: left; border-bottom: 2px solid #e2e8f0;">Sản phẩm</th>
-                                <th style="padding: 12px 10px; text-align: right; border-bottom: 2px solid #e2e8f0; width: 130px;">Tổng tiền</th>
-                                <th style="padding: 12px 10px; text-align: center; border-bottom: 2px solid #e2e8f0; width: 140px;">Thao tác</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tbody-cus-history-v2">
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        `;
-        document.body.appendChild(modal);
+  m.addEventListener("mousedown", (e) => e.target === m && close());
+  m.addEventListener("click", onClick);
+  m.addEventListener("input", onInput);
+  m.addEventListener("change", onInput);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && m.classList.contains("show") && !document.querySelector("#qp-pay-modal, #invoice-modal.active")) close();
+  });
+  return m;
+}
+
+function close() {
+  const m = document.getElementById("cx-history-modal");
+  m?.classList.remove("show");
+  setTimeout(() => m && (m.style.display = "none"), 150);
+}
+
+/** Mở lịch sử cho khách (id hoặc SĐT) */
+export async function openCustomerHistory(customerId, phone = "") {
+  if (!customerId && (!phone || phone === "null")) {
+    showCustomAlert("Khách hàng này chưa có đủ thông tin (ID/SĐT) để tra cứu!", "error");
+    return;
+  }
+  state = { ...state, customerId, phone, filter: "all" };
+  const m = getModal();
+  m.style.display = "flex";
+  requestAnimationFrame(() => m.classList.add("show"));
+  document.getElementById("cx-hbody").innerHTML = `<div class="qp-empty">Đang tải...</div>`;
+  await reload();
+}
+
+async function reload() {
+  try {
+    const [invoices, debt] = await Promise.all([
+      fetchCustomerHistory(state.customerId, state.phone),
+      state.customerId ? fetchCustomerDebt(state.customerId).catch(() => null) : null,
+    ]);
+    state.invoices = invoices || [];
+    state.customer = debt?.customer || null;
+    state.totalDebt = Number(debt?.total_debt) || state.invoices.reduce((s, i) => s + Number(i.debt_amount || 0), 0);
+    render();
+  } catch (err) {
+    document.getElementById("cx-hbody").innerHTML = `<div class="qp-empty">Lỗi kết nối máy chủ!</div>`;
+  }
+}
+
+const isWalkIn = () => state.customer?.customer_code === "KH-LE";
+
+function render() {
+  const c = state.customer || {};
+  const invs = state.invoices;
+  const spent = invs.reduce((s, i) => s + Number(i.final_total || 0), 0);
+  const returned = invs.filter((i) => i.raw_items.some((x) => Number(x.returned_qty) > 0)).length;
+
+  document.getElementById("cx-hhead").innerHTML = `
+    <div class="cx-avatar" style="background:#4f46e5">${escapeHtml((c.name || "?").trim().charAt(0).toUpperCase())}</div>
+    <div class="cx-hwho">
+      <h3>${escapeHtml(c.name || "Khách hàng")}</h3>
+      <small>${c.phone ? `<i class="fa-solid fa-phone"></i> ${escapeHtml(c.phone)}` : "Chưa có SĐT"}${c.customer_code ? ` · ${escapeHtml(c.customer_code)}` : ""}${c.address ? ` · ${escapeHtml(c.address)}` : ""}</small>
+    </div>
+    <div class="cx-hkpi"><small>Số đơn</small><b>${invs.length}</b></div>
+    <div class="cx-hkpi"><small>Tổng mua</small><b>${fmtMoney(spent)} ₫</b></div>
+    <div class="cx-hkpi ${state.totalDebt > 0 ? "red" : "ok"}"><small>Đang nợ</small><b>${state.totalDebt > 0 ? fmtMoney(state.totalDebt) + " ₫" : "Không"}</b></div>
+    ${state.totalDebt > 0 && !isWalkIn() ? `<button class="qp-btn qp-btn-danger qp-btn-sm" data-h="pay-all"><i class="fa-solid fa-hand-holding-dollar"></i> Thu nợ</button>` : ""}
+    <button class="qp-x" data-h="close" title="Đóng (Esc)">&times;</button>`;
+
+  const counts = { all: invs.length, debt: invs.filter((i) => Number(i.debt_amount) > 0).length, returned };
+  document.getElementById("cx-hfilter").innerHTML = `
+    <div class="qp-seg">
+      <button data-h="filter" data-f="all" class="${state.filter === "all" ? "active" : ""}">Tất cả đơn <span>${counts.all}</span></button>
+      <button data-h="filter" data-f="debt" class="${state.filter === "debt" ? "active" : ""}">Còn nợ <span>${counts.debt}</span></button>
+      <button data-h="filter" data-f="returned" class="${state.filter === "returned" ? "active" : ""}">Có trả hàng <span>${counts.returned}</span></button>
+    </div>
+    <small class="qp-muted"><i class="fa-solid fa-circle-info"></i> Bấm "Đổi / Trả" trên đơn để nhận lại hàng — tiền trả hàng tự trừ vào nợ trước</small>`;
+
+  const list = invs.filter((i) =>
+    state.filter === "debt" ? Number(i.debt_amount) > 0 : state.filter === "returned" ? i.raw_items.some((x) => Number(x.returned_qty) > 0) : true,
+  );
+  document.getElementById("cx-hbody").innerHTML = list.length
+    ? list.map(cardHtml).join("")
+    : `<div class="qp-empty"><i class="fa-solid fa-receipt"></i><p>${invs.length ? "Không có đơn nào phù hợp" : "Khách này chưa có đơn hàng nào"}</p></div>`;
+}
+
+function methodPill(m = "") {
+  const s = m.toLowerCase();
+  if (s.includes("nợ")) return `<span class="qp-pill debt-m"><i class="fa-solid fa-book"></i> Ghi nợ</span>`;
+  if (s.includes("chuyển") || s.includes("qr")) return `<span class="qp-pill bank"><i class="fa-solid fa-building-columns"></i> Chuyển khoản</span>`;
+  return `<span class="qp-pill cash"><i class="fa-solid fa-money-bill-wave"></i> Tiền mặt</span>`;
+}
+
+function cardHtml(inv) {
+  const items = inv.raw_items || [];
+  const kept = items.filter((x) => Number(x.qty) > 0);
+  const allReturned = items.length > 0 && !kept.length;
+  const debt = Number(inv.debt_amount) || 0;
+  const status = allReturned
+    ? `<span class="qp-pill ret"><i class="fa-solid fa-rotate-left"></i> Đã trả hết hàng</span>`
+    : debt > 0
+      ? `<span class="qp-pill debt">Nợ ${fmtMoney(debt)} ₫</span>`
+      : `<span class="qp-pill ok"><i class="fa-solid fa-check"></i> Đã thanh toán</span>`;
+
+  const lines = items
+    .map((x) => {
+      const gone = Number(x.qty) === 0;
+      return `<div class="cx-hitem ${gone ? "gone" : ""}">
+        <div class="cx-hitem-name">
+          <b>${escapeHtml(x.name)}</b>
+          ${Number(x.returned_qty) > 0 ? `<span class="qp-pill ret">Đã trả ${x.returned_qty}</span>` : ""}
+          ${x.serials?.length ? `<span class="qp-li-sn"><i class="fa-solid fa-barcode"></i> ${escapeHtml(x.serials.join(", "))}</span>` : ""}
+        </div>
+        <div class="cx-hitem-meta">
+          ${x.warranty ? `<span><i class="fa-solid fa-shield-halved"></i> ${escapeHtml(x.warranty)}</span>` : ""}
+          <span>${Number(x.qty)} × ${fmtMoney(x.price)}</span>
+          <b>${fmtMoney(Number(x.qty) * Number(x.price))} ₫</b>
+        </div>
+      </div>`;
+    })
+    .join("");
+
+  return `<div class="cx-hcard ${debt > 0 ? "has-debt" : ""} ${allReturned ? "all-ret" : ""}" data-inv="${inv.id}">
+    <div class="cx-hcard-head">
+      <div><b class="qp-inv-no">#${inv.id}</b> <span class="qp-muted">${fmtDT(inv.created_at)}</span> ${methodPill(inv.payment_method)}</div>
+      <div class="cx-hcard-total">
+        ${status}
+        <b>${fmtMoney(inv.final_total)} ₫</b>
+      </div>
+    </div>
+    <div class="cx-hitems">${lines || '<em class="qp-muted">Không có chi tiết</em>'}</div>
+    ${inv.note ? `<div class="cx-hnote"><i class="fa-solid fa-note-sticky"></i> ${escapeHtml(inv.note)}</div>` : ""}
+    <div class="cx-hcard-foot">
+      ${debt > 0 ? `<span class="qp-muted">Đã trả ${fmtMoney(inv.paid_amount)} ₫</span>` : "<span></span>"}
+      <div class="cx-hbtns">
+        <button class="qp-btn qp-btn-ghost qp-btn-sm" data-h="print"><i class="fa-solid fa-print"></i> In lại</button>
+        ${debt > 0 && !isWalkIn() ? `<button class="qp-btn qp-btn-soft qp-btn-sm" data-h="pay"><i class="fa-solid fa-hand-holding-dollar"></i> Thu nợ đơn này</button>` : ""}
+        ${kept.length ? `<button class="qp-btn qp-btn-sm cx-btn-return" data-h="return"><i class="fa-solid fa-rotate-left"></i> Đổi / Trả</button>` : ""}
+      </div>
+    </div>
+    <div class="cx-return" hidden></div>
+  </div>`;
+}
+
+// ===== Khung trả hàng trong thẻ đơn =====
+function openReturn(card, inv) {
+  const box = card.querySelector(".cx-return");
+  if (!box.hidden) {
+    box.hidden = true;
+    return;
+  }
+  const kept = inv.raw_items.map((x, i) => ({ ...x, idx: i })).filter((x) => Number(x.qty) > 0);
+  box.innerHTML = `
+    <div class="cx-return-title"><i class="fa-solid fa-box-open"></i> Chọn hàng khách trả lại</div>
+    ${kept
+      .map(
+        (x) => `<div class="cx-rrow" data-idx="${x.idx}">
+          <label class="qp-check"><input type="checkbox" class="cx-rchk" /> <b>${escapeHtml(x.name)}</b></label>
+          <span class="qp-muted">${fmtMoney(x.price)} ₫ · đang giữ ${x.qty}</span>
+          ${
+            x.serials?.length
+              ? `<div class="cx-rsn">${x.serials.map((s) => `<label class="cx-sn"><input type="checkbox" class="cx-rsn-chk" value="${escapeHtml(s)}" /> ${escapeHtml(s)}</label>`).join("")}</div>`
+              : ""
+          }
+          <div class="qp-qty cx-rqty">
+            <button type="button" data-h="rminus">−</button>
+            <input type="number" class="cx-rq" min="1" max="${x.qty}" value="${x.qty}" />
+            <button type="button" data-h="rplus">+</button>
+          </div>
+        </div>`,
+      )
+      .join("")}
+    <div class="cx-rfoot">
+      <span>Giá trị hàng trả: <b class="cx-rtotal">0 ₫</b></span>
+      <button class="qp-btn qp-btn-ghost qp-btn-sm" data-h="rcancel">Hủy</button>
+      <button class="qp-btn qp-btn-danger qp-btn-sm" data-h="rconfirm" disabled><i class="fa-solid fa-check"></i> Xác nhận trả hàng</button>
+    </div>`;
+  box.hidden = false;
+}
+
+function returnSelection(card, inv) {
+  const out = [];
+  card.querySelectorAll(".cx-rrow").forEach((row) => {
+    if (!row.querySelector(".cx-rchk").checked) return;
+    const item = inv.raw_items[Number(row.dataset.idx)];
+    const qty = Math.min(Math.max(parseInt(row.querySelector(".cx-rq").value) || 1, 1), Number(item.qty));
+    const serials = [...row.querySelectorAll(".cx-rsn-chk:checked")].map((c) => c.value);
+    out.push({ sku: item.sku, name: item.name, qty, price: item.price, serials });
+  });
+  return out;
+}
+
+function refreshReturnTotal(card, inv) {
+  const sel = returnSelection(card, inv);
+  card.querySelector(".cx-rtotal").textContent = fmtMoney(sel.reduce((s, x) => s + x.qty * Number(x.price), 0)) + " ₫";
+  card.querySelector('[data-h="rconfirm"]').disabled = !sel.length;
+}
+
+function onInput(e) {
+  const card = e.target.closest(".cx-hcard");
+  const inv = card && state.invoices.find((i) => i.id == card.dataset.inv);
+  if (!inv || !e.target.closest(".cx-return")) return;
+  const row = e.target.closest(".cx-rrow");
+  // Chọn serial -> tự tick món + số lượng = số serial
+  if (e.target.classList.contains("cx-rsn-chk") && row) {
+    const n = row.querySelectorAll(".cx-rsn-chk:checked").length;
+    if (n) {
+      row.querySelector(".cx-rchk").checked = true;
+      row.querySelector(".cx-rq").value = n;
     }
-    return modal;
+  }
+  if (e.target.classList.contains("cx-rq") && row) row.querySelector(".cx-rchk").checked = true;
+  refreshReturnTotal(card, inv);
 }
 
-let currentPhoneSearching = null;
+async function onClick(e) {
+  const b = e.target.closest("[data-h]");
+  if (!b) return;
+  const act = b.dataset.h;
+  if (act === "close") return close();
+  if (act === "filter") {
+    state.filter = b.dataset.f;
+    return render();
+  }
+  if (act === "pay-all") {
+    if (await openPayDebtModal({ customerId: state.customerId })) reload();
+    return;
+  }
+  const card = b.closest(".cx-hcard");
+  const inv = card && state.invoices.find((i) => i.id == card.dataset.inv);
+  if (!inv) return;
 
-function showConfirmModal(message) {
-    return new Promise((resolve) => {
-        const overlay = document.createElement("div");
-        overlay.style.cssText = "position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; z-index: 2147483647; animation: fadeIn 0.2s ease-out;";
-
-        const modal = document.createElement("div");
-        modal.style.cssText = "background: #fff; width: 400px; max-width: 90vw; border-radius: 12px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); text-align: center; transform: translateY(-20px); animation: slideDown 0.2s forwards;";
-
-        modal.innerHTML = `
-            <style>
-                @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-                @keyframes slideDown { from { transform: translateY(-20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-            </style>
-            <div style="font-size: 45px; color: #e74c3c; margin-bottom: 15px;"><i class="fa-solid fa-circle-exclamation"></i></div>
-            <h3 style="margin: 0 0 10px 0; color: #0f172a; font-size: 18px; font-weight: bold;">Xác nhận đổi trả</h3>
-            <p style="margin: 0 0 24px 0; color: #475569; font-size: 14px; line-height: 1.5;">${message}</p>
-            <div style="display: flex; justify-content: center; gap: 12px;">
-                <button id="btn-custom-confirm-cancel" style="padding: 9px 20px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; cursor: pointer; font-weight: 500; color: #475569; transition: 0.2s;">Hủy bỏ</button>
-                <button id="btn-custom-confirm-ok" style="padding: 9px 20px; border: none; background: #e74c3c; color: white; border-radius: 6px; cursor: pointer; font-weight: bold; box-shadow: 0 2px 4px rgba(231,76,60,0.3); transition: 0.2s;">Đồng ý trả hàng</button>
-            </div>
-        `;
-
-        overlay.appendChild(modal);
-        document.body.appendChild(overlay);
-
-        const close = (result) => {
-            document.body.removeChild(overlay);
-            resolve(result);
-        };
-
-        document.getElementById("btn-custom-confirm-cancel").onclick = () => close(false);
-        document.getElementById("btn-custom-confirm-ok").onclick = () => close(true);
+  if (act === "print") return reprintInvoice(inv.id);
+  if (act === "pay") {
+    if (await openPayDebtModal({ customerId: state.customerId, invoiceId: inv.id })) reload();
+    return;
+  }
+  if (act === "return") return openReturn(card, inv);
+  if (act === "rcancel") return (card.querySelector(".cx-return").hidden = true);
+  if (act === "rminus" || act === "rplus") {
+    const row = b.closest(".cx-rrow");
+    const input = row.querySelector(".cx-rq");
+    const max = Number(input.max);
+    input.value = Math.min(Math.max((parseInt(input.value) || 1) + (act === "rplus" ? 1 : -1), 1), max);
+    row.querySelector(".cx-rchk").checked = true;
+    return refreshReturnTotal(card, inv);
+  }
+  if (act === "rconfirm") {
+    const items = returnSelection(card, inv);
+    const bad = items.find((x) => x.serials.length && x.serials.length !== x.qty);
+    if (bad) return showCustomAlert(`"${bad.name}": đã chọn ${bad.serials.length} serial nhưng trả ${bad.qty} cái.`, "warning");
+    const value = items.reduce((s, x) => s + x.qty * Number(x.price), 0);
+    const ok = await showConfirm({
+      title: "Xác nhận trả hàng?",
+      message: `Nhận lại ${items.reduce((s, x) => s + x.qty, 0)} sản phẩm (${fmtMoney(value)} ₫) của HĐ #${inv.id}. Hàng sẽ cộng lại vào kho.`,
+      confirmText: "Trả hàng",
+      type: "warning",
     });
+    if (!ok) return;
+    b.disabled = true;
+    b.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý...';
+    const res = await returnInvoiceItemsApi(inv.id, items);
+    if (!res.success) {
+      showCustomAlert("Lỗi: " + res.error, "error");
+      b.disabled = false;
+      b.innerHTML = '<i class="fa-solid fa-check"></i> Xác nhận trả hàng';
+      return;
+    }
+    showCustomAlert(res.message, "success", "Đã nhận trả hàng");
+    ["refreshPosProducts", "refreshInvoiceHistory", "refreshCustomers", "refreshDebts"].forEach((ev) =>
+      window.dispatchEvent(new Event(ev)),
+    );
+    loadAndRenderTable(); // tồn kho trang Kho
+    reload();
+  }
 }
 
+/** Gắn nút "x đơn" trong bảng khách hàng */
 export function initCustomerHistoryEventInList() {
-    const viewButtons = document.querySelectorAll(".btn-view-cus-history");
-
-    viewButtons.forEach(btn => {
-        btn.addEventListener("click", async function () {
-            // Lấy cả phone và ID khách hàng từ nút bấm
-            const phone = this.getAttribute("data-phone") || "";
-            const customerId = this.getAttribute("data-id") || "";
-
-            // Xóa biến cũ (nếu có dùng ở đâu đó) và gán ID mới
-            currentPhoneSearching = phone;
-
-            // LOGIC MỚI: Chỉ báo lỗi khi KHÔNG CÓ CẢ ID VÀ SĐT
-            if (!customerId && (!phone || phone.trim() === "" || phone === "null")) {
-                showCustomAlert("Khách hàng này chưa có đủ thông tin định danh (ID/SĐT) để tra cứu!", "error");
-                return;
-            }
-
-            const modalHistory = getHistoryModalContainer();
-            const tbodyHistory = document.getElementById("tbody-cus-history-v2");
-            const btnCloseHistory = document.getElementById("btn-close-cus-history-v2");
-
-            btnCloseHistory.onclick = () => modalHistory.style.display = "none";
-            modalHistory.onclick = (e) => {
-                if (e.target === modalHistory) modalHistory.style.display = "none";
-            };
-
-            modalHistory.style.display = "flex";
-            tbodyHistory.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 30px;">Đang tải dữ liệu...</td></tr>';
-
-            try {
-                // GỌI HÀM FETCH MỚI: TRUYỀN CẢ ID VÀ PHONE
-                const data = await fetchCustomerHistory(customerId, phone);
-
-                if (!data || data.length === 0) {
-                    tbodyHistory.innerHTML = '<tr><td colspan="4" style="text-align:center; padding: 30px; color: #64748b;">Khách hàng này chưa có đơn nào hoặc là khách vãng lai.</td></tr>';
-                    return;
-                }
-
-                tbodyHistory.innerHTML = data.map(inv => {
-                    const dateObj = new Date(inv.created_at);
-                    const dateStr = dateObj.toLocaleDateString("vi-VN") + "<br>" + dateObj.toLocaleTimeString("vi-VN", { hour: '2-digit', minute: '2-digit' });
-
-                    const isFullyReturned = Number(inv.final_total) === 0;
-
-                    let statusHtml = '';
-                    if (isFullyReturned) {
-                        statusHtml = `<div style="color: #64748b; font-weight: bold; margin-bottom: 5px;">Đã trả hàng</div>`;
-                    } else {
-                        statusHtml = `
-                            <div style="color: ${inv.debt_amount > 0 ? '#ef4444' : '#16a34a'}; font-weight: bold; margin-bottom: 5px;">
-                                ${inv.debt_amount > 0 ? "Nợ: " + Number(inv.debt_amount).toLocaleString("vi-VN") + " ₫" : "Đã tất toán"}
-                            </div>
-                        `;
-                    }
-
-                    let actionButtonHtml = '';
-                    if (isFullyReturned) {
-                        actionButtonHtml = `
-                            <button disabled style="margin-top: 10px; padding: 6px 12px; font-size: 13px; font-weight: bold; background: #e2e8f0; border: none; color: #94a3b8; border-radius: 6px; cursor: not-allowed;">
-                                <i class="fa-solid fa-ban"></i> Đã trả hết
-                            </button>
-                        `;
-                    } else {
-                        actionButtonHtml = `
-                            <button class="btn-toggle-return" data-id="${inv.id}" style="margin-top: 10px; padding: 6px 12px; font-size: 13px; font-weight: bold; background: #e74c3c; border: none; color: white; border-radius: 6px; cursor: pointer; box-shadow: 0 2px 4px rgba(231,76,60,0.3); transition: 0.2s;">
-                                <i class="fa-solid fa-arrow-down"></i> Đổi / Trả
-                            </button>
-                        `;
-                    }
-
-                    let items = [];
-                    try { items = typeof inv.raw_items === 'string' ? JSON.parse(inv.raw_items) : (inv.raw_items || []); } catch (e) { }
-
-                    let returnHtml = '';
-                    if (items.length === 0) {
-                        returnHtml = '<div style="color: red; padding: 10px;">Không tìm thấy chi tiết sản phẩm.</div>';
-                    } else {
-                        items.forEach((item, idx) => {
-                            const price = Number(item.price || item.retailPrice || 0);
-                            const safeItem = escapeHtml(JSON.stringify(item));
-                            returnHtml += `
-                                <div style="display: flex; align-items: center; gap: 15px; background: white; padding: 10px 15px; border-radius: 6px; border: 1px solid #cbd5e1; margin-bottom: 8px;">
-                                    <input type="checkbox" id="rt-chk-${inv.id}-${idx}" class="rt-item-checkbox-${inv.id}" data-index="${idx}" data-item="${safeItem}" style="transform: scale(1.3); cursor: pointer;">
-                                    
-                                    <div style="flex: 1; cursor: pointer;">
-                                        <label for="rt-chk-${inv.id}-${idx}" style="margin: 0; font-size: 14px; color: #1e293b; font-weight: bold; cursor: pointer;">${escapeHtml(item.name)}</label>
-                                        <div style="color: #64748b; font-size: 12px; margin-top: 3px;">
-                                            Đơn giá: <span style="color:#e74c3c; font-weight:500;">${price.toLocaleString("vi-VN")} đ</span> | Đã mua: <strong>${item.qty}</strong>
-                                        </div>
-                                    </div>
-                                    
-                                    <div style="display: flex; flex-direction: column; align-items: center; background: #f1f5f9; padding: 4px 8px; border-radius: 6px;">
-                                        <span style="font-size: 11px; color: #475569; margin-bottom: 2px; font-weight: 500;">Trả lại (SL)</span>
-                                        <input type="number" id="rt-qty-${inv.id}-${idx}" min="1" max="${item.qty}" value="${item.qty}" style="width: 50px; padding: 3px; border: 1px solid #94a3b8; border-radius: 4px; text-align: center; font-weight: bold; color: #0f172a; font-size: 13px;">
-                                    </div>
-                                </div>
-                            `;
-                        });
-                    }
-
-                    return `
-                        <tr style="background: #fff; transition: background 0.2s;">
-                            <td style="padding: 15px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top;">${dateStr}</td>
-                            <td style="padding: 15px 10px; border-bottom: 1px solid #f1f5f9; color: ${isFullyReturned ? '#94a3b8' : '#475569'}; text-decoration: ${isFullyReturned ? 'line-through' : 'none'}; font-size: 14px; white-space: pre-line; line-height: 1.5; vertical-align: top;">
-                                ${escapeHtml(inv.items_list || 'Không có chi tiết')}
-                            </td>
-                            <td style="padding: 15px 10px; text-align: right; color: ${isFullyReturned ? '#94a3b8' : '#2563eb'}; font-weight: bold; border-bottom: 1px solid #f1f5f9; vertical-align: top;">
-                                ${Number(inv.final_total).toLocaleString("vi-VN")} ₫
-                            </td>
-                            <td style="padding: 15px 10px; text-align: center; border-bottom: 1px solid #f1f5f9; vertical-align: top;">
-                                ${statusHtml}
-                                ${actionButtonHtml}
-                            </td>
-                        </tr>
-
-                        <tr id="return-panel-${inv.id}" style="display: none; background: #f8fafc; border-bottom: 2px solid #cbd5e1;">
-                            <td colspan="4" style="padding: 15px 20px;">
-                                <div style="background: #fff; padding: 15px; border-radius: 8px; border: 1px dashed #94a3b8; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);">
-                                    <h4 style="margin: 0 0 12px 0; color: #e74c3c; font-size: 15px;"><i class="fa-solid fa-box-open"></i> Chọn sản phẩm muốn trả (HĐ: ${inv.id})</h4>
-                                    
-                                    ${returnHtml}
-
-                                    <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 15px;">
-                                        <button class="btn-cancel-inline" data-id="${inv.id}" style="padding: 7px 16px; border: 1px solid #cbd5e1; background: #f1f5f9; border-radius: 6px; cursor: pointer; font-weight: 500;">Hủy đóng</button>
-                                        <button class="btn-confirm-inline" data-id="${inv.id}" style="padding: 7px 16px; border: none; background: #e74c3c; color: white; border-radius: 6px; cursor: pointer; font-weight: bold; box-shadow: 0 2px 4px rgba(231,76,60,0.3);">Xác nhận Trả Hàng</button>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                    `;
-                }).join('');
-
-                attachInlineReturnEvents();
-
-            } catch (error) {
-                console.error(error);
-                tbodyHistory.innerHTML = '<tr><td colspan="4" style="text-align:center; color:red; padding: 20px;">Lỗi kết nối máy chủ!</td></tr>';
-            }
-        });
-    });
-}
-function attachInlineReturnEvents() {
-    document.querySelectorAll(".btn-toggle-return").forEach(btn => {
-        btn.addEventListener("click", function () {
-            const invId = this.getAttribute("data-id");
-            const panel = document.getElementById(`return-panel-${invId}`);
-
-            if (panel.style.display === "none") {
-                panel.style.display = "table-row";
-                this.innerHTML = '<i class="fa-solid fa-times"></i> Đóng lại';
-                this.style.background = "#64748b";
-            } else {
-                panel.style.display = "none";
-                this.innerHTML = '<i class="fa-solid fa-arrow-down"></i> Đổi / Trả';
-                this.style.background = "#e74c3c";
-            }
-        });
-    });
-
-    document.querySelectorAll(".btn-cancel-inline").forEach(btn => {
-        btn.addEventListener("click", function () {
-            const invId = this.getAttribute("data-id");
-            document.getElementById(`return-panel-${invId}`).style.display = "none";
-            const toggleBtn = document.querySelector(`.btn-toggle-return[data-id="${invId}"]`);
-            if (toggleBtn) {
-                toggleBtn.innerHTML = '<i class="fa-solid fa-arrow-down"></i> Đổi / Trả';
-                toggleBtn.style.background = "#e74c3c";
-            }
-        });
-    });
-
-    document.querySelectorAll(".btn-confirm-inline").forEach(btn => {
-        btn.addEventListener("click", async function () {
-            const invId = this.getAttribute("data-id");
-            const checkboxes = document.querySelectorAll(`.rt-item-checkbox-${invId}:checked`);
-
-            if (checkboxes.length === 0) {
-                showCustomAlert("Vui lòng tích chọn ít nhất 1 sản phẩm để trả!", "warning");
-                return;
-            }
-
-            let itemsToReturn = [];
-            try {
-                checkboxes.forEach(chk => {
-                    const item = JSON.parse(chk.getAttribute("data-item"));
-                    const idx = chk.getAttribute("data-index");
-
-                    const returnQty = parseInt(document.getElementById(`rt-qty-${invId}-${idx}`).value);
-                    if (returnQty < 1 || returnQty > item.qty) {
-                        throw new Error(`Số lượng trả của "${item.name}" không hợp lệ! (Tối đa: ${item.qty})`);
-                    }
-
-                    item.qty = returnQty;
-                    itemsToReturn.push(item);
-                });
-            } catch (error) {
-                showCustomAlert(error.message, "error");
-                return;
-            }
-
-            const isConfirmed = await showConfirmModal(`Xác nhận trả lại <b>${itemsToReturn.length}</b> mã sản phẩm này?<br>Kho hàng và tổng tiền sẽ tự động cập nhật.`);
-
-            if (isConfirmed) {
-                const originalText = this.textContent;
-                this.textContent = "Đang xử lý...";
-                this.disabled = true;
-
-                try {
-                    const data = await returnInvoiceItemsApi(invId, itemsToReturn);
-                    if (data.success) {
-                        showCustomAlert(data.message, "success");
-                        if (currentPhoneSearching) {
-                            const viewBtn = document.querySelector(`.btn-view-cus-history[data-phone="${currentPhoneSearching}"]`);
-                            if (viewBtn) viewBtn.click();
-                            initPosPage();
-                            loadAndRenderTable()
-                            loadAndRenderCustomers()
-                        }
-                    } else {
-                        showCustomAlert("Lỗi: " + data.error, "error");
-                        this.textContent = originalText;
-                        this.disabled = false;
-                    }
-                } catch (err) {
-                    showCustomAlert("Lỗi hệ thống khi trả hàng!", "error");
-                    console.error(err);
-                    this.textContent = originalText;
-                    this.disabled = false;
-                }
-            }
-        });
-    });
+  document.querySelectorAll(".btn-view-cus-history").forEach((btn) => {
+    if (btn.dataset.bound) return;
+    btn.dataset.bound = "1";
+    btn.addEventListener("click", () => openCustomerHistory(btn.dataset.id, btn.dataset.phone || ""));
+  });
 }
