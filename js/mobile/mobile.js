@@ -12,7 +12,7 @@ import {
   clearSelectedFiles,
   getSelectedFiles,
 } from "./images.js";
-import { initWarrantyPage } from "../warranty.js";
+import { initMobileAuth } from "./auth.js";
 
 let currentTicket = null;
 
@@ -161,4 +161,5 @@ window.loadTickets = loadTickets;
 window.startScanner = handleScanOpen;
 window.stopScanner = stopScanner;
 
+initMobileAuth();
 loadTickets();

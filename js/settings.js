@@ -1,6 +1,10 @@
 import { getSettings, updateSettings } from "./api.js";
 import {
+  API_URL,
+  AUTH_HEADER,
   BASE_URL,
+  getAuthCredential,
+  saveAuthCredential,
   DEFAULT_SERVER_URL,
   IS_SERVED_BY_BACKEND,
   getSavedServerUrl,
@@ -8,6 +12,7 @@ import {
   saveServerUrl,
 } from "./api/config.js";
 import { showCustomAlert } from "./alert.js";
+import { escapeHtml } from "./utils/utils.js";
 
 export async function loadSettingsHTML() {
   try {
@@ -34,59 +39,87 @@ export async function initSettingsPage() {
   await loadSettingsHTML();
 }
 
-// Ô "Địa chỉ máy chủ": chỉ cần cho bản PC (Electron mở file://).
-// Trang mở từ trình duyệt/điện thoại luôn dùng chính địa chỉ đang truy cập.
+// Ô "Kết nối máy chủ": chỉ cần cho bản PC (Electron mở file:// hoặc Live Server).
+// Trang mở từ cổng máy chủ (điện thoại) luôn dùng chính địa chỉ đang truy cập.
 function bindServerConnection() {
   const box = document.getElementById("server-conn-box");
   const input = document.getElementById("set-server-url");
+  const keyInput = document.getElementById("set-server-key");
   const hint = document.getElementById("server-conn-hint");
+  const infoBox = document.getElementById("server-auth-info");
   const btnTest = document.getElementById("btn-test-server");
   const btnSave = document.getElementById("btn-save-server");
   if (!box || !input || IS_SERVED_BY_BACKEND) return;
 
   box.style.display = "";
   input.value = getSavedServerUrl() || BASE_URL;
+  if (keyInput) keyInput.value = getAuthCredential();
   hint.textContent = `Đang dùng: ${BASE_URL}${
     getSavedServerUrl() ? "" : " (mặc định)"
   }. Để trống rồi Lưu để quay về ${DEFAULT_SERVER_URL}.`;
 
-  const testUrl = async (url) => {
+  // Trên máy chủ: hiện mã để chia sẻ cho các PC khác / điện thoại.
+  fetch(`${API_URL}/auth/info`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((info) => {
+      if (!info?.ok || !infoBox) return;
+      infoBox.style.display = "";
+      infoBox.innerHTML = `<b>Đây là máy chủ.</b> Mã kết nối PC: <code>${escapeHtml(
+        info.pc_key,
+      )}</code> &nbsp;•&nbsp; PIN điện thoại: <code>${escapeHtml(
+        info.mobile_pin,
+      )}</code><br><small>Đổi mã: sửa mục "auth" trong lan-config.json rồi khởi động lại server.</small>`;
+    })
+    .catch(() => {});
+
+  /** "ok" | "auth" (sai/thiếu mã) | "fail" (không kết nối được) */
+  const testUrl = async (url, key) => {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 4000);
     try {
-      const res = await fetch(`${url}/api/system/info`, { signal: ctrl.signal });
-      return res.ok;
+      const res = await fetch(`${url}/api/system/info`, {
+        signal: ctrl.signal,
+        headers: key ? { [AUTH_HEADER]: key } : {},
+      });
+      if (res.ok) return "ok";
+      return res.status === 401 || res.status === 403 ? "auth" : "fail";
     } catch {
-      return false;
+      return "fail";
     } finally {
       clearTimeout(timer);
     }
   };
+  const describe = (status, url) =>
+    status === "ok"
+      ? `Kết nối tới ${url} thành công!`
+      : status === "auth"
+        ? `Đã thấy máy chủ ${url} nhưng mã kết nối sai hoặc chưa nhập.`
+        : `Không kết nối được tới ${url}`;
 
   btnTest?.addEventListener("click", async () => {
     const url = normalizeServerUrl(input.value);
     if (!url) return showCustomAlert("Địa chỉ không hợp lệ", "error");
     btnTest.disabled = true;
-    const ok = await testUrl(url);
+    const status = await testUrl(url, keyInput?.value.trim());
     btnTest.disabled = false;
-    showCustomAlert(
-      ok ? `Kết nối tới ${url} thành công!` : `Không kết nối được tới ${url}`,
-      ok ? "success" : "error",
-    );
+    showCustomAlert(describe(status, url), status === "ok" ? "success" : "error");
   });
 
   btnSave?.addEventListener("click", async () => {
     const raw = input.value.trim();
     const url = normalizeServerUrl(raw);
     if (raw && !url) return showCustomAlert("Địa chỉ không hợp lệ", "error");
+    const key = keyInput?.value.trim() || "";
 
-    if (url && !(await testUrl(url))) {
+    const status = await testUrl(url || DEFAULT_SERVER_URL, key);
+    if (status !== "ok") {
       const proceed = window.confirm(
-        `Không kết nối được tới ${url}.\nVẫn lưu địa chỉ này?`,
+        `${describe(status, url || DEFAULT_SERVER_URL)}\nVẫn lưu?`,
       );
       if (!proceed) return;
     }
     saveServerUrl(url);
+    saveAuthCredential(key);
     window.location.reload();
   });
 }

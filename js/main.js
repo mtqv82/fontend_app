@@ -17,6 +17,19 @@ import { loadSettingsHTML } from "./settings.js";
 import { loadPosCategories } from "./categories.js";
 import { updateServerHeaderInfo } from "./manager.js";
 import { loadDashboardHTML } from "./dashboard.js";
+import { showCustomAlert } from "./alert.js";
+
+// Máy chủ từ chối vì thiếu/sai mã kết nối -> nhắc 1 lần
+let authWarned = false;
+window.addEventListener("qv-auth-required", () => {
+  if (authWarned) return;
+  authWarned = true;
+  showCustomAlert(
+    "Máy chủ yêu cầu mã kết nối. Vào Cài đặt & Mẫu in → Kết nối Máy chủ để nhập mã.",
+    "error",
+    "Chưa xác thực",
+  );
+});
 
 document.addEventListener("DOMContentLoaded", async () => {
   initMenuNavigation();
