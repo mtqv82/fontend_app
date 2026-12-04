@@ -39,7 +39,7 @@
 
                     <!-- Cột Trái -->
                     <div class="form-group-hz">
-                        <label>NPP / Hãng</label>
+                        <label>Hãng</label>
                         <div style="position: relative; width: 100%;">
                             <input type="text" id="add-brand" class="form-control"
                                 placeholder="Gõ chọn hoặc nhập hãng mới..." autocomplete="off">
@@ -49,11 +49,36 @@
                     <!-- Cột Phải -->
                     <div class="form-group-hz">
                         <label>Tình trạng</label>
-                        <select id="add-condition">
-                            <option value="Mới 100%">Mới 100%</option>
-                            <option value="Like New 99%">Like New 99%</option>
-                            <option value="Hàng Cũ (2nd)">Hàng Cũ (2nd)</option>
-                        </select>
+                        <div class="cond-picker" id="add-condition-picker">
+                            <button type="button" class="cond-opt new active" data-value="Mới 100%">
+                                <i class="fa-solid fa-star"></i> Mới 100%
+                            </button>
+                            <button type="button" class="cond-opt likenew" data-value="Like New 99%">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Like New
+                            </button>
+                            <button type="button" class="cond-opt old" data-value="Hàng Cũ (2nd)">
+                                <i class="fa-solid fa-recycle"></i> Hàng cũ
+                            </button>
+                        </div>
+                        <input type="hidden" id="add-condition" value="Mới 100%">
+                    </div>
+
+                    <!-- Bảo hành: tự đặt theo tình trạng, chọn nhanh hoặc gõ tay -->
+                    <div class="form-group-hz warranty-row">
+                        <label>Bảo hành</label>
+                        <div class="warranty-picker">
+                            <div class="warranty-chips" id="add-warranty-chips">
+                                <button type="button" data-value="Không BH">Không BH</button>
+                                <button type="button" data-value="1 Tháng">1 tháng</button>
+                                <button type="button" data-value="3 Tháng">3 tháng</button>
+                                <button type="button" data-value="6 Tháng">6 tháng</button>
+                                <button type="button" data-value="12 Tháng">12 tháng</button>
+                                <button type="button" data-value="24 Tháng">24 tháng</button>
+                                <button type="button" data-value="36 Tháng">36 tháng</button>
+                            </div>
+                            <input type="text" id="add-warranty" value="24 Tháng" placeholder="Hoặc gõ: 18 Tháng, 7 ngày đổi trả...">
+                            <small class="warranty-hint" id="add-warranty-hint"><i class="fa-solid fa-circle-info"></i> Tự đặt theo tình trạng: Mới 24 tháng · Like New 12 tháng · Hàng cũ 1 tháng</small>
+                        </div>
                     </div>
                 </div>
 
@@ -63,10 +88,6 @@
                     <div class="form-group-hz">
                         <label>Số lượng tồn</label>
                         <input type="number" id="add-stock" value="1" min="0">
-                    </div>
-                    <div class="form-group-hz">
-                        <label>Bảo hành</label>
-                        <input type="text" id="add-warranty" value="36 Tháng">
                     </div>
 
                     <div class="form-group-hz">

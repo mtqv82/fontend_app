@@ -234,3 +234,55 @@
     justify-content: flex-end;
     gap: 12px;
 }
+/* ============ THÊM SẢN PHẨM: chọn tình trạng & bảo hành ============ */
+.cond-picker {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: #f1f5f9;
+    padding: 4px;
+    border-radius: 10px;
+}
+.cond-opt {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 6px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.cond-opt:hover { background: #fff; color: #334155; }
+.cond-opt.active { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.cond-opt.new.active { color: #15803d; border-color: #86efac; }
+.cond-opt.likenew.active { color: #b45309; border-color: #fcd34d; }
+.cond-opt.old.active { color: #475569; border-color: #cbd5e1; }
+
+.form-grid-horizontal .warranty-row { grid-column: 1 / -1; align-items: flex-start; }
+.warranty-row > label { padding-top: 8px; }
+.warranty-picker { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+.warranty-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.warranty-chips button {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.warranty-chips button:hover { border-color: var(--color-primary, #6366f1); color: var(--color-primary, #6366f1); }
+.warranty-chips button.active { background: var(--color-primary, #6366f1); border-color: var(--color-primary, #6366f1); color: #fff; }
+.warranty-picker input { max-width: 340px; }
+.warranty-hint { font-size: 12px; color: #94a3b8; }
+.warranty-hint.flash { color: #6366f1; }

@@ -30,6 +30,55 @@ function generateSKU(categoryName) {
 
   return `${prefix}-${d}${m}${y}-${h}${min}-${randomPart}`;
 }
+// Bảo hành mặc định theo tình trạng hàng
+export const WARRANTY_BY_CONDITION = {
+  "Mới 100%": "24 Tháng",
+  "Like New 99%": "12 Tháng",
+  "Hàng Cũ (2nd)": "1 Tháng",
+};
+
+const normWarranty = (s) => String(s || "").toLowerCase().replace(/\s+/g, "");
+
+// Nút chọn tình trạng + chip bảo hành: đổi tình trạng -> bảo hành tự đổi theo
+function initConditionWarranty() {
+  const picker = document.getElementById("add-condition-picker");
+  const condInput = document.getElementById("add-condition");
+  const chips = document.getElementById("add-warranty-chips");
+  const wInput = document.getElementById("add-warranty");
+  const hint = document.getElementById("add-warranty-hint");
+
+  const syncChips = () => {
+    const v = normWarranty(wInput?.value);
+    chips?.querySelectorAll("button").forEach((b) => b.classList.toggle("active", normWarranty(b.dataset.value) === v));
+  };
+  const setWarranty = (v) => {
+    if (!wInput) return;
+    wInput.value = v;
+    syncChips();
+  };
+  const setCondition = (value) => {
+    if (condInput) condInput.value = value;
+    picker?.querySelectorAll(".cond-opt").forEach((b) => b.classList.toggle("active", b.dataset.value === value));
+    setWarranty(WARRANTY_BY_CONDITION[value] || "");
+    if (hint) {
+      hint.classList.add("flash");
+      setTimeout(() => hint.classList.remove("flash"), 600);
+    }
+  };
+
+  picker?.addEventListener("click", (e) => {
+    const b = e.target.closest(".cond-opt");
+    if (b) setCondition(b.dataset.value);
+  });
+  chips?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-value]");
+    if (b) setWarranty(b.dataset.value);
+  });
+  wInput?.addEventListener("input", syncChips);
+
+  return { setCondition };
+}
+
 function initAddProductModal() {
   const modal = document.getElementById("modal-add-product");
   const btnOpenModal = document.getElementById("btn-add-product");
@@ -41,9 +90,12 @@ function initAddProductModal() {
   const skuInput = document.getElementById("add-sku");
   const categorySelect = document.getElementById("add-category");
 
+  const { setCondition } = initConditionWarranty();
+
   if (btnOpenModal) {
     btnOpenModal.addEventListener("click", () => {
       form.reset();
+      setCondition("Mới 100%");
       if (categorySelect) skuInput.value = generateSKU(categorySelect.value);
       modal.classList.add("active");
     });
