@@ -15,7 +15,7 @@ export function showReturnedModal(returnedRows) {
       <tr style="border-bottom: 1px solid #f1f5f9; background: #fafafa;">
         <td style="padding: 12px; color: #64748b; font-size: 13px;">${fmtDate(r.created_at)}</td>
         <td style="padding: 12px; font-weight: bold; color: #4338ca;">${escapeHtml(r.customer_name || "Khách lẻ")}<br><span style="font-weight: normal; color: #64748b; font-size: 12px;">${escapeHtml(r.customer_phone)}</span></td>
-        <td style="padding: 12px;">${escapeHtml(r.product_name)} ${r.serials ? `<br><span style="font-size: 12px; color: #2563eb;">S/N: ${escapeHtml(r.serials)}</span>` : ""}</td>
+        <td style="padding: 12px;">${escapeHtml(r.product_name)}${Number(r.returned_qty) > 0 ? `<br><span style="font-size: 12px; color: #e11d48; font-style: italic;">Đã trả ${Number(r.returned_qty)} cái${r.returned_at ? " ngày " + fmtDate(r.returned_at) : ""}${Number(r.qty) > 0 ? " (còn giữ " + Number(r.qty) + ")" : ""}</span>` : ""} ${r.serials ? `<br><span style="font-size: 12px; color: #2563eb;">S/N: ${escapeHtml(r.serials)}</span>` : ""}</td>
         <td style="padding: 12px; color: #64748b; font-size: 13px;">${escapeHtml(r.invoice_note || "---")}</td>
       </tr>
     `;

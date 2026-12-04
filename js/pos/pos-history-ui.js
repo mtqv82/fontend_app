@@ -12,7 +12,11 @@ export function renderInvoiceTable(rows) {
 
   (rows || []).forEach((r) => {
     const prodName = r.product_name || "";
-    const isReturned = prodName.toLowerCase().includes("đã trả") || prodName.toLowerCase().includes("<strike>");
+    // returned_qty: cột mới; kiểm tra chữ "đã trả"/<strike> để tương thích dữ liệu cũ
+    const isReturned =
+      Number(r.returned_qty) > 0 ||
+      prodName.toLowerCase().includes("đã trả") ||
+      prodName.toLowerCase().includes("<strike>");
     
     if (isReturned) {
       returnedRows.push(r);

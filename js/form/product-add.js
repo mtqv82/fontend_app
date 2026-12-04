@@ -26,7 +26,7 @@ function generateSKU(categoryName) {
   const h = String(now.getHours()).padStart(2, '0');
   const min = String(now.getMinutes()).padStart(2, '0');
 
-  const randomPart = Math.floor(1000 + Math.random() * 9000);
+  const randomPart = Math.random().toString(36).slice(2, 8).toUpperCase();
 
   return `${prefix}-${d}${m}${y}-${h}${min}-${randomPart}`;
 }

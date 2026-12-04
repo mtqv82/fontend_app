@@ -134,12 +134,14 @@ function initExcelImport() {
               const y = String(now.getFullYear()).slice(-2);
               const h = String(now.getHours()).padStart(2, "0");
               const min = String(now.getMinutes()).padStart(2, "0");
-              const randomPart = Math.floor(1000 + Math.random() * 9000);
+              // 6 ký tự ngẫu nhiên (~2 tỷ khả năng) — backend vẫn kiểm tra trùng lần nữa
+              const randomPart = Math.random().toString(36).slice(2, 8).toUpperCase();
               return `EX-${d}${m}${y}-${h}${min}-${randomPart}`;
             };
 
             productsToImport.push({
-              sku: row[0] ? row[0].toString() : generateExcelSKU(),
+              sku: row[0] ? row[0].toString().trim() : generateExcelSKU(),
+              autoSku: !row[0], // SKU tự sinh -> backend không cho đè sản phẩm có sẵn
               name: row[1].toString(),
               serial_numbers: snList,
               category: row[3] || "Khác",
