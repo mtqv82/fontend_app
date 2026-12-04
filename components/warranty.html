@@ -1,349 +1,194 @@
-<div class="warranty-container">
-  <div class="w-hero">
-    <div class="w-hero-header">
-      <div class="w-hero-title-group">
-        <span class="w-hero-badge">Tra cứu bảo hành điện tử</span>
-        <h2 class="w-hero-title">
-          Kiểm tra hạn bảo hành theo Serial (S/N), SĐT hoặc Mã HĐ
-        </h2>
+<div class="warranty-container wv-page">
+  <!-- Tra cứu hạn bảo hành -->
+  <div class="wv-lookup-card">
+    <div class="wv-lookup-head">
+      <div>
+        <h2><i class="fa-solid fa-shield-halved"></i> Tra cứu bảo hành</h2>
+        <p>Quét / nhập <b>Serial</b>, <b>SĐT khách</b> hoặc <b>Mã hóa đơn</b> để xem hàng còn hạn bảo hành không</p>
       </div>
-    </div>
-    <div class="w-hero-actions">
-      <div class="w-main-search">
-        <i class="fa-solid fa-barcode"></i>
-        <input
-          type="text"
-          id="warranty-hero-search"
-          placeholder="Nhập Serial, SĐT hoặc Mã HĐ..."
-        />
-        <button type="button" class="w-btn-search" id="btn-hero-search">
-          Tra cứu
-        </button>
-      </div>
-      <button type="button" class="w-btn-create" id="btn-add-warranty">
-        <i class="fa-solid fa-wrench"></i> Tạo Phiếu Tiếp Nhận Mới
+      <button type="button" class="qp-btn qp-btn-primary" id="btn-add-warranty">
+        <i class="fa-solid fa-plus"></i> Tạo phiếu tiếp nhận
       </button>
     </div>
+    <div class="wv-lookup-bar">
+      <i class="fa-solid fa-barcode"></i>
+      <input type="text" id="warranty-hero-search" placeholder="VD: SN123456, 0909xxxxxx, 58..." autocomplete="off" />
+      <button type="button" class="qp-btn qp-btn-primary" id="btn-hero-search">
+        <i class="fa-solid fa-magnifying-glass"></i> Tra cứu
+      </button>
+    </div>
+    <div id="wv-lookup-result" class="wv-lookup-result" hidden></div>
   </div>
 
-  <div class="w-content-box">
-    <div class="w-toolbar">
-      <div class="w-filter-tabs">
-        <button type="button" class="w-tab active" data-status="all">
-          Tất cả phiếu
-        </button>
-        <button type="button" class="w-tab" data-status="Mới tiếp nhận">
-          Mới tiếp nhận
-        </button>
-        <button type="button" class="w-tab" data-status="Đang gửi hãng">
-          Đang gửi hãng
-        </button>
-        <button type="button" class="w-tab" data-status="Đang sửa chữa">
-          Đang sửa chữa
-        </button>
-        <button type="button" class="w-tab" data-status="Đã xong">
-          Đã trả khách
-        </button>
+  <!-- Thống kê -->
+  <div class="wv-stats">
+    <button type="button" class="wv-stat blue" data-jump="open">
+      <i class="fa-solid fa-screwdriver-wrench"></i>
+      <div><small>Đang xử lý</small><b id="wv-stat-open">0</b><em>phiếu chưa trả khách</em></div>
+    </button>
+    <button type="button" class="wv-stat red" data-jump="overdue">
+      <i class="fa-solid fa-clock"></i>
+      <div><small>Quá hẹn trả</small><b id="wv-stat-overdue">0</b><em>cần gọi báo khách</em></div>
+    </button>
+    <button type="button" class="wv-stat green" data-jump="Đã xong">
+      <i class="fa-solid fa-box-open"></i>
+      <div><small>Xong – chờ khách lấy</small><b id="wv-stat-ready">0</b><em>báo khách qua lấy</em></div>
+    </button>
+    <button type="button" class="wv-stat gray" data-jump="Đã trả khách">
+      <i class="fa-solid fa-circle-check"></i>
+      <div><small>Đã trả khách</small><b id="wv-stat-done">0</b><em id="wv-stat-done-month"></em></div>
+    </button>
+  </div>
+
+  <!-- Danh sách phiếu -->
+  <div class="wv-box">
+    <div class="wv-toolbar">
+      <div class="qp-chips wv-tabs">
+        <button type="button" class="w-tab active" data-status="all">Tất cả <span data-count="all">0</span></button>
+        <button type="button" class="w-tab" data-status="open">Chưa trả <span data-count="open">0</span></button>
+        <button type="button" class="w-tab" data-status="overdue">Quá hẹn <span data-count="overdue">0</span></button>
+        <button type="button" class="w-tab" data-status="Mới tiếp nhận">Mới tiếp nhận <span data-count="Mới tiếp nhận">0</span></button>
+        <button type="button" class="w-tab" data-status="Đang xử lý">Đang xử lý <span data-count="Đang xử lý">0</span></button>
+        <button type="button" class="w-tab" data-status="Đang gửi hãng">Gửi hãng <span data-count="Đang gửi hãng">0</span></button>
+        <button type="button" class="w-tab" data-status="Đang sửa chữa">Đang sửa <span data-count="Đang sửa chữa">0</span></button>
+        <button type="button" class="w-tab" data-status="Đã xong">Xong – chờ trả <span data-count="Đã xong">0</span></button>
+        <button type="button" class="w-tab" data-status="Đã trả khách">Đã trả khách <span data-count="Đã trả khách">0</span></button>
       </div>
-      <div class="w-quick-search">
+      <div class="qp-search wv-search">
         <i class="fa-solid fa-magnifying-glass"></i>
-        <input type="text" id="warranty-search" placeholder="Lọc nhanh..." />
+        <input type="text" id="warranty-search" placeholder="Lọc mã phiếu, khách, SĐT, sản phẩm, serial..." autocomplete="off" />
       </div>
     </div>
 
-    <div style="overflow-x: auto">
-      <table class="w-table">
+    <div class="wv-table-wrap">
+      <table class="qp-table wv-table">
         <thead>
           <tr>
-            <th style="width: 10%">MÃ PHIẾU</th>
-            <th style="width: 16%">KHÁCH HÀNG</th>
-            <th style="width: 20%">SẢN PHẨM & S/N</th>
-            <th style="width: 21%">MÔ TẢ LỖI</th>
-            <th style="width: 12%">NGÀY NHẬN/HẸN</th>
-            <th style="width: 8%; text-align: center">TRẠNG THÁI</th>
-            <th style="width: 8%; text-align: center">HÌNH ẢNH</th>
-            <th style="width: 5%; text-align: center">SỬA</th>
+            <th style="width: 120px">Mã phiếu</th>
+            <th>Khách hàng</th>
+            <th>Sản phẩm &amp; Serial</th>
+            <th>Lỗi / Xử lý</th>
+            <th style="width: 130px">Nhận / Hẹn trả</th>
+            <th style="width: 150px">Trạng thái</th>
+            <th style="width: 70px; text-align: center">Ảnh</th>
+            <th style="width: 84px"></th>
           </tr>
         </thead>
         <tbody id="warranty-table-body">
-          <tr>
-            <td colspan="8" style="text-align: center">Đang tải dữ liệu...</td>
-          </tr>
+          <tr><td colspan="8" class="qp-empty">Đang tải dữ liệu...</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 </div>
 
-<div id="wr-main-modal" class="wr-modal-backdrop">
-  <div class="wr-modal-window" style="max-width: 900px">
-    <div class="wr-modal-top">
-      <h3 id="wr-title">
-        <i class="fa-solid fa-shield-halved"></i> Phiếu Tiếp Nhận Bảo Hành
-        <span
-          id="wr-header-ticket-code"
-          style="color: #3b82f6; margin-left: 10px; font-size: 16px"
-        ></span>
-      </h3>
-      <button type="button" id="wr-btn-x" class="wr-btn-x">&times;</button>
+<!-- Modal phiếu tiếp nhận -->
+<div id="wr-main-modal" class="wr-modal-backdrop wv-modal">
+  <div class="wv-mwin">
+    <div class="wv-mtop">
+      <h3 id="wr-title"><i class="fa-solid fa-shield-halved"></i> Phiếu tiếp nhận bảo hành</h3>
+      <span id="wr-header-ticket-code" class="wv-mcode"></span>
+      <button type="button" id="wr-btn-x" class="qp-icon-btn" title="Đóng (Esc)"><i class="fa-solid fa-xmark"></i></button>
     </div>
 
-    <div class="wr-modal-mid" style="display: flex; gap: 20px">
-      <div style="flex: 2">
-        <form id="wr-form">
-          <input type="hidden" id="wr-id" />
-          <input type="hidden" id="wr-ticket-code-hidden" />
+    <div class="wv-mbody">
+      <form id="wr-form" class="wv-form">
+        <input type="hidden" id="wr-id" />
+        <input type="hidden" id="wr-ticket-code-hidden" />
 
-          <div class="wr-row">
-            <div class="wr-col">
-              <label>Khách hàng *</label>
-              <div class="wr-autocomplete-wrapper">
-                <input
-                  type="text"
-                  id="wr-cus-name"
-                  autocomplete="off"
-                  placeholder="Nguyễn Văn A..."
-                  required
-                />
-                <div id="wr-cus-suggest" class="wr-suggest-box"></div>
-              </div>
+        <div class="wv-sec-title"><i class="fa-solid fa-user"></i> Khách hàng</div>
+        <div class="wv-row">
+          <label class="wv-field">
+            <span>Tên khách *</span>
+            <div class="wr-autocomplete-wrapper">
+              <input type="text" id="wr-cus-name" autocomplete="off" placeholder="Nguyễn Văn A..." required />
+              <div id="wr-cus-suggest" class="wr-suggest-box"></div>
             </div>
-            <div class="wr-col">
-              <label>Số điện thoại *</label>
-              <input
-                type="text"
-                id="wr-cus-phone"
-                placeholder="0909xxxxxx"
-                required
-              />
-            </div>
-          </div>
-
-          <div class="wr-row">
-            <div class="wr-col">
-              <label>Sản phẩm</label>
-              <input
-                type="text"
-                id="wr-product"
-                placeholder="Chờ cập nhật..."
-              />
-            </div>
-            <div class="wr-col">
-              <label>Số Serial (S/N)</label>
-              <input
-                type="text"
-                id="wr-serial"
-                placeholder="Quét bằng điện thoại..."
-              />
-            </div>
-          </div>
-
-          <div class="wr-row">
-            <div class="wr-col">
-              <label>Ngày nhận</label>
-              <input type="date" id="wr-receive-date" />
-            </div>
-            <div class="wr-col">
-              <label>Ngày hẹn trả</label>
-              <input type="date" id="wr-return-date" />
-            </div>
-          </div>
-
-          <div class="wr-col" style="margin-bottom: 20px">
-            <label>Tình trạng lỗi</label>
-            <input
-              type="text"
-              id="wr-issue"
-              placeholder="Chờ kỹ thuật kiểm tra..."
-            />
-          </div>
-
-          <div class="wr-row">
-            <div class="wr-col">
-              <label>Ghi chú / Phương án xử lý</label>
-              <input type="text" id="wr-note" />
-            </div>
-            <div class="wr-col">
-              <label>Trạng thái *</label>
-              <select id="wr-status" required>
-                <option value="Mới tiếp nhận">Mới tiếp nhận</option>
-                <option value="Đang xử lý">Đang xử lý</option>
-                <option value="Đang gửi hãng">Đang gửi hãng</option>
-                <option value="Đang sửa chữa">Đang sửa chữa</option>
-                <option value="Đã xong">Đã xong (Chờ trả)</option>
-                <option value="Đã trả khách">Đã trả khách</option>
-              </select>
-            </div>
-          </div>
-
-          <hr style="border-top: 1px solid #e2e8f0; margin: 20px 0" />
-
-          <div class="wr-modal-bot">
-            <button type="button" class="wr-btn-close" id="wr-btn-cancel">
-              Đóng
-            </button>
-            <button type="submit" class="wr-btn-save">Lưu Phiếu</button>
-          </div>
-        </form>
-      </div>
-
-      <div
-        style="
-          flex: 1;
-          background: #f8fafc;
-          border-left: 1px solid #e2e8f0;
-          padding-left: 20px;
-          display: flex;
-          flex-direction: column;
-        "
-      >
-        <div
-          style="
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-          "
-        >
-          <label style="font-weight: 600; color: #334155; margin: 0"
-            >📸 Ảnh đính kèm</label
-          >
-          <button
-            type="button"
-            id="wr-btn-qr"
-            style="
-              background: #2563eb;
-              color: white;
-              border: none;
-              padding: 4px 10px;
-              border-radius: 6px;
-              cursor: pointer;
-              font-size: 12px;
-            "
-          >
-            <i class="fa-solid fa-qrcode"></i> Quét mã
-          </button>
+          </label>
+          <label class="wv-field">
+            <span>Số điện thoại *</span>
+            <input type="text" id="wr-cus-phone" placeholder="0909xxxxxx" required />
+          </label>
         </div>
 
-        <div
-          id="wr-image-gallery"
-          style="
-            flex: 1;
-            overflow-y: auto;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            padding-bottom: 10px;
-            align-content: start;
-          "
-        >
-          <div
-            style="
-              grid-column: span 2;
-              text-align: center;
-              color: #94a3b8;
-              font-size: 13px;
-              margin-top: 20px;
-              font-style: italic;
-            "
-          >
-            Chưa có hình ảnh nào.<br />Dùng điện thoại quét QR để chụp ảnh.
-          </div>
+        <div class="wv-sec-title"><i class="fa-solid fa-microchip"></i> Thiết bị</div>
+        <div class="wv-row">
+          <label class="wv-field">
+            <span>Sản phẩm</span>
+            <input type="text" id="wr-product" placeholder="Tên sản phẩm..." />
+          </label>
+          <label class="wv-field">
+            <span>Serial (S/N)</span>
+            <input type="text" id="wr-serial" placeholder="Quét hoặc nhập serial..." />
+          </label>
         </div>
+        <div id="wv-serial-check" class="wv-serial-check" hidden></div>
+        <label class="wv-field">
+          <span>Tình trạng lỗi khách báo</span>
+          <textarea id="wr-issue" rows="2" placeholder="VD: không lên nguồn, màn hình sọc..."></textarea>
+        </label>
 
-        <div
-          id="wr-qr-container"
-          style="
-            display: none;
-            background: white;
-            padding: 10px;
-            border-radius: 8px;
-            border: 1px dashed #cbd5e1;
-            text-align: center;
-            margin-top: auto;
-          "
-        >
-          <div
-            id="qrcode-box"
-            style="
-              width: 120px;
-              height: 120px;
-              background: #e2e8f0;
-              margin: 0 auto;
-            "
-          ></div>
-          <button
-            type="button"
-            onclick="
-              document.getElementById('wr-qr-container').style.display = 'none'
-            "
-            style="
-              margin-top: 10px;
-              background: none;
-              border: 1px solid #cbd5e1;
-              padding: 3px 10px;
-              border-radius: 4px;
-              cursor: pointer;
-              font-size: 11px;
-            "
-          >
-            Đóng mã QR
-          </button>
+        <div class="wv-sec-title"><i class="fa-solid fa-list-check"></i> Xử lý</div>
+        <div class="wv-row wv-row-3">
+          <label class="wv-field">
+            <span>Ngày nhận</span>
+            <input type="date" id="wr-receive-date" />
+          </label>
+          <label class="wv-field">
+            <span>Ngày hẹn trả</span>
+            <input type="date" id="wr-return-date" />
+          </label>
+          <label class="wv-field">
+            <span>Trạng thái *</span>
+            <select id="wr-status" required>
+              <option value="Mới tiếp nhận">Mới tiếp nhận</option>
+              <option value="Đang xử lý">Đang xử lý</option>
+              <option value="Đang gửi hãng">Đang gửi hãng</option>
+              <option value="Đang sửa chữa">Đang sửa chữa</option>
+              <option value="Đã xong">Đã xong (chờ trả)</option>
+              <option value="Đã trả khách">Đã trả khách</option>
+            </select>
+          </label>
         </div>
-      </div>
+        <div class="wv-quick-dates">
+          Hẹn nhanh:
+          <button type="button" data-days="1">+1 ngày</button>
+          <button type="button" data-days="3">+3 ngày</button>
+          <button type="button" data-days="7">+7 ngày</button>
+          <button type="button" data-days="14">+14 ngày</button>
+        </div>
+        <label class="wv-field">
+          <span>Ghi chú / Phương án xử lý</span>
+          <textarea id="wr-note" rows="2" placeholder="VD: đổi mới, gửi hãng, thay linh kiện..."></textarea>
+        </label>
+
+        <div class="wv-mbot">
+          <button type="button" class="qp-btn qp-btn-danger qp-btn-sm" id="wv-btn-delete" hidden><i class="fa-solid fa-trash"></i> Xóa phiếu</button>
+          <span class="wv-spacer"></span>
+          <button type="button" class="qp-btn qp-btn-ghost" id="wr-btn-cancel">Đóng</button>
+          <button type="button" class="qp-btn qp-btn-soft" id="wv-btn-save-print"><i class="fa-solid fa-print"></i> Lưu &amp; In phiếu</button>
+          <button type="submit" class="qp-btn qp-btn-primary"><i class="fa-solid fa-floppy-disk"></i> Lưu phiếu</button>
+        </div>
+      </form>
+
+      <aside class="wv-side">
+        <div class="wv-side-head">
+          <b><i class="fa-solid fa-camera"></i> Ảnh đính kèm</b>
+          <button type="button" id="wr-btn-qr" class="qp-btn qp-btn-soft qp-btn-sm"><i class="fa-solid fa-qrcode"></i> Chụp bằng ĐT</button>
+        </div>
+        <div id="wr-qr-container" class="wv-qr" style="display: none">
+          <div id="qrcode-box"></div>
+          <small>Quét mã bằng điện thoại để chụp &amp; gửi ảnh vào phiếu</small>
+          <button type="button" class="qp-btn qp-btn-ghost qp-btn-sm" onclick="document.getElementById('wr-qr-container').style.display = 'none'">Ẩn mã QR</button>
+        </div>
+        <div id="wr-image-gallery" class="wv-gallery"></div>
+      </aside>
     </div>
   </div>
 </div>
 
-<div
-  id="wr-lightbox"
-  style="
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.85);
-    z-index: 9999;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    padding: 20px;
-  "
->
-  <button
-    type="button"
-    id="wr-lightbox-close"
-    style="
-      position: absolute;
-      top: 20px;
-      right: 28px;
-      background: none;
-      border: none;
-      color: #fff;
-      font-size: 32px;
-      cursor: pointer;
-    "
-  >
-    &times;
-  </button>
-  <img
-    id="wr-lightbox-main"
-    src=""
-    style="
-      max-width: 90vw;
-      max-height: 75vh;
-      border-radius: 8px;
-      object-fit: contain;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
-    "
-  />
-  <div
-    id="wr-lightbox-thumbs"
-    style="
-      display: flex;
-      gap: 10px;
-      margin-top: 16px;
-      overflow-x: auto;
-      max-width: 90vw;
-    "
-  ></div>
+<div id="wr-lightbox" class="wv-lightbox" style="display: none">
+  <button type="button" id="wr-lightbox-close" class="wv-lb-close">&times;</button>
+  <img id="wr-lightbox-main" src="" />
+  <div id="wr-lightbox-thumbs" class="wv-lb-thumbs"></div>
 </div>

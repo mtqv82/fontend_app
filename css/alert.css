@@ -5,7 +5,7 @@
     /* Cố định cách mép trên 24px */
     right: 24px;
     /* Cố định cách mép phải 24px */
-    z-index: 9999;
+    z-index: 2000001;
     /* Bỏ background mờ, bỏ chặn click trang web để người dùng vẫn thao tác được */
     pointer-events: none;
 }
@@ -114,7 +114,7 @@
 .qv-confirm-overlay {
     position: fixed;
     inset: 0;
-    z-index: 10000;
+    z-index: 2000000;
     background: rgba(15, 23, 42, 0.45);
     backdrop-filter: blur(2px);
     display: flex;

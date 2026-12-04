@@ -112,3 +112,16 @@ export async function updateSettings(data) {
     return false;
   }
 }
+/** Tra cứu hạn bảo hành hàng đã bán theo serial / SĐT / mã HĐ */
+export async function lookupWarranty(q) {
+  const res = await fetch(`${API_URL}/warranties/lookup?q=${encodeURIComponent(q)}`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Lỗi tra cứu bảo hành");
+  return data.items || [];
+}
+
+export async function deleteWarranty(id) {
+  const res = await fetch(`${API_URL}/warranties/${id}`, { method: "DELETE" });
+  if (!res.ok) throw new Error("Lỗi xóa phiếu bảo hành");
+  return await res.json();
+}

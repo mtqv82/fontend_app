@@ -58,7 +58,7 @@ function attachWarrantyHandlers(socket, onFilter) {
 
         if (nameEl) nameEl.value = updatedTicket.customer_name || "";
         if (phoneEl) phoneEl.value = updatedTicket.customer_phone || "";
-        if (statusEl) statusEl.value = updatedTicket.status || "receiving";
+        if (statusEl) statusEl.value = updatedTicket.status || "Mới tiếp nhận";
       }
     } else {
       allWarranties.unshift(updatedTicket);

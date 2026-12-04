@@ -1,20 +1,52 @@
-import { BASE_URL } from "./../../js/api/config.js";
-import {
-  fetchWarranties,
-  subscribeWarrantyEvents,
-} from "./../../js/api/warranties.js";
+import { subscribeWarrantyEvents } from "./../../js/api/warranties.js";
 import { showCustomAlert } from "./../alert.js";
 import { escapeHtml } from "../utils/utils.js";
+import {
+  parseImageList,
+  imageSrc,
+  STATUSES,
+  STATUS_LABEL,
+  statusClass,
+  isOverdue,
+  fmtDay,
+} from "./warranty-core.js";
 
-function parseImageList(raw) {
-  if (!raw) return [];
-  if (Array.isArray(raw)) return raw;
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (e) {
-    return [];
+const e = escapeHtml;
+
+export function statusSelectHtml(w) {
+  const s = w.status || "Mới tiếp nhận";
+  const opts = STATUSES.map(
+    (x) => `<option value="${e(x)}" ${x === s ? "selected" : ""}>${e(STATUS_LABEL[x] || x)}</option>`,
+  ).join("");
+  return `<select class="wv-status ${statusClass(s)}" data-id="${w.id}" title="Đổi trạng thái">${opts}</select>`;
+}
+
+function dateCell(w) {
+  const recv = w.receive_date ? fmtDay(w.receive_date) : "—";
+  const days = w.receive_date ? Math.floor((Date.now() - new Date(w.receive_date)) / 86400000) : null;
+  let due = `<span class="wv-sub">Hẹn: —</span>`;
+  if (w.status === "Đã trả khách") {
+    due = `<span class="wv-sub">Trả: ${w.return_date ? fmtDay(w.return_date) : "—"}</span>`;
+  } else if (w.return_date) {
+    const d = new Date(w.return_date);
+    d.setHours(23, 59, 59, 0);
+    const left = Math.ceil((d - Date.now()) / 86400000) - 1;
+    let tag = "";
+    if (isOverdue(w)) tag = `<span class="late">· trễ ${Math.max(1, -left)} ngày</span>`;
+    else if (w.status !== "Đã xong" && left <= 1) tag = `<span class="soon">· ${left <= 0 ? "hôm nay" : "mai"}</span>`;
+    due = `<span class="wv-sub">Hẹn: ${fmtDay(w.return_date)} ${tag}</span>`;
   }
+  const age = days !== null && w.status !== "Đã trả khách" ? `<span class="wv-age">${days === 0 ? "nhận hôm nay" : `đã giữ ${days} ngày`}</span>` : "";
+  return `<div class="wv-date"><span class="wv-main" style="font-weight:500">${recv}</span>${due}${age}</div>`;
+}
+
+function imageCell(w) {
+  const images = parseImageList(w.image_urls);
+  if (!images.length) return `<span class="wv-noimg"><i class="fa-regular fa-image"></i></span>`;
+  return `<div class="wv-thumb btn-view-warranty-images" data-id="${w.id}" title="Xem ${images.length} ảnh">
+      <img src="${e(imageSrc(images[0]))}" loading="lazy" />
+      ${images.length > 1 ? `<span>+${images.length - 1}</span>` : ""}
+    </div>`;
 }
 
 export function renderWarranties(data) {
@@ -22,74 +54,40 @@ export function renderWarranties(data) {
   if (!tb) return;
 
   if (!Array.isArray(data) || data.length === 0) {
-    tb.innerHTML = `<tr><td colspan="8" style="text-align:center;">Không tìm thấy phiếu nào.</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="8" class="qp-empty"><i class="fa-solid fa-shield-halved"></i> Không có phiếu nào.</td></tr>`;
     return;
   }
 
-  const fd = (d) => (d ? new Date(d).toLocaleDateString("vi-VN") : "---");
-
-  const bdg = (s) => {
-    let c = "ws-new";
-    if (s === "Đang xử lý" || s === "Đang sửa chữa") c = "ws-processing";
-    else if (s === "Đang gửi hãng") c = "ws-vendor";
-    else if (s === "Đã trả khách" || s === "Đã xong") c = "ws-done";
-    return `<span class="w-status-badge ${c}">${escapeHtml(s || "Mới tiếp nhận")}</span>`;
-  };
-
   tb.innerHTML = data
-    .map((w) => {
-      const images = parseImageList(w.image_urls);
-      let imageCellHtml = `<span style="color: #cbd5e1; font-size: 13px;">---</span>`;
-
-      if (images.length > 0) {
-        const firstSrc = images[0].startsWith("http")
-          ? images[0]
-          : `${BASE_URL}/uploads/warranties/${images[0]}`;
-
-        const extraBadge =
-          images.length > 1
-            ? `<span style="position: absolute; bottom: -4px; right: -6px; background: #2563eb; color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 999px; border: 1.5px solid #fff;">+${images.length - 1}</span>`
-            : "";
-
-        imageCellHtml = `
-          <div class="btn-view-warranty-images" data-id="${w.id}" title="Bấm để xem ${images.length} ảnh" style="position: relative; display: inline-block; cursor: pointer;">
-            <img src="${firstSrc}" loading="lazy" style="width: 42px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; display: block;" />
-            ${extraBadge}
+    .map(
+      (w) => `
+      <tr class="wv-row-item ${isOverdue(w) ? "overdue" : ""}" data-id="${w.id}">
+        <td><span class="wv-code">${e(w.ticket_code)}</span></td>
+        <td><span class="wv-main">${e(w.customer_name || "—")}</span><span class="wv-sub">${e(w.customer_phone || "")}</span></td>
+        <td><span class="wv-main">${e(w.product_name || "—")}</span>${w.serial_number ? `<span class="wv-sn">${e(w.serial_number)}</span>` : ""}</td>
+        <td>
+          <span class="wv-issue" title="${e(w.issue_description || "")}">${e(w.issue_description || "—")}</span>
+          ${w.note ? `<span class="wv-note" title="${e(w.note)}"><i class="fa-solid fa-reply fa-flip-vertical" style="font-size:10px"></i> ${e(w.note)}</span>` : ""}
+        </td>
+        <td>${dateCell(w)}</td>
+        <td>${statusSelectHtml(w)}</td>
+        <td style="text-align:center">${imageCell(w)}</td>
+        <td>
+          <div class="wv-actions">
+            <button type="button" class="qp-icon-btn wv-btn-print" data-id="${w.id}" title="In phiếu"><i class="fa-solid fa-print"></i></button>
+            <button type="button" class="qp-icon-btn btn-edit-warranty" data-id="${w.id}" title="Sửa phiếu"><i class="fa-solid fa-pen"></i></button>
           </div>
-        `;
-      }
-
-      return `
-      <tr>
-          <td><span class="w-code">${escapeHtml(w.ticket_code)}</span></td>
-          <td><span class="w-text-main">${escapeHtml(w.customer_name)}</span><span class="w-text-sub">${escapeHtml(w.customer_phone)}</span></td>
-          <td><span class="w-text-main">${escapeHtml(w.product_name || "---")}</span><span class="w-text-sn">S/N: ${escapeHtml(w.serial_number || "---")}</span></td>
-          <td><span class="w-error-msg">${escapeHtml(w.issue_description || "---")}</span><span class="w-text-sub">${escapeHtml(w.note || "...")}</span></td>
-          <td><span class="w-text-main">Nhận: ${fd(w.receive_date)}</span><span class="w-text-sub">Hẹn: ${fd(w.return_date)}</span></td>
-          <td style="text-align: center;">${bdg(w.status)}</td>
-          <td style="text-align: center;">${imageCellHtml}</td>
-          <td style="text-align: center;">
-              <button type="button" class="w-btn-edit btn-edit-warranty" data-id="${w.id}">
-                  <i class="fa-solid fa-pen"></i>
-              </button>
-          </td>
-      </tr>
-      `;
-    })
+        </td>
+      </tr>`,
+    )
     .join("");
-}
-
-export async function reloadWarrantiesTable() {
-  const list = await fetchWarranties();
-  renderWarranties(list);
 }
 
 subscribeWarrantyEvents((eventName, payload) => {
   const code = payload?.ticket_code ? ` (${payload.ticket_code})` : "";
   const msg =
     eventName === "new-warranty-image"
-      ? `Mobile vừa gửi thêm ảnh mới${code}`
-      : `Mobile vừa cập nhật thông tin phiếu${code}`;
-
+      ? `Điện thoại vừa gửi thêm ảnh${code}`
+      : `Điện thoại vừa cập nhật phiếu${code}`;
   showCustomAlert(msg, "success");
 });

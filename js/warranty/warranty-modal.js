@@ -1,50 +1,51 @@
 import { escapeHtml } from "../utils/utils.js";
+import { toDateInput } from "./warranty-core.js";
 
-export function openWrModal(data = null) {
-  const modal = document.getElementById("wr-main-modal");
+const $ = (id) => document.getElementById(id);
+
+/**
+ * Mở modal phiếu.
+ * data = phiếu có sẵn (sửa) | null (tạo mới); prefill = điền sẵn khi tạo mới (từ tra cứu)
+ */
+export function openWrModal(data = null, prefill = null) {
+  const modal = $("wr-main-modal");
   if (!modal) return;
 
   modal.style.setProperty("display", "flex", "important");
+  $("wr-cus-suggest")?.style.setProperty("display", "none", "important");
+  $("wr-form")?.reset();
+  const chk = $("wv-serial-check");
+  if (chk) chk.hidden = true;
 
-  const suggestBox = document.getElementById("wr-cus-suggest");
-  if (suggestBox) suggestBox.style.setProperty("display", "none", "important");
-
-  const form = document.getElementById("wr-form");
-  if (form) form.reset();
-
-  const fmtD = (d) => {
-    if (!d) return "";
-    try {
-      const parsed = new Date(d);
-      return isNaN(parsed) ? "" : parsed.toISOString().split("T")[0];
-    } catch (e) {
-      return "";
-    }
-  };
-
-  const title = document.getElementById("wr-title");
+  const title = $("wr-title");
+  const del = $("wv-btn-delete");
 
   if (data) {
-    if (title)
-      title.innerHTML = `<i class="fa-solid fa-shield-halved"></i> Cập nhật phiếu: ${escapeHtml(data.ticket_code)}`;
-    document.getElementById("wr-id").value = data.id;
-    document.getElementById("wr-cus-name").value = data.customer_name || "";
-    document.getElementById("wr-cus-phone").value = data.customer_phone || "";
-    document.getElementById("wr-product").value = data.product_name || "";
-    document.getElementById("wr-serial").value = data.serial_number || "";
-    document.getElementById("wr-receive-date").value = fmtD(data.receive_date);
-    document.getElementById("wr-return-date").value = fmtD(data.return_date);
-    document.getElementById("wr-issue").value = data.issue_description || "";
-    document.getElementById("wr-note").value = data.note || "";
-    document.getElementById("wr-status").value = data.status || "Mới tiếp nhận";
+    if (title) title.innerHTML = `<i class="fa-solid fa-shield-halved"></i> Cập nhật phiếu bảo hành`;
+    $("wr-id").value = data.id;
+    $("wr-cus-name").value = data.customer_name || "";
+    $("wr-cus-phone").value = data.customer_phone || "";
+    $("wr-product").value = data.product_name || "";
+    $("wr-serial").value = data.serial_number || "";
+    $("wr-receive-date").value = toDateInput(data.receive_date);
+    $("wr-return-date").value = toDateInput(data.return_date);
+    $("wr-issue").value = data.issue_description || "";
+    $("wr-note").value = data.note || "";
+    $("wr-status").value = data.status || "Mới tiếp nhận";
+    if (del) del.hidden = false;
   } else {
-    if (title)
-      title.innerHTML = `<i class="fa-solid fa-shield-halved"></i> Phiếu Tiếp Nhận Bảo Hành`;
-    document.getElementById("wr-id").value = "";
-
-    const today = new Date().toISOString().split("T")[0];
-    document.getElementById("wr-receive-date").value = today;
+    if (title) title.innerHTML = `<i class="fa-solid fa-shield-halved"></i> Phiếu tiếp nhận bảo hành`;
+    $("wr-id").value = "";
+    $("wr-receive-date").value = toDateInput(new Date());
+    if (del) del.hidden = true;
+    const p = prefill || {};
+    if (p.customer_name) $("wr-cus-name").value = p.customer_name;
+    if (p.customer_phone) $("wr-cus-phone").value = p.customer_phone;
+    if (p.product_name) $("wr-product").value = p.product_name;
+    if (p.serial_number) $("wr-serial").value = p.serial_number;
+    if (p.note) $("wr-note").value = p.note;
   }
+  setTimeout(() => (data ? $("wr-issue") : $(prefill?.customer_name ? "wr-issue" : "wr-cus-name"))?.focus(), 50);
 }
 
 export function showCustomerSuggest(val, allWarranties) {
@@ -79,7 +80,7 @@ export function showCustomerSuggest(val, allWarranties) {
       .map(
         (c) => `
       <div class="wr-suggest-item" data-name="${escapeHtml(c.name)}" data-phone="${escapeHtml(c.phone)}">
-          <strong style="color: #e11d48;"><i class="fa-regular fa-user" style="margin-right:4px;"></i> ${escapeHtml(c.name)}</strong>
+          <strong><i class="fa-regular fa-user" style="margin-right:4px;"></i> ${escapeHtml(c.name)}</strong>
           <span style="color: #64748b; font-size: 12px;"><i class="fa-solid fa-phone" style="font-size: 10px; margin-right:4px;"></i> ${escapeHtml(c.phone)}</span>
       </div>
     `,
