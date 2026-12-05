@@ -248,8 +248,9 @@ export function checkBuild(items) {
   const psu = by("psu").find((x) => !x.spec.notPsu);
   const ssds = by("ssd");
   const checks = [];
-  const err = (text) => checks.push({ level: "err", text });
-  const warn = (text) => checks.push({ level: "warn", text });
+  // tag: "compat" = hai món không chạy chung (dùng để lọc danh sách chọn) | "need" = thiếu món | "power" | "stock"
+  const err = (text, tag = "compat") => checks.push({ level: "err", text, tag });
+  const warn = (text, tag = "compat") => checks.push({ level: "warn", text, tag });
   const ok = (text) => checks.push({ level: "ok", text });
   const info = (text) => checks.push({ level: "info", text });
 
@@ -297,6 +298,7 @@ export function checkBuild(items) {
         err(`RAM ECC (server) chỉ chạy trên main X79/X99, không chạy trên main ${b.chipset}.`);
       const t = types[0];
       if (t && b.ram && t !== b.ram) err(`Main ${b.chipset} dùng DDR${b.ram}, RAM đang chọn là DDR${t}.`);
+      else if (t && !b.ram && t < 4) err(`Main ${b.chipset} dùng DDR4 hoặc DDR5, không dùng được RAM DDR${t}.`);
       else if (t && !b.ram) warn(`Main ${b.chipset} có cả bản DDR4 và DDR5 — xem lại main là bản D4 hay D5 (RAM đang chọn DDR${t}).`);
       else if (t && b.ram === t && !lap.length) ok(`RAM DDR${t} khớp với main.`);
       const sticks = rams.reduce((s, r) => s + (Number(r.qty) || 1), 0);
@@ -304,18 +306,20 @@ export function checkBuild(items) {
     } else if (cpu && !cpu.spec.unknown && types[0]) {
       const need = SOCKET_RAM[cpu.spec.socket];
       if (need && need !== types[0]) err(`CPU ${SOCKET_NAME[cpu.spec.socket]} dùng DDR${need}, RAM đang chọn là DDR${types[0]}.`);
+      else if (!need && types[0] < 4) err(`CPU ${SOCKET_NAME[cpu.spec.socket]} dùng DDR4/DDR5, không dùng được RAM DDR${types[0]}.`);
+      if (ecc.length && !cpu.spec.xeon) err(`RAM ECC (server) chỉ chạy với CPU Xeon trên main X79/X99, không chạy với "${cpu.name}".`);
     }
     const total = rams.reduce((s, r) => s + (r.spec.size || 0) * (Number(r.qty) || 1), 0);
     const nSticks = rams.reduce((s, r) => s + (Number(r.qty) || 1), 0);
     if (total && isBuild) info(`Tổng RAM: ${total}GB / ${nSticks} thanh${nSticks === 1 ? " (2 thanh sẽ chạy kênh đôi, nhanh hơn)" : ""}.`);
   } else if (isBuild) {
-    warn("Chưa chọn RAM.");
+    warn("Chưa chọn RAM.", "need");
   }
 
   // --- Card đồ họa
   if (cpu && !cpu.spec.unknown && !vgas.length && isBuild) {
-    if (!cpu.spec.igpu) err(`CPU "${cpu.name}" không có card onboard — bắt buộc thêm VGA mới lên hình.`);
-    else if (main?.spec.socket?.startsWith("LGA2011")) err("Main X79/X99 không có cổng xuất hình — cần thêm VGA.");
+    if (!cpu.spec.igpu) err(`CPU "${cpu.name}" không có card onboard — bắt buộc thêm VGA mới lên hình.`, "need");
+    else if (main?.spec.socket?.startsWith("LGA2011")) err("Main X79/X99 không có cổng xuất hình — cần thêm VGA.", "need");
   }
 
   // --- Nguồn
@@ -327,16 +331,16 @@ export function checkBuild(items) {
     const est = 60 + (cpu?.spec.tdp || 90) + vgaW + drives * 8 + fans * 4;
     const rec = Math.max(roundUp50(est * 1.3), 350);
     power = { est, rec, psu: psu?.spec.watt || null };
-    if (!psu) warn(`Chưa chọn nguồn — cấu hình này nên dùng nguồn từ ${rec}W.`);
-    else if (!psu.spec.watt) warn(`Chưa đọc được công suất nguồn "${psu.name}" — cấu hình cần khoảng ${rec}W.`);
-    else if (psu.spec.watt < est) err(`Nguồn ${psu.spec.watt}W không đủ: máy ăn khoảng ${est}W khi tải nặng (nên ≥ ${rec}W).`);
-    else if (psu.spec.watt < rec) warn(`Nguồn ${psu.spec.watt}W hơi sát: máy ăn ~${est}W, nên dùng ≥ ${rec}W${psu.spec.used ? " (nguồn cũ càng nên dư)" : ""}.`);
+    if (!psu) warn(`Chưa chọn nguồn — cấu hình này nên dùng nguồn từ ${rec}W.`, "need");
+    else if (!psu.spec.watt) warn(`Chưa đọc được công suất nguồn "${psu.name}" — cấu hình cần khoảng ${rec}W.`, "power");
+    else if (psu.spec.watt < est) err(`Nguồn ${psu.spec.watt}W không đủ: máy ăn khoảng ${est}W khi tải nặng (nên ≥ ${rec}W).`, "power");
+    else if (psu.spec.watt < rec) warn(`Nguồn ${psu.spec.watt}W hơi sát: máy ăn ~${est}W, nên dùng ≥ ${rec}W${psu.spec.used ? " (nguồn cũ càng nên dư)" : ""}.`, "power");
     else ok(`Nguồn ${psu.spec.watt}W đủ dư (máy ăn ~${est}W).`);
-    if (vgaW >= 150 && psu?.spec.watt && psu.spec.watt < 450) warn("VGA cần nguồn phụ 6/8 pin — kiểm tra nguồn có đủ dây cấp cho VGA.");
+    if (vgaW >= 150 && psu?.spec.watt && psu.spec.watt < 450) warn("VGA cần nguồn phụ 6/8 pin — kiểm tra nguồn có đủ dây cấp cho VGA.", "power");
   }
 
   // --- Ổ cứng
-  if (isBuild && !drives) warn("Chưa chọn ổ cứng (SSD/HDD).");
+  if (isBuild && !drives) warn("Chưa chọn ổ cứng (SSD/HDD).", "need");
   const nvme = ssds.filter((s) => s.spec.nvme);
   if (nvme.length && main && !main.spec.unknown && !main.spec.m2)
     warn(`Main ${main.spec.chipset} không có khe M.2 — SSD NVMe cần card chuyển PCIe và có thể không khởi động được từ ổ này.`);
@@ -354,9 +358,9 @@ export function checkBuild(items) {
   for (const it of items) {
     if (!it.product_id) continue;
     const st = Number(it.stock);
-    if (st <= 0) warn(`"${it.name}" đang hết hàng trong kho.`);
-    else if ((Number(it.qty) || 1) > st) warn(`"${it.name}" chỉ còn ${st} trong kho (báo giá ${it.qty}).`);
-    if (!Number(it.price)) warn(`"${it.name}" chưa có giá bán.`);
+    if (st <= 0) warn(`"${it.name}" đang hết hàng trong kho.`, "stock");
+    else if ((Number(it.qty) || 1) > st) warn(`"${it.name}" chỉ còn ${st} trong kho (báo giá ${it.qty}).`, "stock");
+    if (!Number(it.price)) warn(`"${it.name}" chưa có giá bán.`, "stock");
   }
 
   const order = { err: 0, warn: 1, info: 2, ok: 3 };
@@ -364,12 +368,20 @@ export function checkBuild(items) {
   return { checks, power, isBuild, socket: cpu?.spec.socket || main?.spec.socket || null };
 }
 
-/** Món này có làm cấu hình hiện tại phát sinh lỗi mới không? -> lý do, hoặc null */
+/**
+ * Món ứng viên đặt vào cấu hình hiện tại thì sao?
+ * -> null (hợp) | { hard: true, text } (không chạy chung) | { hard: false, text } (chạy được nhưng cần lưu ý: nguồn yếu, cần BIOS...)
+ */
 export function incompatReason(candidate, items, replaceSlot) {
+  if (candidate.category === "Nguồn" && detectSpec(candidate).notPsu) return { hard: false, text: "Phụ kiện, không phải bộ nguồn." };
   const base = replaceSlot ? items.filter((x) => x.slot !== replaceSlot) : items;
-  if (!base.some((x) => ["CPU", "Mainboard", "RAM"].includes(x.category))) return null;
-  const strip = (r) => r.checks.filter((c) => c.level === "err" && !/hết hàng|chưa có giá|không đủ|nguồn/i.test(c.text)).map((c) => c.text);
-  const before = new Set(strip(checkBuild(base)));
-  const after = strip(checkBuild([...base, { ...candidate, qty: 1, product_id: null }]));
-  return after.find((t) => !before.has(t)) || null;
+  const keyOf = (c) => c.level + "|" + c.text;
+  const relevant = (c) => (c.tag === "compat" || c.tag === "power") && (c.level === "err" || c.level === "warn");
+  const before = new Set(checkBuild(base).checks.filter(relevant).map(keyOf));
+  const fresh = checkBuild([...base, { ...candidate, qty: 1, product_id: null }]).checks.filter((c) => relevant(c) && !before.has(keyOf(c)));
+  // Lỗi nguồn chỉ tính khi đang chọn chính bộ nguồn (chọn VGA mạnh hơn thì nhắc mềm)
+  const hard = fresh.find((c) => c.level === "err" && c.tag === "compat");
+  if (hard) return { hard: true, text: hard.text };
+  const soft = fresh.find((c) => c.level === "err") || fresh.find((c) => c.level === "warn");
+  return soft ? { hard: false, text: soft.text } : null;
 }

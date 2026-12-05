@@ -10,7 +10,7 @@ import {
 } from "./api/quotations.js";
 import { escapeHtml, fmtMoney, parseMoney, moneyToWords } from "./utils/utils.js";
 import { showCustomAlert, showConfirm } from "./alert.js";
-import { SLOTS, slotOf, slotForCategory, detectSpec, specLabel, checkBuild, norm } from "./quote/compat.js";
+import { SLOTS, slotOf, slotForCategory, detectSpec, specLabel, checkBuild, norm, incompatReason } from "./quote/compat.js";
 import { openPicker } from "./quote/quote-picker.js";
 import { printQuote } from "./quote/quote-print.js";
 import { cart, addToCart, renderCart, COND_WARRANTY } from "./pos/pos-cart.js";
@@ -223,15 +223,31 @@ function itemHtml(it) {
   </div>`;
 }
 
+/** Số món còn hàng chạy được với cấu hình hiện tại, cho các ô linh kiện chính còn trống */
+const COUNT_SLOTS = ["cpu", "main", "ram", "vga", "ssd", "psu"];
+function compatCounts() {
+  const counts = {};
+  if (!products.length || !st.items.some((i) => ["CPU", "Mainboard", "RAM"].includes(i.category))) return counts;
+  for (const key of COUNT_SLOTS) {
+    if (st.items.some((i) => i.slot === key)) continue;
+    const cats = slotOf(key).cats;
+    counts[key] = products.filter(
+      (p) => cats.includes(p.category) && Number(p.stock) > 0 && !incompatReason({ name: p.name, category: p.category, slot: key }, st.items, null)?.hard,
+    ).length;
+  }
+  return counts;
+}
+
 function renderSlots() {
   const box = $("qt-slots");
   if (!box) return;
   const used = new Set(st.items.map((i) => i.slot));
+  const counts = compatCounts();
   const slotHtml = (slot, label, icon, items, multi) => {
     const body = items.length
       ? items.map(itemHtml).join("") +
         (multi ? `<div class="qt-add-more"><button type="button" data-pick="${slot}">+ thêm ${e(label.split(" (")[0].toLowerCase())} khác</button></div>` : "")
-      : `<div class="qt-slot-empty"><button type="button" class="qt-pick-btn" data-pick="${slot}"><i class="fa-solid fa-plus"></i> Chọn ${e(label.split(" (")[0])}</button></div>`;
+      : `<div class="qt-slot-empty"><button type="button" class="qt-pick-btn" data-pick="${slot}"><i class="fa-solid fa-plus"></i> Chọn ${e(label.split(" (")[0])}${counts[slot] !== undefined ? `<span class="qt-okn ${counts[slot] ? "" : "zero"}">· ${counts[slot] ? `${counts[slot]} món hợp` : "không có món hợp trong kho"}</span>` : ""}</button></div>`;
     return `<div class="qt-slot ${items.length ? "filled" : ""}" data-slot="${slot}">
       <div class="qt-slot-label"><i class="fa-solid ${icon}"></i><span>${e(label)}</span></div>
       <div class="qt-slot-items">${body}</div>

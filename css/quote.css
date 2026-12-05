@@ -163,3 +163,7 @@
   .qt-build { grid-template-columns: minmax(0, 1fr) 340px; }
   .qt-slot { grid-template-columns: 140px minmax(0, 1fr); }
 }
+.qt-pick-row .why.soft { color: #b45309; }
+.qt-pick-count { font-size: 11.5px; color: #64748b; background: #f1f5f9; border-radius: 99px; padding: 1px 8px; }
+.qt-pick-btn .qt-okn { font-weight: 500; color: #059669; margin-left: 4px; font-size: 12px; }
+.qt-pick-btn .qt-okn.zero { color: #dc2626; }

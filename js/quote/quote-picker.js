@@ -3,7 +3,7 @@ import { escapeHtml, fmtMoney } from "../utils/utils.js";
 import { norm, slotOf, detectSpec, specLabel, incompatReason } from "./compat.js";
 
 const e = escapeHtml;
-let prefs = { inStock: true, hideBad: false, sort: "price" };
+let prefs = { inStock: true, hideBad: true, sort: "price" };
 
 /**
  * opts = { slotKey | null (tìm mọi món), products, items (cấu hình hiện tại), priceOf(p), replaceSlot }
@@ -24,6 +24,9 @@ export function openPicker({ slotKey, products, items, priceOf, replaceSlot }) {
       const r = incompatReason({ name: p.name, category: p.category, slot: slotKey }, items, replaceSlot);
       if (r) reason.set(p.id, r);
     }
+    const isBad = (p) => reason.get(p.id)?.hard === true;
+    const badCount = pool.filter(isBad).length;
+    const okInStock = pool.filter((p) => !isBad(p) && Number(p.stock) > 0).length;
 
     const m = document.createElement("div");
     m.className = "qp-modal qt-pmodal";
@@ -35,7 +38,7 @@ export function openPicker({ slotKey, products, items, priceOf, replaceSlot }) {
       <div class="qt-pick-tools">
         <div class="qp-search"><i class="fa-solid fa-magnifying-glass"></i><input type="text" data-q placeholder="Gõ tên, mã... (không cần dấu)" autocomplete="off" /></div>
         <label><input type="checkbox" data-stock ${prefs.inStock ? "checked" : ""}/> Chỉ hàng còn</label>
-        ${reason.size ? `<label><input type="checkbox" data-hide ${prefs.hideBad ? "checked" : ""}/> Ẩn món không hợp (${reason.size})</label>` : ""}
+        ${badCount ? `<label title="Bỏ chọn để xem cả món không chạy được với cấu hình đang chọn"><input type="checkbox" data-hide ${prefs.hideBad ? "checked" : ""}/> Chỉ món tương thích <span class="qt-pick-count">${okInStock} hợp / ${badCount} không hợp</span></label>` : ""}
         <select class="qp-select-sm" data-sort>
           <option value="price">Giá thấp → cao</option>
           <option value="price-desc">Giá cao → thấp</option>
@@ -58,7 +61,7 @@ export function openPicker({ slotKey, products, items, priceOf, replaceSlot }) {
       rows = pool.filter((p) => {
         if (cat && p.category !== cat) return false;
         if (prefs.inStock && !(Number(p.stock) > 0)) return false;
-        if (prefs.hideBad && reason.has(p.id)) return false;
+        if (prefs.hideBad && isBad(p)) return false;
         if (!tokens.length) return true;
         const hay = norm(`${p.name} ${p.sku} ${p.brand || ""} ${p.category || ""}`);
         return tokens.every((t) => hay.includes(t));
@@ -66,7 +69,9 @@ export function openPicker({ slotKey, products, items, priceOf, replaceSlot }) {
       const s = prefs.sort;
       rows.sort((a, b) => {
         // Món hợp lên trước
-        const bad = (reason.has(a.id) ? 1 : 0) - (reason.has(b.id) ? 1 : 0);
+        // Hợp -> cần lưu ý -> không hợp
+        const rank = (p) => (isBad(p) ? 2 : reason.has(p.id) ? 1 : 0);
+        const bad = rank(a) - rank(b);
         if (bad) return bad;
         if (s === "name") return a.name.localeCompare(b.name, "vi");
         if (s === "stock") return Number(b.stock) - Number(a.stock);
@@ -77,7 +82,7 @@ export function openPicker({ slotKey, products, items, priceOf, replaceSlot }) {
       focus = Math.min(focus, Math.max(rows.length - 1, 0));
       const list = $("[data-list]");
       if (!rows.length) {
-        list.innerHTML = `<div class="qt-pick-empty"><i class="fa-solid fa-box-open" style="font-size:28px"></i><br/>Không có hàng phù hợp${prefs.inStock ? " (đang ẩn hàng hết)" : ""}.</div>`;
+        list.innerHTML = `<div class="qt-pick-empty"><i class="fa-solid fa-box-open" style="font-size:28px"></i><br/>${prefs.hideBad && badCount ? "Trong kho không có món nào tương thích với cấu hình đang chọn.<br/><small>Bỏ chọn “Chỉ món tương thích” để xem tất cả.</small>" : `Không có hàng phù hợp${prefs.inStock ? " (đang ẩn hàng hết)" : ""}.`}</div>`;
         return;
       }
       list.innerHTML = rows
@@ -85,13 +90,14 @@ export function openPicker({ slotKey, products, items, priceOf, replaceSlot }) {
         .map((p, i) => {
           const price = priceOf(p);
           const why = reason.get(p.id);
+          const bad = why?.hard;
           const spec = specLabel(detectSpec(p));
           const st = Number(p.stock) || 0;
-          return `<div class="qt-pick-row ${why ? "bad" : ""} ${i === focus ? "focus" : ""}" data-i="${i}">
+          return `<div class="qt-pick-row ${bad ? "bad" : ""} ${i === focus ? "focus" : ""}" data-i="${i}">
             <div>
               <b>${e(p.name)}</b>
               <div class="sub"><span>${e(p.sku)}</span>${!slot?.cats || cats.length > 1 ? `<span>${e(p.category || "")}</span>` : ""}${spec ? `<span class="qt-spec">${e(spec)}</span>` : ""}${p.item_condition ? `<span>${e(p.item_condition)}</span>` : ""}${p.warranty ? `<span>BH ${e(p.warranty)}</span>` : ""}</div>
-              ${why ? `<div class="why"><i class="fa-solid fa-triangle-exclamation"></i> ${e(why)}</div>` : ""}
+              ${why ? `<div class="why ${bad ? "" : "soft"}"><i class="fa-solid ${bad ? "fa-circle-xmark" : "fa-triangle-exclamation"}"></i> ${e(why.text)}</div>` : ""}
             </div>
             <div class="stk ${st <= 0 ? "out" : ""}">${st <= 0 ? "Hết hàng" : `Tồn ${st}`}</div>
             <div class="prc">${price ? fmtMoney(price) : "<span style='color:#d97706'>Chưa có giá</span>"}${Number(p.dealer_price) && Number(p.retail_price) ? `<small>Lẻ ${fmtMoney(p.retail_price)} · Thợ ${fmtMoney(p.dealer_price)}</small>` : ""}</div>
