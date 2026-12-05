@@ -24,6 +24,7 @@ import { loadPurchaseHTML } from "./purchase.js";
 import { loadQuoteHTML } from "./quote.js";
 import { loadAiHTML } from "./ai.js";
 import { loadNewsHTML } from "./news.js";
+import { initBackup } from "./backup.js";
 
 // Máy chủ từ chối vì thiếu/sai mã kết nối -> nhắc 1 lần
 let authWarned = false;
@@ -56,6 +57,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     loadAiHTML(),
     loadNewsHTML(),
   ]);
+  initBackup(); // thẻ Sao lưu trong Cài đặt + báo lỗi sao lưu lúc mở phần mềm
 
   // Bước 2: các modal gắn sự kiện vào nút nằm trong khung trang ở bước 1
   await Promise.all([

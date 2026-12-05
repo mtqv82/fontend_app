@@ -351,6 +351,16 @@ function bindNav() {
     clearTimeout(lockTimer);
     lockTimer = setTimeout(() => (locked = false), ms);
   };
+  // Lăn chuột trên thanh mục -> cuộn ngang (thanh cuộn ngang bị ẩn)
+  nav.addEventListener(
+    "wheel",
+    (e) => {
+      if (nav.scrollWidth <= nav.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      nav.scrollLeft += e.deltaY;
+    },
+    { passive: false },
+  );
   nav.addEventListener("click", (e) => {
     const a = e.target.closest("a[href^='#']");
     if (!a) return;
@@ -394,6 +404,14 @@ function spySection(scroller) {
 
 function setActiveNav(href) {
   document.querySelectorAll("#st-nav a").forEach((a) => a.classList.toggle("active", a.getAttribute("href") === href));
+  // Thanh mục dài hơn khung (màn nhỏ / máy khách có thêm "Kết nối") -> cuộn ngang cho mục đang xem lộ ra
+  const nav = $("st-nav");
+  const a = nav?.querySelector("a.active");
+  if (!a || nav.scrollWidth <= nav.clientWidth) return;
+  const nr = nav.getBoundingClientRect();
+  const ar = a.getBoundingClientRect();
+  if (ar.left < nr.left) nav.scrollLeft -= nr.left - ar.left + 8;
+  else if (ar.right > nr.right) nav.scrollLeft += ar.right - nr.right + 8;
 }
 
 // ================== XEM TRƯỚC ==================

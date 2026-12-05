@@ -19,6 +19,7 @@
         <a href="#st-sec-stock"><i class="fa-solid fa-boxes-stacked"></i> Kho hàng</a>
         <a href="#st-sec-lock"><i class="fa-solid fa-lock"></i> Mật khẩu</a>
         <a href="#st-sec-cost"><i class="fa-solid fa-eye-low-vision"></i> Giá vốn</a>
+        <a href="#st-sec-backup"><i class="fa-solid fa-database"></i> Sao lưu</a>
         <a href="#server-conn-box" id="st-nav-server" hidden><i class="fa-solid fa-network-wired"></i> Kết nối</a>
       </nav>
       </div>
@@ -253,6 +254,73 @@
           <span class="st-lock-msg" id="st-cost-msg">Quên mật khẩu: trên máy chủ xóa mục "cost_lock" trong lan-config.json rồi khởi động lại server.</span>
           <button type="button" id="st-cost-save" class="qp-btn qp-btn-soft"><i class="fa-solid fa-key"></i> Lưu</button>
         </div>
+      </section>
+
+      <!-- SAO LƯU DỮ LIỆU (js/backup.js, lưu riêng, không dùng nút "Lưu cấu hình") -->
+      <section class="st-card" id="st-sec-backup">
+        <header class="st-card-head">
+          <span class="st-ico green"><i class="fa-solid fa-database"></i></span>
+          <div>
+            <h3>Sao lưu dữ liệu <span class="bk-state" id="bk-state"></span></h3>
+            <p>Mỗi lần sao lưu: toàn bộ dữ liệu (hàng hóa, hóa đơn, bảo hành, khách hàng, công nợ...) vào 1 file <b>.sql</b>; ảnh bảo hành vào 1 file ảnh chung <b>anh_quocvuong.zip</b>, mỗi lần chỉ thêm ảnh mới, ảnh đã xóa trong phần mềm vẫn giữ. Giữ tất cả các bản, không tự xóa.</p>
+          </div>
+        </header>
+
+        <div class="bk-notes" id="bk-notes" hidden></div>
+
+        <div class="bk-tiles">
+          <div class="bk-tile">
+            <span class="bk-tile-label"><i class="fa-regular fa-clock"></i> Lần sao lưu gần nhất</span>
+            <b id="bk-newest">—</b>
+            <small id="bk-newest-sub"></small>
+          </div>
+          <div class="bk-tile">
+            <span class="bk-tile-label"><i class="fa-regular fa-images"></i> File ảnh</span>
+            <b id="bk-images">—</b>
+            <small id="bk-images-sub"></small>
+          </div>
+          <div class="bk-tile">
+            <span class="bk-tile-label"><i class="fa-solid fa-hard-drive"></i> Ổ lưu</span>
+            <b id="bk-disk">—</b>
+            <small id="bk-disk-sub"></small>
+          </div>
+        </div>
+
+        <div class="st-grid">
+          <div class="st-field st-span-2">
+            <label for="set-backup-dir">Thư mục lưu <span class="st-opt">trên máy chủ</span></label>
+            <div class="bk-dir-row">
+              <input type="text" id="set-backup-dir" class="st-input mono" spellcheck="false" placeholder="Để trống = thư mục mặc định" />
+              <button type="button" id="bk-open" class="qp-btn qp-btn-ghost" title="Mở thư mục sao lưu" hidden><i class="fa-regular fa-folder-open"></i> Mở</button>
+            </div>
+            <div class="bk-drives" id="bk-drives" hidden></div>
+            <small class="st-help" id="bk-dir-help">Nên lắp ổ HDD riêng rồi chọn ổ đó (vd <b>E:SaoLuu_QuocVuong</b>): hỏng ổ C vẫn còn dữ liệu. Đổi thư mục thì các bản cũ được chép sang thư mục mới.</small>
+          </div>
+          <div class="st-field">
+            <label for="set-backup-enabled">Tự sao lưu hằng ngày</label>
+            <select id="set-backup-enabled" class="st-input">
+              <option value="1">Bật</option>
+              <option value="0">Tắt</option>
+            </select>
+          </div>
+          <div class="st-field">
+            <label for="set-backup-time">Lúc</label>
+            <select id="set-backup-time" class="st-input"><option value="22:00">22:00</option></select>
+            <small class="st-help">Máy chủ tắt đúng giờ đó thì tự sao lưu bù khi bật lại.</small>
+          </div>
+        </div>
+
+        <div class="st-lock-actions">
+          <span class="st-lock-msg bk-msg" id="bk-msg" role="status"></span>
+          <button type="button" id="bk-save" class="qp-btn qp-btn-ghost" disabled><i class="fa-solid fa-floppy-disk"></i> Lưu</button>
+          <button type="button" id="bk-run" class="qp-btn qp-btn-soft"><i class="fa-solid fa-download"></i> Sao lưu ngay</button>
+        </div>
+
+        <details class="bk-list-wrap" id="bk-list-wrap">
+          <summary>Các bản sao lưu <span class="bk-count" id="bk-count"></span></summary>
+          <div class="bk-list" id="bk-list"></div>
+          <small class="st-help bk-restore-help" id="bk-restore-help"></small>
+        </details>
       </section>
 
       <!-- 5. KẾT NỐI MÁY CHỦ (chỉ hiện trên PC không phải máy chủ) -->
