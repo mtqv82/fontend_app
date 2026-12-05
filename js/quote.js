@@ -10,7 +10,7 @@ import {
 } from "./api/quotations.js";
 import { escapeHtml, fmtMoney, parseMoney, moneyToWords } from "./utils/utils.js";
 import { showCustomAlert, showConfirm } from "./alert.js";
-import { SLOTS, slotOf, slotForCategory, detectSpec, specLabel, checkBuild, norm, incompatReason } from "./quote/compat.js";
+import { SLOTS, slotOf, slotForCategory, slotHasCategory, canonCategory, detectSpec, specLabel, checkBuild, norm, incompatReason } from "./quote/compat.js";
 import { openPicker } from "./quote/quote-picker.js";
 import { printQuote } from "./quote/quote-print.js";
 import { cart, addToCart, renderCart, COND_WARRANTY } from "./pos/pos-cart.js";
@@ -227,12 +227,12 @@ function itemHtml(it) {
 const COUNT_SLOTS = ["cpu", "main", "ram", "vga", "ssd", "psu"];
 function compatCounts() {
   const counts = {};
-  if (!products.length || !st.items.some((i) => ["CPU", "Mainboard", "RAM"].includes(i.category))) return counts;
+  if (!products.length || !st.items.some((i) => ["CPU", "Mainboard", "RAM"].includes(canonCategory(i.category)))) return counts;
   for (const key of COUNT_SLOTS) {
     if (st.items.some((i) => i.slot === key)) continue;
-    const cats = slotOf(key).cats;
+    const slot = slotOf(key);
     counts[key] = products.filter(
-      (p) => cats.includes(p.category) && Number(p.stock) > 0 && !incompatReason({ name: p.name, category: p.category, slot: key }, st.items, null)?.hard,
+      (p) => slotHasCategory(slot, p.category) && Number(p.stock) > 0 && !incompatReason({ name: p.name, category: p.category, slot: key }, st.items, null)?.hard,
     ).length;
   }
   return counts;

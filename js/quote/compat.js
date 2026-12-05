@@ -26,8 +26,19 @@ export const SLOTS = [
   { key: "other", label: "Món khác (laptop, máy bộ, bàn ghế...)", cats: null, icon: "fa-box", multi: true },
 ];
 export const slotOf = (key) => SLOTS.find((s) => s.key === key);
+
+// Loại trong kho có thể ghi khác hoa / thường, có / không dấu ("Ram", "RAM ", "Màn Hình", nhập từ Excel)
+// -> quy về tên chuẩn bên trên. Trang Kho cũng lọc kiểu này, nên Kho thấy món nào thì Báo giá cũng thấy món đó.
+const catKey = (c) => norm(c).replace(/\s+/g, " ").trim();
+const KNOWN_CATS = new Map(
+  [...SLOTS.flatMap((s) => s.cats || []), "Case đồng bộ", "Laptop"].map((c) => [catKey(c), c]),
+);
+KNOWN_CATS.set("case", "Vỏ Case"); // loại mặc định "Case" là vỏ case
+export const canonCategory = (cat) => KNOWN_CATS.get(catKey(cat)) || String(cat ?? "").trim();
+/** Món thuộc ô này không (ô "Món khác" nhận mọi món) */
+export const slotHasCategory = (slot, cat) => !slot?.cats || slot.cats.includes(canonCategory(cat));
 export function slotForCategory(cat) {
-  return (SLOTS.find((s) => s.cats && s.cats.includes(cat)) || slotOf("other")).key;
+  return (SLOTS.find((s) => s.cats && slotHasCategory(s, cat)) || slotOf("other")).key;
 }
 
 // ---------------- Socket / chipset ----------------
@@ -186,7 +197,7 @@ function parseSsd(n) {
 /** Nhận diện thông số 1 món theo danh mục + tên */
 export function detectSpec(item) {
   const n = norm(item.name);
-  switch (item.category) {
+  switch (canonCategory(item.category)) {
     case "CPU": return parseCpu(n);
     case "Mainboard": return parseMain(n);
     case "RAM": return parseRam(n);
@@ -324,7 +335,7 @@ export function checkBuild(items) {
 
   // --- Nguồn
   const drives = list.filter((x) => ["ssd", "hdd"].includes(x.spec.kind)).reduce((s, x) => s + (Number(x.qty) || 1), 0);
-  const fans = list.filter((x) => x.category === "Fan led").reduce((s, x) => s + (Number(x.qty) || 1), 0);
+  const fans = list.filter((x) => canonCategory(x.category) === "Fan led").reduce((s, x) => s + (Number(x.qty) || 1), 0);
   const vgaW = vgas.reduce((s, v) => s + v.spec.watt * (Number(v.qty) || 1), 0);
   let power = null;
   if (isBuild) {

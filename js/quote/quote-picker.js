@@ -1,6 +1,6 @@
 // HỘP CHỌN HÀNG cho 1 ô linh kiện: tìm không dấu, lọc còn hàng, đánh dấu món không tương thích
 import { escapeHtml, fmtMoney } from "../utils/utils.js";
-import { norm, slotOf, detectSpec, specLabel, incompatReason } from "./compat.js";
+import { norm, slotOf, slotHasCategory, canonCategory, detectSpec, specLabel, incompatReason } from "./compat.js";
 
 const e = escapeHtml;
 let prefs = { inStock: true, hideBad: true, sort: "price" };
@@ -12,8 +12,8 @@ let prefs = { inStock: true, hideBad: true, sort: "price" };
 export function openPicker({ slotKey, products, items, priceOf, replaceSlot }) {
   return new Promise((resolve) => {
     const slot = slotKey ? slotOf(slotKey) : null;
-    const pool = products.filter((p) => !slot?.cats || slot.cats.includes(p.category));
-    const cats = [...new Set(pool.map((p) => p.category).filter(Boolean))];
+    const pool = products.filter((p) => slotHasCategory(slot, p.category));
+    const cats = [...new Set(pool.map((p) => canonCategory(p.category)).filter(Boolean))];
     let cat = "";
     let rows = [];
     let focus = 0;
@@ -59,7 +59,7 @@ export function openPicker({ slotKey, products, items, priceOf, replaceSlot }) {
     const render = () => {
       const tokens = norm(qInput.value).split(/\s+/).filter(Boolean);
       rows = pool.filter((p) => {
-        if (cat && p.category !== cat) return false;
+        if (cat && canonCategory(p.category) !== cat) return false;
         if (prefs.inStock && !(Number(p.stock) > 0)) return false;
         if (prefs.hideBad && isBad(p)) return false;
         if (!tokens.length) return true;
