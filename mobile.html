@@ -2,140 +2,173 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-    />
-    <title>App Kỹ Thuật - QVPC</title>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="QV Kỹ thuật" />
+    <title>Kỹ thuật - Quốc Vượng</title>
+    <link rel="icon" href="./assets/logo.png" />
+    <link rel="apple-touch-icon" href="./assets/logo.png" />
     <link rel="stylesheet" href="./vendor/fontawesome/css/all.min.css" />
-    <script src="./vendor/html5-qrcode.min.js"></script>
-
-    <!-- Nhúng file CSS -->
     <link rel="stylesheet" href="./css/mobile.css" />
+    <!-- Thư viện quét mã (html5-qrcode) chỉ tải khi bấm quét lần đầu: js/mobile/scanner.js -->
   </head>
   <body>
-    <!-- TOAST THÔNG BÁO -->
-    <div id="toast-container">
-      <i class="fa-solid fa-circle-check"></i>
-      <span id="toast-msg">Thành công!</span>
+    <div id="toast" class="m-toast" role="status" aria-live="polite"></div>
+    <div id="net-banner" class="m-net" hidden>
+      <i class="fa-solid fa-wifi"></i> Mất kết nối máy tính, đang thử lại…
     </div>
 
-    <!-- MÀN HÌNH 1: DANH SÁCH -->
-    <div id="view-list">
-      <header style="margin: -16px -16px 16px -16px">
-        <h1>
-          <i class="fa-solid fa-screwdriver-wrench"></i> Danh sách Phiếu chờ
-        </h1>
-        <button class="btn-icon" onclick="loadTickets()">
+    <!-- ============ MÀN HÌNH 1: DANH SÁCH PHIẾU ============ -->
+    <section id="view-list" class="m-view">
+      <header class="m-top">
+        <img class="m-logo" src="./assets/logo.png" alt="" />
+        <div class="m-top-text">
+          <small>Quốc Vượng · Kỹ thuật</small>
+          <h1>Phiếu bảo hành</h1>
+        </div>
+        <span id="live-dot" class="m-live" title="Đang kết nối máy tính…"></span>
+        <button type="button" class="m-icon-btn" id="btn-reload" aria-label="Tải lại danh sách">
           <i class="fa-solid fa-rotate-right"></i>
         </button>
       </header>
-      <div id="ticket-container">
-        <div style="text-align: center; padding: 40px; color: #64748b">
-          <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
-        </div>
-      </div>
-    </div>
 
-    <!-- MÀN HÌNH 2: XỬ LÝ -->
-    <div id="view-detail">
-      <header style="margin: -16px -16px 16px -16px">
-        <button class="btn-icon" onclick="backToList()">
-          <i class="fa-solid fa-arrow-left"></i>
-        </button>
-        <h1 id="detail-title">Xử lý: ---</h1>
-        <div style="width: 36px"></div>
-      </header>
-
-      <form id="tech-form">
-        <div class="form-section">
-          <div class="section-title">
-            <i class="fa-solid fa-laptop-medical"></i> Cập nhật thông tin
-          </div>
-
-          <div class="form-group">
-            <label>Sản phẩm & Model</label>
-            <input
-              type="text"
-              id="tech-product"
-              placeholder="VD: Laptop Asus TUF F15..."
-            />
-          </div>
-
-          <div class="form-group">
-            <label>Số Serial / Service Tag</label>
-            <div class="input-wrapper">
-              <input
-                type="text"
-                id="tech-serial"
-                placeholder="Nhập hoặc quét mã..."
-              />
-              <button type="button" class="btn-scan" onclick="startScanner()">
-                <i class="fa-solid fa-barcode"></i>
-              </button>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label>Tình trạng lỗi</label>
-            <textarea
-              id="tech-issue"
-              rows="2"
-              placeholder="Ví dụ: Bật không lên nguồn..."
-            ></textarea>
-          </div>
-
-          <div class="form-group">
-            <label>Phương án xử lý (Kỹ thuật Note)</label>
-            <textarea
-              id="tech-note"
-              rows="2"
-              placeholder="Ví dụ: Đã thay IC nguồn, test ok..."
-            ></textarea>
-          </div>
-        </div>
-
-        <div class="form-section">
-          <div class="section-title">
-            <i class="fa-regular fa-images"></i> Đính kèm Hình ảnh
-          </div>
-          <div id="preview-grid"></div>
-          <input type="file" id="file-input" accept="image/*" multiple />
-          <div
-            class="btn-camera"
-            onclick="document.getElementById('file-input').click()"
-          >
-            <i class="fa-solid fa-camera"></i>
-            <span>Bấm để Chụp / Chọn ảnh (<span id="img-count">0</span>)</span>
-          </div>
-        </div>
-
-        <div class="bottom-bar">
-          <button
-            type="button"
-            class="btn-submit"
-            id="btn-submit"
-            onclick="submitTicket()"
-          >
-            <i class="fa-solid fa-paper-plane"></i> Lưu Thông tin & Gửi Ảnh
+      <div class="m-tools">
+        <div class="m-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input
+            id="q"
+            type="search"
+            placeholder="Tìm mã phiếu, khách, SĐT, máy, serial…"
+            enterkeyhint="search"
+            autocomplete="off"
+          />
+          <button type="button" id="btn-q-clear" class="m-search-btn" aria-label="Xóa ô tìm" hidden>
+            <i class="fa-solid fa-circle-xmark"></i>
+          </button>
+          <button type="button" id="btn-q-scan" class="m-search-btn scan" aria-label="Quét mã để tìm phiếu">
+            <i class="fa-solid fa-barcode"></i>
           </button>
         </div>
-      </form>
-    </div>
-
-    <!-- MÀN HÌNH 3: CAMERA -->
-    <div id="scanner-container">
-      <div class="scanner-header">
-        <h3 style="font-size: 16px">Đưa mã vạch vào khung</h3>
-        <button class="btn-icon" onclick="stopScanner()">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+        <div id="chips" class="m-chips" role="tablist" aria-label="Lọc theo trạng thái"></div>
       </div>
-      <div class="scanner-body"><div id="reader"></div></div>
+
+      <main id="list" class="m-list" aria-live="polite"></main>
+    </section>
+
+    <!-- ============ MÀN HÌNH 2: XỬ LÝ PHIẾU ============ -->
+    <section id="view-detail" class="m-view" hidden>
+      <header class="m-top">
+        <button type="button" class="m-icon-btn" id="btn-back" aria-label="Quay lại danh sách">
+          <i class="fa-solid fa-arrow-left"></i>
+        </button>
+        <div class="m-top-text">
+          <small>Phiếu bảo hành</small>
+          <h1 id="d-code">---</h1>
+        </div>
+        <span id="d-badge" class="m-badge"></span>
+      </header>
+
+      <main class="m-detail">
+        <div id="d-info" class="m-card m-info"></div>
+
+        <div class="m-card">
+          <div class="m-card-title"><i class="fa-solid fa-list-check"></i> Trạng thái</div>
+          <div id="d-status" class="m-status-pick" role="radiogroup" aria-label="Trạng thái phiếu"></div>
+        </div>
+
+        <form id="tech-form" class="m-card" autocomplete="off">
+          <div class="m-card-title"><i class="fa-solid fa-screwdriver-wrench"></i> Thông tin kỹ thuật</div>
+          <label class="m-field">
+            <span>Sản phẩm / Model</span>
+            <input type="text" id="f-product" placeholder="VD: Laptop Asus TUF F15…" />
+          </label>
+          <label class="m-field">
+            <span>Số Serial / Service Tag</span>
+            <span class="m-input-btn">
+              <input type="text" id="f-serial" placeholder="Nhập hoặc quét mã…" autocapitalize="characters" />
+              <button type="button" id="btn-scan-serial" aria-label="Quét mã serial">
+                <i class="fa-solid fa-barcode"></i>
+              </button>
+            </span>
+          </label>
+          <label class="m-field">
+            <span>Tình trạng lỗi</span>
+            <textarea id="f-issue" rows="2" placeholder="VD: Bật không lên nguồn…"></textarea>
+          </label>
+          <label class="m-field">
+            <span>Ghi chú kỹ thuật (phương án xử lý)</span>
+            <textarea id="f-note" rows="3" placeholder="VD: Đã thay IC nguồn, test ổn…"></textarea>
+          </label>
+        </form>
+
+        <div class="m-card">
+          <div class="m-card-title">
+            <i class="fa-regular fa-images"></i> Hình ảnh <span id="img-sum" class="m-card-sub"></span>
+          </div>
+          <div id="gallery" class="m-gallery"></div>
+          <div class="m-photo-btns">
+            <label class="m-photo-btn">
+              <input type="file" id="file-camera" accept="image/*" capture="environment" hidden />
+              <i class="fa-solid fa-camera"></i> Chụp ảnh
+            </label>
+            <label class="m-photo-btn alt">
+              <input type="file" id="file-pick" accept="image/*" multiple hidden />
+              <i class="fa-regular fa-image"></i> Chọn từ máy
+            </label>
+          </div>
+        </div>
+      </main>
+
+      <footer class="m-bottom">
+        <button type="button" id="btn-save" class="m-save" disabled>
+          <i class="fa-solid fa-floppy-disk"></i> <span>Chưa có thay đổi</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- ============ QUÉT MÃ BẰNG CAMERA (chỉ khi trình duyệt cho mở camera trực tiếp) ============ -->
+    <div id="scanner" class="m-scanner" hidden>
+      <div class="m-scanner-top">
+        <b>Đưa mã vạch / QR vào khung</b>
+        <button type="button" class="m-icon-btn" id="btn-scan-close" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="m-scanner-body">
+        <div id="reader"></div>
+        <p id="scan-msg" class="m-scanner-msg"></p>
+      </div>
+      <label class="m-scanner-photo">
+        <input type="file" id="scan-photo-live" accept="image/*" capture="environment" hidden />
+        <i class="fa-solid fa-camera"></i> Chụp ảnh mã thay vì quét
+      </label>
+    </div>
+    <input type="file" id="scan-photo" accept="image/*" capture="environment" hidden />
+    <div id="reader-file" hidden></div>
+
+    <!-- ============ XEM ẢNH TO ============ -->
+    <div id="viewer" class="m-viewer" hidden>
+      <div class="m-viewer-top">
+        <span id="viewer-count"></span>
+        <button type="button" class="m-icon-btn" id="btn-viewer-close" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <img id="viewer-img" alt="" />
+      <button type="button" class="m-viewer-nav prev" id="btn-viewer-prev" aria-label="Ảnh trước"><i class="fa-solid fa-chevron-left"></i></button>
+      <button type="button" class="m-viewer-nav next" id="btn-viewer-next" aria-label="Ảnh sau"><i class="fa-solid fa-chevron-right"></i></button>
     </div>
 
-    <!-- Nhúng file JS -->
-    <script type="module" src="./js/mobile/mobile.js    "></script>
+    <!-- ============ HỘP XÁC NHẬN ============ -->
+    <div id="sheet" class="m-sheet" hidden>
+      <div class="m-sheet-box" role="alertdialog" aria-modal="true" aria-labelledby="sheet-title">
+        <b id="sheet-title"></b>
+        <p id="sheet-text"></p>
+        <div class="m-sheet-btns">
+          <button type="button" id="sheet-no" class="m-btn ghost"></button>
+          <button type="button" id="sheet-yes" class="m-btn danger"></button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./js/mobile/mobile.js"></script>
   </body>
 </html>

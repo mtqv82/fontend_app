@@ -68,8 +68,9 @@ export async function updateWarrantyStatus(id, status) {
 
 export async function uploadWarrantyImage(ticketCode, file) {
   const formData = new FormData();
-  formData.append("image", file);
+  // ticket_code phải đứng TRƯỚC ảnh: máy chủ đặt tên file theo mã phiếu ngay khi nhận ảnh (sai thứ tự -> tên "UNK")
   formData.append("ticket_code", ticketCode);
+  formData.append("image", file);
 
   const res = await fetch(`${API_URL}/warranties/upload-image`, {
     method: "POST",
