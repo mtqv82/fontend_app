@@ -4,7 +4,7 @@ import { bindMoneyInput } from "./pos-debt-pay.js";
 
 export let cart = [];
 const SHOW_PROFIT = "qv_pos_show_profit";
-const COND_WARRANTY = { "Mới 100%": "24 Tháng", "Like New 99%": "12 Tháng", "Hàng Cũ (2nd)": "1 Tháng" };
+export const COND_WARRANTY = { "Mới 100%": "24 Tháng", "Like New 99%": "12 Tháng", "Hàng Cũ (2nd)": "1 Tháng" };
 
 const changed = () => window.dispatchEvent(new Event("posCartChanged"));
 

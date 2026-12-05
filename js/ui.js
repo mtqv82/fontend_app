@@ -3,6 +3,7 @@ import { loadAndRenderTable } from "./product.js";
 import { loadAndRenderCustomers } from "./customer.js";
 import { refreshPurchasePage } from "./purchase.js";
 import { refreshDashboard } from "./dashboard.js";
+import { refreshQuotePage } from "./quote.js";
 export function initMenuNavigation() {
   const menuItems = document.querySelectorAll(".menu-item");
   const pages = document.querySelectorAll(".page-section");
@@ -34,6 +35,8 @@ export function initMenuNavigation() {
         refreshPurchasePage();
       } else if (targetId === "page-dashboard") {
         refreshDashboard();
+      } else if (targetId === "page-quotes") {
+        refreshQuotePage();
       }
     });
   });

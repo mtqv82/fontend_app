@@ -19,6 +19,7 @@ import { updateServerHeaderInfo } from "./manager.js";
 import { loadDashboardHTML } from "./dashboard.js";
 import { showCustomAlert } from "./alert.js";
 import { loadPurchaseHTML } from "./purchase.js";
+import { loadQuoteHTML } from "./quote.js";
 
 // Máy chủ từ chối vì thiếu/sai mã kết nối -> nhắc 1 lần
 let authWarned = false;
@@ -45,6 +46,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     loadDashboardHTML(),
     loadSettingsHTML(),
     loadPurchaseHTML(),
+    loadQuoteHTML(),
   ]);
 
   // Bước 2: các modal gắn sự kiện vào nút nằm trong khung trang ở bước 1

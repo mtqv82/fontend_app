@@ -1,0 +1,122 @@
+<div class="qt-page">
+  <!-- Thanh trên -->
+  <div class="qt-top">
+    <div class="qp-seg qt-tabs">
+      <button type="button" class="active" data-qt-view="build"><i class="fa-solid fa-screwdriver-wrench"></i> Báo giá / Build PC</button>
+      <button type="button" data-qt-view="saved"><i class="fa-solid fa-folder-open"></i> Báo giá đã lưu <span id="qt-saved-count"></span></button>
+    </div>
+    <div id="qt-editing" class="qt-editing"></div>
+    <span class="qt-spacer"></span>
+    <div class="qp-seg" title="Bảng giá dùng để tính">
+      <button type="button" class="active" data-qt-price="retail">Giá lẻ</button>
+      <button type="button" data-qt-price="dealer">Giá thợ</button>
+    </div>
+    <button type="button" class="qp-btn qp-btn-ghost" id="qt-btn-new"><i class="fa-solid fa-file-circle-plus"></i> Báo giá mới</button>
+  </div>
+
+  <!-- ================= SOẠN BÁO GIÁ ================= -->
+  <div id="qt-view-build" class="qt-build">
+    <div class="qt-main">
+      <div class="qt-meta">
+        <label class="qt-field qt-f-title">
+          <span>Tên cấu hình / tiêu đề</span>
+          <input type="text" id="qt-title" placeholder="VD: PC Gaming i5 12400F + RTX 3050" maxlength="255" />
+        </label>
+        <label class="qt-field">
+          <span>Khách hàng</span>
+          <div class="qt-cus-wrap">
+            <input type="text" id="qt-cus-name" placeholder="Tên khách" autocomplete="off" />
+            <div id="qt-cus-suggest" class="qt-suggest" hidden></div>
+          </div>
+        </label>
+        <label class="qt-field">
+          <span>Số điện thoại</span>
+          <input type="text" id="qt-cus-phone" placeholder="09xx..." inputmode="tel" autocomplete="off" />
+        </label>
+      </div>
+
+      <div class="qt-slots-head">
+        <b>Linh kiện</b>
+        <small>Bấm <i class="fa-solid fa-plus"></i> ở từng dòng để chọn hàng trong kho · giá và số lượng sửa trực tiếp</small>
+        <span class="qt-spacer"></span>
+        <button type="button" class="qp-btn qp-btn-soft qp-btn-sm" id="qt-btn-search-any"><i class="fa-solid fa-magnifying-glass"></i> Tìm món bất kỳ</button>
+        <button type="button" class="qp-btn qp-btn-soft qp-btn-sm" id="qt-btn-add-custom"><i class="fa-solid fa-pen-to-square"></i> Thêm dòng tự nhập</button>
+      </div>
+      <div id="qt-slots" class="qt-slots"></div>
+    </div>
+
+    <aside class="qt-side">
+      <div class="qt-card">
+        <div class="qt-card-head">
+          <b><i class="fa-solid fa-circle-check"></i> Kiểm tra tương thích</b>
+          <span id="qt-compat-badge" class="qt-badge"></span>
+        </div>
+        <div id="qt-power" class="qt-power" hidden></div>
+        <div id="qt-checks" class="qt-checks"></div>
+      </div>
+
+      <div class="qt-card qt-total-card">
+        <div class="qt-card-head"><b><i class="fa-solid fa-calculator"></i> Tính giá</b>
+          <button type="button" class="qp-icon-btn" id="qt-toggle-profit" title="Hiện/ẩn giá vốn & lãi (chỉ xem trên máy)"><i class="fa-solid fa-eye-slash"></i></button>
+        </div>
+        <div class="qt-row"><span>Tạm tính (<span id="qt-count">0</span> món)</span><b id="qt-subtotal">0</b></div>
+        <div class="qt-row">
+          <span>Giảm giá</span>
+          <div class="qt-disc">
+            <input type="text" id="qt-discount" value="0" inputmode="numeric" />
+            <div class="qp-seg qt-disc-mode">
+              <button type="button" class="active" data-disc="amount">đ</button>
+              <button type="button" data-disc="percent">%</button>
+            </div>
+          </div>
+        </div>
+        <div class="qt-row">
+          <span>VAT</span>
+          <div class="qt-vat"><input type="number" id="qt-vat" value="0" min="0" max="100" step="1" /> %</div>
+        </div>
+        <div class="qt-row qt-grand"><span>TỔNG CỘNG</span><b id="qt-total">0 ₫</b></div>
+        <div class="qt-words" id="qt-words"></div>
+        <div class="qt-profit" id="qt-profit" hidden>
+          <div class="qt-row"><span>Giá vốn</span><span id="qt-cost">0</span></div>
+          <div class="qt-row"><span>Lãi dự kiến</span><b id="qt-margin">0</b></div>
+        </div>
+        <label class="qt-field">
+          <span>Ghi chú trên báo giá</span>
+          <textarea id="qt-note" rows="2" placeholder="VD: Giá đã gồm công lắp ráp, cài Win. Bảo hành 1 đổi 1 trong 7 ngày."></textarea>
+        </label>
+        <div class="qt-actions">
+          <button type="button" class="qp-btn qp-btn-primary" id="qt-btn-save"><i class="fa-solid fa-floppy-disk"></i> Lưu báo giá</button>
+          <button type="button" class="qp-btn qp-btn-soft" id="qt-btn-print"><i class="fa-solid fa-print"></i> In báo giá</button>
+          <button type="button" class="qp-btn qp-btn-soft" id="qt-btn-copy"><i class="fa-regular fa-copy"></i> Copy gửi Zalo</button>
+          <button type="button" class="qp-btn qp-btn-soft" id="qt-btn-to-pos"><i class="fa-solid fa-cart-arrow-down"></i> Chuyển sang bán hàng</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ================= ĐÃ LƯU ================= -->
+  <div id="qt-view-saved" class="qt-saved" hidden>
+    <div class="qt-saved-bar">
+      <div class="qp-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="qt-saved-search" placeholder="Tìm mã báo giá, tên cấu hình, khách, SĐT..." autocomplete="off" />
+      </div>
+    </div>
+    <div class="qt-table-wrap">
+      <table class="qp-table">
+        <thead>
+          <tr>
+            <th style="width: 130px">Mã</th>
+            <th style="width: 110px">Ngày</th>
+            <th>Cấu hình</th>
+            <th>Khách hàng</th>
+            <th style="text-align: right">Tổng tiền</th>
+            <th style="width: 140px">Trạng thái</th>
+            <th style="width: 150px"></th>
+          </tr>
+        </thead>
+        <tbody id="qt-saved-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
