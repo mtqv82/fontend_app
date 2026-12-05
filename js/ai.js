@@ -33,6 +33,8 @@ let chats = [];
 let activeId = null;
 let busy = null; // AbortController khi đang trả lời
 let conf = null;
+let staleServer = false;
+const STALE_MSG = "Server đang chạy bản cũ. Hãy tắt hẳn server (cửa sổ đen node) rồi mở lại phần mềm, sau đó nhấn Ctrl+Shift+R.";
 
 // ---------- Lưu trữ ----------
 function loadChats() {
@@ -199,6 +201,7 @@ function renderLog(scroll = true) {
       <div class="ai-welcome-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
       <h3>Hỏi gì về cửa hàng cũng được</h3>
       <p>Trợ lý đọc số liệu bán hàng, kho, công nợ, bảo hành, nhập hàng để trả lời và gợi ý việc nên làm.</p>
+      ${staleServer ? `<p class="ai-warn"><i class="fa-solid fa-rotate"></i> ${STALE_MSG}</p>` : ""}
       ${conf && !anyKey() ? `<p class="ai-warn"><i class="fa-solid fa-key"></i> Chưa nhập API key. <button type="button" class="qp-btn qp-btn-sm qp-btn-primary" data-open-settings>Nhập key</button></p>` : ""}
     </div>`;
     renderQuick(true);
@@ -347,6 +350,9 @@ function autoGrow() {
 async function loadConf() {
   try {
     conf = await getAiConfig();
+    // Server cũ (chưa khởi động lại sau khi cập nhật) trả cấu hình kiểu cũ, không có mục claude/openai
+    staleServer = !conf?.claude || !conf?.openai;
+    if (staleServer) conf = null;
   } catch {
     conf = null;
   }
@@ -417,7 +423,7 @@ function fillSettings(keepModels = false) {
 
 async function openSettings() {
   if (!conf) await loadConf();
-  if (!conf) return showCustomAlert("Không đọc được cài đặt AI. Hãy khởi động lại server.", "error");
+  if (!conf) return showCustomAlert(staleServer ? STALE_MSG : "Không đọc được cài đặt AI. Hãy khởi động lại server.", "error");
   fillSettings();
   setMsgIn("claude", "");
   setMsgIn("openai", "");
