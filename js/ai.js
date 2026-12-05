@@ -417,6 +417,7 @@ function fillSettings(keepModels = false) {
   fld("claude", "model").value = conf.claude.model;
   fld("claude", "effort").value = conf.claude.effort;
   setOpenAiModels(kept, conf.openai.model);
+  fld("openai", "effort").value = conf.openai.effort || "";
   fld("openai", "price_in").value = conf.openai.price_in || "";
   fld("openai", "price_out").value = conf.openai.price_out || "";
 }
@@ -440,8 +441,8 @@ function collect(extra = {}) {
     const x = { model: fld(p, "model").value, balance_usd: Number(fld(p, "balance_usd").value) || 0 };
     const key = fld(p, "api_key").value.trim();
     if (key) x.api_key = key;
-    if (p === "claude") x.effort = fld(p, "effort").value;
-    else {
+    x.effort = fld(p, "effort").value;
+    if (p === "openai") {
       x.price_in = Number(fld(p, "price_in").value) || 0;
       x.price_out = Number(fld(p, "price_out").value) || 0;
     }

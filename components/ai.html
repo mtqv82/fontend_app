@@ -96,6 +96,16 @@
             <span>Model <button type="button" class="ai-link" data-load-models title="Tải danh sách model của tài khoản"><i class="fa-solid fa-rotate"></i> tải danh sách</button></span>
             <select data-f="model"><option value="">— Lưu key rồi bấm "tải danh sách" —</option></select>
           </label>
+          <label class="ai-set-field">
+            <span>Mức suy nghĩ</span>
+            <select data-f="effort">
+              <option value="">Mặc định của model</option>
+              <option value="none">Không suy nghĩ — nhanh nhất</option>
+              <option value="low">Thấp</option>
+              <option value="medium">Vừa</option>
+              <option value="high">Cao — kỹ, chậm hơn</option>
+            </select>
+          </label>
           <div class="ai-set-row2">
             <label class="ai-set-field">
               <span>Giá vào ($/1 triệu token)</span>
