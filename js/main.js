@@ -1,3 +1,4 @@
+import { initAppLock } from "./app-lock.js";
 import { initMenuNavigation } from "./ui.js";
 import {
   loadAndRenderTable,
@@ -34,6 +35,7 @@ window.addEventListener("qv-auth-required", () => {
 });
 
 document.addEventListener("DOMContentLoaded", async () => {
+  initAppLock(); // khóa màn hình trước tiên
   initMenuNavigation();
   updateServerHeaderInfo();
   setInterval(updateServerHeaderInfo, 30000);

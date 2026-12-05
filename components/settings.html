@@ -17,6 +17,7 @@
         <a href="#st-sec-contact"><i class="fa-solid fa-phone"></i> Liên hệ</a>
         <a href="#st-sec-print"><i class="fa-solid fa-print"></i> Mẫu in</a>
         <a href="#st-sec-stock"><i class="fa-solid fa-boxes-stacked"></i> Kho hàng</a>
+        <a href="#st-sec-lock"><i class="fa-solid fa-lock"></i> Mật khẩu</a>
         <a href="#server-conn-box" id="st-nav-server" hidden><i class="fa-solid fa-network-wired"></i> Kết nối</a>
       </nav>
       </div>
@@ -171,6 +172,47 @@
           <span>sản phẩm trở xuống</span>
         </div>
         <small class="st-err" data-err-for="set-low-stock"></small>
+      </section>
+
+      <!-- MẬT KHẨU VÀO APP (lưu riêng, không dùng nút "Lưu cấu hình") -->
+      <section class="st-card" id="st-sec-lock">
+        <header class="st-card-head">
+          <span class="st-ico slate"><i class="fa-solid fa-lock"></i></span>
+          <div>
+            <h3>Mật khẩu vào app</h3>
+            <p>Hỏi mật khẩu mỗi lần mở app, tránh khách tự mở xem giá. Bấm ổ khóa ở góc dưới thanh menu (hoặc Ctrl+L) để khóa ngay.</p>
+          </div>
+        </header>
+        <div class="st-lock-grid">
+          <div class="st-field">
+            <label for="set-lock-current">Mật khẩu hiện tại *</label>
+            <input type="password" id="set-lock-current" class="st-input" autocomplete="current-password" />
+          </div>
+          <div class="st-field">
+            <label for="set-lock-new">Mật khẩu mới</label>
+            <input type="password" id="set-lock-new" class="st-input" placeholder="Để trống nếu không đổi" autocomplete="new-password" />
+          </div>
+          <div class="st-field">
+            <label for="set-lock-new2">Nhập lại mật khẩu mới</label>
+            <input type="password" id="set-lock-new2" class="st-input" autocomplete="new-password" />
+          </div>
+          <div class="st-field">
+            <label for="set-lock-idle">Tự khóa khi không dùng</label>
+            <select id="set-lock-idle" class="st-input">
+              <option value="0">Không tự khóa</option>
+              <option value="3">3 phút</option>
+              <option value="5">5 phút</option>
+              <option value="10">10 phút</option>
+              <option value="15">15 phút</option>
+              <option value="30">30 phút</option>
+              <option value="60">60 phút</option>
+            </select>
+          </div>
+        </div>
+        <div class="st-lock-actions">
+          <span class="st-lock-msg" id="st-lock-msg">Quên mật khẩu: trên máy chủ xóa mục "app_lock" trong lan-config.json rồi khởi động lại server.</span>
+          <button type="button" id="st-lock-save" class="qp-btn qp-btn-soft"><i class="fa-solid fa-key"></i> Lưu mật khẩu</button>
+        </div>
       </section>
 
       <!-- 5. KẾT NỐI MÁY CHỦ (chỉ hiện trên PC không phải máy chủ) -->

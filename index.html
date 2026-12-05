@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="./css/warranty_add.css" />
     <link rel="stylesheet" href="./css/warranty-v2.css" />
     <link rel="stylesheet" href="./css/quote.css" />
+    <link rel="stylesheet" href="./css/app-lock.css" />
     <link rel="stylesheet" href="./css/purchase.css" />
     <link rel="stylesheet" href="./css/inventory.css" />
     <link rel="stylesheet" href="./css/dashboard.css" />
@@ -27,6 +28,34 @@
   </head>
 
   <body>
+    <!-- MÀN HÌNH KHÓA: hiện sẵn khi mở app, chỉ ẩn khi nhập đúng mật khẩu (js/app-lock.js) -->
+    <div id="app-lock" class="al-overlay" role="dialog" aria-modal="true" aria-label="Mật khẩu vào app">
+      <div class="al-box">
+        <img src="./assets/logo.png" alt="" class="al-logo" />
+        <h2 class="al-title" id="al-title">Máy tính Quốc Vượng</h2>
+        <p class="al-sub" id="al-sub">Đang kết nối máy chủ...</p>
+        <form id="al-form" class="al-form" autocomplete="off" hidden>
+          <div class="al-pass">
+            <i class="fa-solid fa-lock"></i>
+            <input type="password" id="al-pass" placeholder="Mật khẩu" autocomplete="current-password" />
+            <button type="button" class="al-eye" data-al-eye="al-pass" tabindex="-1" title="Hiện / ẩn"><i class="fa-solid fa-eye"></i></button>
+          </div>
+          <div class="al-pass" id="al-pass2-row" hidden>
+            <i class="fa-solid fa-lock"></i>
+            <input type="password" id="al-pass2" placeholder="Nhập lại mật khẩu" autocomplete="new-password" />
+          </div>
+          <div class="al-err" id="al-err" role="alert"></div>
+          <button type="submit" class="al-btn" id="al-submit">Mở khóa</button>
+        </form>
+        <div id="al-conn" class="al-form" hidden>
+          <input type="text" id="al-server" class="al-input" placeholder="Địa chỉ máy chủ, VD 192.168.1.2:3456" spellcheck="false" />
+          <input type="password" id="al-key" class="al-input" placeholder="Mã kết nối PC (xem trong Cài đặt trên máy chủ)" spellcheck="false" />
+          <div class="al-err" id="al-conn-err"></div>
+          <button type="button" class="al-btn" id="al-conn-save">Lưu &amp; thử lại</button>
+        </div>
+        <small class="al-foot" id="al-foot"></small>
+      </div>
+    </div>
     <div class="app-container">
       <!-- SIDEBAR -->
       <aside class="sidebar">
@@ -99,6 +128,7 @@
             <h4>Trịnh Quốc Vượng</h4>
             <p>Created by Mạnh Hùng</p>
           </div>
+          <button type="button" id="btn-app-lock" class="sb-lock" title="Khóa app (Ctrl+L)"><i class="fa-solid fa-lock"></i></button>
         </div>
       </aside>
 

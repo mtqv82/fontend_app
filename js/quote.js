@@ -1,4 +1,4 @@
-// TRANG BÁO GIÁ / BUILD PC: chọn linh kiện theo ô, kiểm tra tương thích, tính giá, lưu / in / gửi Zalo / chuyển sang bán hàng
+// TRANG BÁO GIÁ / BUILD PC: chọn linh kiện theo ô, kiểm tra tương thích, tính giá, lưu / in / chuyển sang bán hàng
 import { fetchProducts } from "./api/products.js";
 import { fetchCustomers } from "./api/customers.js";
 import {
@@ -12,7 +12,7 @@ import { escapeHtml, fmtMoney, parseMoney, moneyToWords } from "./utils/utils.js
 import { showCustomAlert, showConfirm } from "./alert.js";
 import { SLOTS, slotOf, slotForCategory, detectSpec, specLabel, checkBuild, norm } from "./quote/compat.js";
 import { openPicker } from "./quote/quote-picker.js";
-import { printQuote, quoteText } from "./quote/quote-print.js";
+import { printQuote } from "./quote/quote-print.js";
 import { cart, addToCart, renderCart, COND_WARRANTY } from "./pos/pos-cart.js";
 
 const e = escapeHtml;
@@ -103,7 +103,7 @@ function totals() {
   return { sub, cost, disc, vatPct, vatAmount, total: before + vatAmount, count: st.items.reduce((s, it) => s + it.qty, 0) };
 }
 
-/** Dữ liệu gọn để in / copy / lưu */
+/** Dữ liệu gọn để in / lưu */
 function snapshot() {
   const t = totals();
   return {
@@ -523,23 +523,7 @@ function showView(v) {
   if (v === "saved") refreshSaved();
 }
 
-// ---------------- Copy / chuyển bán hàng ----------------
-async function copyText() {
-  const snap = snapshot();
-  if (!snap.items.length) return showCustomAlert("Báo giá chưa có món nào", "warning");
-  const text = await quoteText(snap);
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    const ta = document.createElement("textarea");
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    document.execCommand("copy");
-    ta.remove();
-  }
-  showCustomAlert("Đã copy báo giá — dán vào Zalo/Messenger (Ctrl+V)", "success");
-}
+// ---------------- Chuyển sang bán hàng ----------------
 
 async function toPos() {
   const real = st.items.filter((i) => i.product_id);
@@ -665,7 +649,6 @@ function bindEvents() {
       if (!snap.items.length) return showCustomAlert("Báo giá chưa có món nào", "warning");
       return printQuote(snap);
     }
-    if (t.closest("#qt-btn-copy")) return copyText();
     if (t.closest("#qt-btn-to-pos")) return toPos();
 
     // --- Danh sách đã lưu

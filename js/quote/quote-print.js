@@ -1,4 +1,4 @@
-// In BẢNG BÁO GIÁ (A4) + chữ gửi Zalo
+// In BẢNG BÁO GIÁ (A4)
 import { getSettings } from "../api.js";
 import { escapeHtml, fmtMoney, moneyToWords } from "../utils/utils.js";
 import { printHtml } from "../utils/print.js";
@@ -105,26 +105,3 @@ export async function printQuote(q) {
   });
 }
 
-/** Bản chữ gọn để dán Zalo / Messenger */
-export async function quoteText(q) {
-  const s = await store();
-  const lines = [];
-  lines.push(`BÁO GIÁ – ${s.name || "MÁY TÍNH QUỐC VƯỢNG"}${q.code ? ` (${q.code})` : ""}`);
-  if (q.title) lines.push(q.title);
-  if (q.customer_name) lines.push(`Khách: ${q.customer_name}${q.customer_phone ? " – " + q.customer_phone : ""}`);
-  lines.push("");
-  q.items.forEach((it, i) => {
-    const lbl = it.custom ? "" : `${slotOf(it.slot)?.label?.split(" (")[0] || it.category || ""}: `;
-    const bh = it.warranty ? ` (BH ${it.warranty})` : "";
-    lines.push(`${i + 1}. ${lbl}${it.name}${bh}`);
-    lines.push(`   ${it.qty} x ${fmtMoney(it.price)} = ${fmtMoney(it.qty * it.price)}đ`);
-  });
-  lines.push("------------------");
-  if (q.discount || q.vat_percent) lines.push(`Tiền hàng: ${fmtMoney(q.subtotal)}đ`);
-  if (q.discount) lines.push(`Giảm giá: -${fmtMoney(q.discount)}đ`);
-  if (q.vat_percent) lines.push(`VAT ${q.vat_percent}%: ${fmtMoney(q.vat_amount)}đ`);
-  lines.push(`TỔNG CỘNG: ${fmtMoney(q.total)}đ`);
-  if (q.note) lines.push("", q.note);
-  lines.push("", `Báo giá có hiệu lực ${VALID_DAYS} ngày.${s.phoneSales ? " Liên hệ: " + s.phoneSales : ""}`);
-  return lines.join("\n");
-}
