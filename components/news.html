@@ -1,0 +1,119 @@
+<div class="nw-page">
+  <section class="nw-main">
+    <!-- Thanh trên: chọn chức năng + trạng thái -->
+    <div class="nw-top">
+      <div class="nw-tabs" id="nw-tabs" role="tablist">
+        <button type="button" data-tab="link" class="active" role="tab"><i class="fa-solid fa-link"></i> Phân tích link</button>
+        <button type="button" data-tab="brief" role="tab"><i class="fa-solid fa-newspaper"></i> Bản tin thị trường</button>
+        <button type="button" data-tab="price" role="tab"><i class="fa-solid fa-scale-balanced"></i> So giá shop khác</button>
+      </div>
+      <span class="nw-spacer"></span>
+      <div class="nw-status" id="nw-status"></div>
+    </div>
+
+    <!-- Chưa cài Agent-Reach -->
+    <div class="nw-setup" id="nw-setup" hidden>
+      <div class="nw-setup-head"><i class="fa-solid fa-plug-circle-exclamation"></i> Máy chủ chưa cài Agent-Reach (công cụ đọc web / YouTube / Reddit)</div>
+      <p>Trên <b>máy chủ</b>, mở PowerShell và chạy lần lượt 2 lệnh sau. Cài xong bấm <b>Kiểm tra lại</b>, không cần khởi động lại phần mềm.</p>
+      <div class="nw-cmd"><code>powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</code><button type="button" class="nw-copy-cmd" title="Sao chép"><i class="fa-regular fa-copy"></i></button></div>
+      <div class="nw-cmd"><code>uv tool install https://github.com/Panniantong/Agent-Reach/releases/latest/download/agent-reach.zip</code><button type="button" class="nw-copy-cmd" title="Sao chép"><i class="fa-regular fa-copy"></i></button></div>
+      <button type="button" class="qp-btn qp-btn-sm qp-btn-soft" id="nw-recheck"><i class="fa-solid fa-rotate"></i> Kiểm tra lại</button>
+    </div>
+
+    <!-- 1. PHÂN TÍCH LINK -->
+    <form class="nw-card nw-form" data-form="link" autocomplete="off" novalidate>
+      <div class="nw-field-ico">
+        <i class="fa-solid fa-link"></i>
+        <input type="text" id="nw-url" placeholder="Dán link video YouTube, bài báo, Reddit, trang sản phẩm..." spellcheck="false" />
+      </div>
+      <div class="nw-label">Muốn AI làm gì</div>
+      <div class="nw-chips" id="nw-modes">
+        <button type="button" data-mode="summary" class="on"><i class="fa-solid fa-list-ul"></i> Tóm tắt</button>
+        <button type="button" data-mode="outline"><i class="fa-solid fa-diagram-next"></i> Ý chính theo trình tự</button>
+        <button type="button" data-mode="review"><i class="fa-solid fa-thumbs-up"></i> Ưu / nhược điểm</button>
+        <button type="button" data-mode="factcheck"><i class="fa-solid fa-magnifying-glass-chart"></i> Kiểm chứng thông tin</button>
+        <button type="button" data-mode="business"><i class="fa-solid fa-store"></i> Góc nhìn kinh doanh</button>
+      </div>
+      <div class="nw-row">
+        <input type="text" id="nw-question" class="nw-input" placeholder="Hỏi thêm về nội dung này (không bắt buộc), vd: video có nói RAM sẽ giảm giá khi nào không?" />
+        <button type="submit" class="qp-btn qp-btn-primary nw-go"><i class="fa-solid fa-wand-magic-sparkles"></i> Phân tích</button>
+      </div>
+      <small class="nw-hint">Đọc được lời nói trong video YouTube (phụ đề), bài báo, trang web, Reddit, GitHub. Không xem được hình ảnh trong video.</small>
+    </form>
+
+    <!-- 2. BẢN TIN THỊ TRƯỜNG -->
+    <form class="nw-card nw-form" data-form="brief" autocomplete="off" novalidate hidden>
+      <div class="nw-label">Chủ đề <small>(bấm để chọn / bỏ)</small></div>
+      <div class="nw-chips" id="nw-topics"></div>
+      <div class="nw-row nw-row-add">
+        <input type="text" id="nw-topic-add" class="nw-input" placeholder="Thêm chủ đề, vd: Tản nhiệt nước, Ổ cứng HDD, Ghế gaming" maxlength="60" />
+        <button type="button" class="qp-btn qp-btn-ghost" id="nw-topic-add-btn"><i class="fa-solid fa-plus"></i> Thêm</button>
+      </div>
+      <div class="nw-row nw-row-wrap">
+        <label class="nw-inline">Trong
+          <select id="nw-range" class="nw-input nw-select">
+            <option value="7">7 ngày qua</option>
+            <option value="30">30 ngày qua</option>
+          </select>
+        </label>
+        <span class="nw-label nw-label-inline">Nguồn</span>
+        <div class="nw-chips" id="nw-sources">
+          <button type="button" class="on nw-fixed" disabled title="Luôn dùng"><i class="fa-solid fa-globe"></i> Web &amp; báo chí</button>
+          <button type="button" data-src="youtube" class="on"><i class="fa-brands fa-youtube"></i> YouTube</button>
+          <button type="button" data-src="reddit" class="on"><i class="fa-brands fa-reddit-alien"></i> Reddit</button>
+        </div>
+      </div>
+      <div class="nw-row">
+        <input type="text" id="nw-note" class="nw-input" placeholder="Lưu ý thêm (không bắt buộc), vd: tập trung giá ở Việt Nam, so với tháng trước" maxlength="500" />
+        <button type="submit" class="qp-btn qp-btn-primary nw-go"><i class="fa-solid fa-newspaper"></i> Tạo bản tin</button>
+      </div>
+      <small class="nw-hint">AI tự tìm tin, xem video và bàn luận mới nhất rồi tổng hợp; cuối bản tin có gợi ý nhập / xả hàng dựa trên tồn kho thật. Mất khoảng 1-3 phút.</small>
+    </form>
+
+    <!-- 3. SO GIÁ SHOP KHÁC -->
+    <form class="nw-card nw-form" data-form="price" autocomplete="off" novalidate hidden>
+      <div class="nw-product">
+        <div class="nw-field-ico">
+          <i class="fa-solid fa-box"></i>
+          <input type="text" id="nw-product" placeholder="Chọn sản phẩm trong kho (gõ tên / mã) hoặc gõ tên sản phẩm bất kỳ" spellcheck="false" />
+        </div>
+        <div class="nw-suggest" id="nw-suggest" hidden></div>
+      </div>
+      <div class="nw-picked" id="nw-picked" hidden></div>
+      <div class="nw-label">So với shop <small>(bấm để chọn / bỏ)</small></div>
+      <div class="nw-chips" id="nw-shops"></div>
+      <div class="nw-row nw-row-add">
+        <input type="text" id="nw-shop-add" class="nw-input" placeholder="Thêm shop, vd: Tin học Anh Phát, hoặc tên miền shop.vn" maxlength="60" />
+        <button type="button" class="qp-btn qp-btn-ghost" id="nw-shop-add-btn"><i class="fa-solid fa-plus"></i> Thêm</button>
+      </div>
+      <textarea id="nw-links" class="nw-input nw-textarea" rows="2" placeholder="Dán link trang sản phẩm cụ thể (không bắt buộc, mỗi dòng 1 link)" spellcheck="false"></textarea>
+      <div class="nw-row nw-row-wrap">
+        <label class="nw-check"><input type="checkbox" id="nw-cost" /> Tính cả lãi theo giá vốn <small>(gửi giá vốn của sản phẩm cho AI)</small></label>
+        <span class="nw-spacer"></span>
+        <button type="submit" class="qp-btn qp-btn-primary nw-go"><i class="fa-solid fa-scale-balanced"></i> So giá</button>
+      </div>
+    </form>
+
+    <!-- KẾT QUẢ -->
+    <div class="nw-card nw-result" id="nw-result"></div>
+  </section>
+
+  <!-- LỊCH SỬ -->
+  <aside class="nw-side">
+    <div class="nw-side-head">
+      <span>Lịch sử phân tích</span>
+      <button type="button" class="nw-icon" id="nw-hist-reload" title="Tải lại"><i class="fa-solid fa-rotate"></i></button>
+    </div>
+    <div class="nw-filter" id="nw-filter">
+      <button type="button" data-kind="" class="active">Tất cả</button>
+      <button type="button" data-kind="link">Link</button>
+      <button type="button" data-kind="brief">Bản tin</button>
+      <button type="button" data-kind="price">So giá</button>
+    </div>
+    <div class="nw-field-ico nw-search">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" id="nw-hist-search" placeholder="Tìm trong lịch sử..." />
+    </div>
+    <div class="nw-list" id="nw-list"></div>
+  </aside>
+</div>

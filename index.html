@@ -18,7 +18,9 @@
     <link rel="stylesheet" href="./css/warranty-v2.css" />
     <link rel="stylesheet" href="./css/quote.css" />
     <link rel="stylesheet" href="./css/app-lock.css" />
+    <link rel="stylesheet" href="./css/cost-guard.css" />
     <link rel="stylesheet" href="./css/ai.css" />
+    <link rel="stylesheet" href="./css/news.css" />
     <link rel="stylesheet" href="./css/purchase.css" />
     <link rel="stylesheet" href="./css/inventory.css" />
     <link rel="stylesheet" href="./css/dashboard.css" />
@@ -28,7 +30,7 @@
     <link rel="stylesheet" href="./vendor/tailwind.min.css" />
   </head>
 
-  <body>
+  <body class="cost-hidden">
     <!-- MÀN HÌNH KHÓA: hiện sẵn khi mở app, chỉ ẩn khi nhập đúng mật khẩu (js/app-lock.js) -->
     <div id="app-lock" class="al-overlay" role="dialog" aria-modal="true" aria-label="Mật khẩu vào app">
       <div class="al-box">
@@ -87,6 +89,9 @@
             </a>
             <a href="#" class="menu-item" data-target="page-ai">
               <i class="fa-solid fa-wand-magic-sparkles"></i> Trợ lý AI
+            </a>
+            <a href="#" class="menu-item" data-target="page-news">
+              <i class="fa-solid fa-newspaper"></i> Tin tức &amp; Phân tích
             </a>
           </div>
 
@@ -204,6 +209,7 @@
         <div class="content-wrapper">
           <div id="page-dashboard" class="page-section active"></div>
           <div id="page-ai" class="page-section"></div>
+          <div id="page-news" class="page-section"></div>
           <div id="page-inventory" class="page-section"></div>
           <div id="page-purchases" class="page-section"></div>
           <div id="page-pos" class="page-section"></div>

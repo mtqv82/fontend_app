@@ -102,6 +102,7 @@ async function loadStatus() {
 }
 
 export function lockApp() {
+  window.dispatchEvent(new Event("qv-app-locked")); // giá vốn đang hiện -> mờ lại
   if (mode === "open") {
     sessionStorage.removeItem(SESSION_KEY);
     show("unlock");

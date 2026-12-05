@@ -1,0 +1,173 @@
+/* GIÁ VỐN LÀM MỜ (js/cost-guard.js): body.cost-hidden -> mọi .qv-cost bị mờ, bấm vào thì hỏi mật khẩu */
+.cost-hidden .qv-cost:not(input):not(textarea) {
+  filter: blur(5px);
+  user-select: none;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+.cost-hidden .qv-cost:not(input):not(textarea):hover {
+  filter: blur(4px);
+}
+.cost-hidden input.qv-cost,
+.cost-hidden textarea.qv-cost {
+  color: transparent !important;
+  text-shadow: 0 0 8px rgba(15, 23, 42, 0.8);
+  caret-color: transparent;
+  cursor: pointer;
+  user-select: none;
+}
+.cost-hidden [data-cost] {
+  cursor: pointer;
+}
+/* Ổ khóa nhỏ cạnh số mờ (chỉ khi đang ẩn). Có "i." để thắng .fa-solid { display: inline-block } của FontAwesome (nạp sau) */
+i.cg-lock {
+  display: none;
+  margin-right: 6px;
+  font-size: 10.5px;
+  color: #94a3b8;
+  vertical-align: 1px;
+}
+.cost-hidden i.cg-lock {
+  display: inline-block;
+}
+
+/* Nút con mắt ở tiêu đề cột */
+.cg-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+.cg-toggle i {
+  font-size: 12px;
+  color: #6366f1;
+}
+.cg-toggle:hover i {
+  color: #4338ca;
+}
+.cost-hidden .cg-ic-shown,
+body:not(.cost-hidden) .cg-ic-hidden {
+  display: none;
+}
+
+/* Hộp hỏi mật khẩu */
+.cg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2100000; /* trên mọi hộp thoại (POS 100000, thông báo 2000001), dưới màn khóa app */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+}
+.cg-overlay[hidden] {
+  display: none;
+}
+.cg-box {
+  width: 100%;
+  max-width: 380px;
+  padding: 26px 24px 18px;
+  border-radius: 16px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+}
+.cg-ico {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #eef2ff;
+  color: #4f46e5;
+  font-size: 21px;
+}
+.cg-box h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+}
+.cg-box p {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  color: #64748b;
+}
+.cg-input {
+  width: 100%;
+  height: 44px;
+  margin-bottom: 8px;
+  padding: 0 14px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  background: #f8fafc;
+  font-size: 16px;
+  text-align: center;
+  letter-spacing: 2px;
+  outline: none;
+}
+.cg-input:focus {
+  border-color: #6366f1;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+.cg-err {
+  min-height: 20px;
+  margin: 2px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #dc2626;
+}
+.cg-btns {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 10px;
+}
+.cg-foot {
+  display: block;
+  margin-top: 12px;
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+.cg-foot:empty {
+  display: none;
+}
+.cg-shake {
+  animation: cg-shake 0.35s;
+}
+@keyframes cg-shake {
+  20%,
+  60% {
+    transform: translateX(-7px);
+  }
+  40%,
+  80% {
+    transform: translateX(7px);
+  }
+}
+
+/* Cài đặt: trạng thái đã đặt / chưa đặt */
+.st-cost-state {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+.st-cost-state.on {
+  background: #ecfdf5;
+  color: #047857;
+}
+.st-cost-state.off {
+  background: #fef3c7;
+  color: #92400e;
+}

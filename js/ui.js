@@ -6,6 +6,7 @@ import { refreshPurchasePage } from "./purchase.js";
 import { refreshDashboard } from "./dashboard.js";
 import { refreshQuotePage } from "./quote.js";
 import { refreshAiPage } from "./ai.js";
+import { refreshNewsPage } from "./news.js";
 
 // Trang đang mở lưu trong phiên (sessionStorage): F5 / Ctrl+R mở lại đúng trang đó.
 // Tắt hẳn app rồi mở lại thì về trang mặc định (Tổng quan).
@@ -33,14 +34,16 @@ async function refreshPage(targetId) {
   else if (targetId === "page-dashboard") refreshDashboard();
   else if (targetId === "page-quotes") refreshQuotePage();
   else if (targetId === "page-ai") refreshAiPage();
+  else if (targetId === "page-news") refreshNewsPage();
 }
 
 export function initMenuNavigation() {
   menuItems().forEach((item, i) => {
     item.dataset.label = item.textContent.trim();
-    if (i < 9) {
-      item.title = `${item.dataset.label} (Alt+${i + 1})`;
-      item.insertAdjacentHTML("beforeend", `<kbd class="menu-key" aria-hidden="true">${i + 1}</kbd>`);
+    if (i < 10) {
+      const key = (i + 1) % 10; // mục thứ 10 -> Alt+0
+      item.title = `${item.dataset.label} (Alt+${key})`;
+      item.insertAdjacentHTML("beforeend", `<kbd class="menu-key" aria-hidden="true">${key}</kbd>`);
     }
     item.addEventListener("click", async (e) => {
       e.preventDefault();
@@ -97,9 +100,10 @@ function initShortcuts() {
       }
       return;
     }
-    const m = /^Digit([1-9])$/.exec(e.code || "");
+    const m = /^Digit([0-9])$/.exec(e.code || "");
     if (!m || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return hideKeys();
-    const item = menuItems()[Number(m[1]) - 1];
+    const d = Number(m[1]);
+    const item = menuItems()[d === 0 ? 9 : d - 1]; // Alt+0 = mục thứ 10
     if (!item || dialogOpen()) return;
     e.preventDefault();
     if (!item.classList.contains("active")) item.click();

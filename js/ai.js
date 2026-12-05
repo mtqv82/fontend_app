@@ -1,6 +1,7 @@
 // TRỢ LÝ AI: chat với Claude để phân tích doanh thu / kho / công nợ (máy chủ tra dữ liệu, AI trả lời)
 import { getAiConfig, saveAiConfig, testAi, streamChat, getOpenAiModels } from "./api/ai.js";
 import { escapeHtml } from "./utils/utils.js";
+import { md } from "./utils/markdown.js";
 import { showCustomAlert, showConfirm } from "./alert.js";
 
 const e = escapeHtml;
@@ -57,93 +58,6 @@ function saveChats() {
   }
 }
 const active = () => chats.find((c) => c.id === activeId) || null;
-
-// ---------- Markdown gọn (đã escape trước) ----------
-function inline(s) {
-  return s
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
-    .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
-}
-function md(src) {
-  const lines = e(src || "").split("\n");
-  const out = [];
-  let list = null; // "ul" | "ol"
-  let para = [];
-  const flushPara = () => {
-    if (para.length) out.push(`<p>${inline(para.join("<br/>"))}</p>`);
-    para = [];
-  };
-  const closeList = () => {
-    if (list) out.push(`</${list}>`);
-    list = null;
-  };
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (/^```/.test(line)) {
-      flushPara();
-      closeList();
-      const code = [];
-      while (++i < lines.length && !/^```/.test(lines[i])) code.push(lines[i]);
-      out.push(`<pre><code>${code.join("\n")}</code></pre>`);
-      continue;
-    }
-    // Bảng: dòng | a | b | + dòng phân cách |---|
-    if (/^\s*\|.*\|\s*$/.test(line) && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1] || "")) {
-      flushPara();
-      closeList();
-      const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => inline(c.trim()));
-      const head = cells(line);
-      i++;
-      const body = [];
-      while (i + 1 < lines.length && /^\s*\|.*\|\s*$/.test(lines[i + 1])) body.push(cells(lines[++i]));
-      const isNum = (c) => /^[-+]?[\d.,]+\s*(đ|%|tr|triệu|k)?$/i.test(c.replace(/<[^>]+>/g, ""));
-      out.push(
-        `<div class="ai-table"><table><thead><tr>${head.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${body
-          .map((r) => `<tr>${r.map((c) => `<td class="${isNum(c) ? "num" : ""}">${c}</td>`).join("")}</tr>`)
-          .join("")}</tbody></table></div>`,
-      );
-      continue;
-    }
-    const h = /^(#{1,4})\s+(.*)$/.exec(line);
-    if (h) {
-      flushPara();
-      closeList();
-      const lv = Math.min(h[1].length + 2, 6);
-      out.push(`<h${lv}>${inline(h[2])}</h${lv}>`);
-      continue;
-    }
-    const ul = /^\s*[-*•]\s+(.*)$/.exec(line);
-    const ol = /^\s*\d+[.)]\s+(.*)$/.exec(line);
-    if (ul || ol) {
-      flushPara();
-      const want = ul ? "ul" : "ol";
-      if (list !== want) {
-        closeList();
-        out.push(`<${want}>`);
-        list = want;
-      }
-      out.push(`<li>${inline((ul || ol)[1])}</li>`);
-      continue;
-    }
-    if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) {
-      flushPara();
-      closeList();
-      out.push("<hr/>");
-      continue;
-    }
-    if (!line.trim()) {
-      flushPara();
-      closeList();
-      continue;
-    }
-    closeList();
-    para.push(line);
-  }
-  flushPara();
-  closeList();
-  return out.join("");
-}
 
 // ---------- Vẽ ----------
 function renderSide() {
@@ -557,7 +471,7 @@ function bindEvents() {
       try {
         await saveSettings();
         const r = await testAi(prov);
-        setMsgIn(prov, `Kết nối tốt ✓ (${modelName(r.model)} trả lời: "${r.reply}")`, true);
+        setMsgIn(prov, `Kết nối tốt ✓ (${modelName(r.model)} trả lời: "${r.reply}")${r.note ? ` · ${r.note}` : ""}`, true);
         renderLog(false);
       } catch (err) {
         setMsgIn(prov, err.message, false);

@@ -1,4 +1,5 @@
 import { initAppLock } from "./app-lock.js";
+import { initCostGuard } from "./cost-guard.js";
 import { initMenuNavigation, reopenSavedPage } from "./ui.js";
 import {
   loadAndRenderTable,
@@ -22,6 +23,7 @@ import { showCustomAlert } from "./alert.js";
 import { loadPurchaseHTML } from "./purchase.js";
 import { loadQuoteHTML } from "./quote.js";
 import { loadAiHTML } from "./ai.js";
+import { loadNewsHTML } from "./news.js";
 
 // Máy chủ từ chối vì thiếu/sai mã kết nối -> nhắc 1 lần
 let authWarned = false;
@@ -37,6 +39,7 @@ window.addEventListener("qv-auth-required", () => {
 
 document.addEventListener("DOMContentLoaded", async () => {
   initAppLock(); // khóa màn hình trước tiên
+  initCostGuard(); // giá vốn làm mờ, bấm vào thì hỏi mật khẩu
   initMenuNavigation();
   updateServerHeaderInfo();
   setInterval(updateServerHeaderInfo, 30000);
@@ -51,6 +54,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     loadPurchaseHTML(),
     loadQuoteHTML(),
     loadAiHTML(),
+    loadNewsHTML(),
   ]);
 
   // Bước 2: các modal gắn sự kiện vào nút nằm trong khung trang ở bước 1

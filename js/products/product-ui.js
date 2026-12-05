@@ -45,7 +45,7 @@ function renderPage() {
   if (sumSpan) {
     const qty = view.reduce((s, p) => s + (Number(p.stock) || 0), 0);
     const value = view.reduce((s, p) => s + (Number(p.stock) || 0) * (Number(p.cost_price) || 0), 0);
-    sumSpan.textContent = `· ${fmtMoney(qty)} cái · vốn tồn ${fmtMoney(value)} đ`;
+    sumSpan.innerHTML = `· ${fmtMoney(qty)} cái · vốn tồn <span class="qv-cost" title="Bấm để xem (cần mật khẩu xem giá vốn)">${fmtMoney(value)} đ</span>`;
   }
   if (!tbody) return;
 
@@ -57,8 +57,9 @@ function renderPage() {
   if (!rows.length) {
     tbody.innerHTML = '<tr><td colspan="14" class="empty-state">Không tìm thấy sản phẩm nào!</td></tr>';
   } else {
-    const cell = (p, field, content, cls = "") =>
-      `<td class="editable-cell ${cls}" data-id="${p.id}" data-field="${field}" title="Nhấp đúp để sửa">${content}</td>`;
+    // cost: ô giá vốn (data-cost) -> đang ẩn thì bấm vào hỏi mật khẩu (js/cost-guard.js)
+    const cell = (p, field, content, cls = "", cost = false) =>
+      `<td class="editable-cell ${cls}" data-id="${p.id}" data-field="${field}"${cost ? " data-cost" : ""} title="${cost ? "Giá vốn: bấm để xem (cần mật khẩu) · nhấp đúp để sửa" : "Nhấp đúp để sửa"}">${content}</td>`;
     tbody.innerHTML = rows
       .map((p, i) => {
         const stock = Number(p.stock) || 0;
@@ -72,7 +73,7 @@ function renderPage() {
           ${cell(p, "supplier_name", p.supplier_name ? escapeHtml(p.supplier_name) : '<span class="inv-muted">—</span>', "inv-supplier")}
           ${cell(p, "item_condition", `<span class="inv-cond ${condClass(cond)}">${escapeHtml(cond)}</span>`)}
           ${cell(p, "stock", `<span class="inv-stock ${stock <= 0 ? "out" : ""}">${stock}</span>`, "inv-num")}
-          ${cell(p, "cost_price", fmtMoney(p.cost_price), "inv-num")}
+          ${cell(p, "cost_price", `<i class="fa-solid fa-lock cg-lock"></i><span class="qv-cost">${fmtMoney(p.cost_price)}</span>`, "inv-num inv-cost", true)}
           ${cell(p, "dealer_price", fmtMoney(p.dealer_price), "inv-num inv-price-dealer")}
           ${cell(p, "retail_price", fmtMoney(p.retail_price), "inv-num inv-price-retail")}
           ${cell(p, "warranty", escapeHtml(p.warranty))}
@@ -169,6 +170,7 @@ function startInlineEdit(cell) {
   input.type = "text";
   input.value = rawValue;
   input.className = "inline-edit-input";
+  if (cell.hasAttribute("data-cost")) input.classList.add("qv-cost"); // hết giờ xem giá vốn khi đang sửa -> ô cũng mờ
   if (fieldName === "supplier_name") input.setAttribute("list", "inv-supplier-list"); // gợi ý tên NCC
   if (fieldName === "brand") input.setAttribute("list", "inv-brand-list");
   input.style.width = "100%";

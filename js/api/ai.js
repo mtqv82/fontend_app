@@ -16,14 +16,14 @@ export const testAi = (provider) => call("/test", { method: "POST", body: JSON.s
 export const getOpenAiModels = () => call("/models");
 
 /**
- * Gửi hội thoại, nhận trả lời dạng stream.
- * onEvent({t:"text"|"tool"|"note"|"done"|"error", ...})
+ * POST rồi đọc trả lời dạng stream (text/event-stream, mỗi sự kiện "data: {json}").
+ * onEvent({t:"text"|"tool"|"note"|"switch"|"reset"|"done"|"error", ...})
  */
-export async function streamChat(messages, onEvent, signal) {
-  const res = await fetch(`${API_URL}/ai/chat`, {
+export async function streamSse(path, body, onEvent, signal) {
+  const res = await fetch(`${API_URL}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify(body),
     signal,
   });
   if (!res.ok || !res.body) {
@@ -51,3 +51,6 @@ export async function streamChat(messages, onEvent, signal) {
     }
   }
 }
+
+/** Gửi hội thoại Trợ lý AI, nhận trả lời dạng stream */
+export const streamChat = (messages, onEvent, signal) => streamSse("/ai/chat", { messages }, onEvent, signal);
