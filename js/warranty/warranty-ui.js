@@ -44,7 +44,7 @@ function imageCell(w) {
   const images = parseImageList(w.image_urls);
   if (!images.length) return `<span class="wv-noimg"><i class="fa-regular fa-image"></i></span>`;
   return `<div class="wv-thumb btn-view-warranty-images" data-id="${w.id}" title="Xem ${images.length} ảnh">
-      <img src="${e(imageSrc(images[0]))}" loading="lazy" />
+      <img src="${e(imageSrc(images[0]))}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('i'),{className:'fa-regular fa-image wv-noimg'}))" />
       ${images.length > 1 ? `<span>+${images.length - 1}</span>` : ""}
     </div>`;
 }
