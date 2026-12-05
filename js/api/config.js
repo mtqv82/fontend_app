@@ -7,7 +7,7 @@
 
 const STORAGE_KEY = "qv_server_url";
 const API_PORT = "3456";
-export const DEFAULT_SERVER_URL = `http://192.168.1.186:${API_PORT}`;
+export const DEFAULT_SERVER_URL = `http://192.168.1.2:${API_PORT}`;
 
 export const IS_SERVED_BY_BACKEND =
   /^https?:$/.test(window.location.protocol) &&
@@ -81,7 +81,10 @@ if (!window.__qvFetchPatched) {
     if (toServer) {
       const cred = getAuthCredential();
       if (cred) {
-        const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
+        const headers = new Headers(
+          init.headers ||
+            (input instanceof Request ? input.headers : undefined),
+        );
         if (!headers.has(AUTH_HEADER)) headers.set(AUTH_HEADER, cred);
         init = { ...init, headers };
       }

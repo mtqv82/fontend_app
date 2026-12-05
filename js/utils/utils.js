@@ -28,6 +28,9 @@ export const escapeHtml = (v) =>
 /** "1.250.000 đ" -> 1250000 */
 export const parseMoney = (v) => Number(String(v ?? "").replace(/[^0-9]/g, "")) || 0;
 
+/** Mã hóa đơn in trên phiếu: tiền tố ở Cài đặt + số hóa đơn đủ 6 chữ số. VD: invoiceCode(128, "HD") = "HD-000128" */
+export const invoiceCode = (id, prefix) => `${String(prefix || "").trim().toUpperCase() || "HD"}-${String(id).padStart(6, "0")}`;
+
 /** Đọc số tiền thành chữ (in phiếu) */
 export function moneyToWords(n) {
   n = Math.round(Number(n) || 0);

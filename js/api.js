@@ -6,3 +6,4 @@ export * from "./api/sales.js";
 export * from "./api/warranties.js";
 export * from "./api/invoices.js";
 export * from "./api/system.js";
+export * from "./api/dashboard.js";

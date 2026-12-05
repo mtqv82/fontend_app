@@ -1,890 +1,268 @@
-<style>
-  .qv-set-page {
-    font-family:
-      "Segoe UI",
-      system-ui,
-      -apple-system,
-      sans-serif;
-    color: #1e293b;
-    padding: 24px;
-    max-width: 1320px;
-    margin: 0 auto;
-    box-sizing: border-box;
-  }
-  .qv-set-topbar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    margin-bottom: 22px;
-  }
-  .qv-set-title-group h2 {
-    margin: 0;
-    font-size: 22px;
-    font-weight: 700;
-    color: #0f172a;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .qv-set-title-badge {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #4f46e5, #2563eb);
-    color: #fff;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
-  }
-  .qv-set-title-group p {
-    margin: 6px 0 0 0;
-    font-size: 13.5px;
-    color: #64748b;
-  }
-
-  /* Layout 2 cột: Form trái + Live Preview phải */
-  .qv-set-grid {
-    display: grid;
-    grid-template-columns: 1.45fr 1fr;
-    gap: 24px;
-    align-items: start;
-  }
-  @media (max-width: 1024px) {
-    .qv-set-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  /* Card trái */
-  .qv-set-card {
-    background: #ffffff;
-    border-radius: 14px;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
-    overflow: hidden;
-  }
-
-  /* Thanh Tabs */
-  .qv-set-tabs {
-    display: flex;
-    background: #f8fafc;
-    border-bottom: 1px solid #e2e8f0;
-    padding: 0 16px;
-    gap: 6px;
-    overflow-x: auto;
-  }
-  .qv-set-tab {
-    padding: 14px 16px;
-    font-size: 13.5px;
-    font-weight: 600;
-    color: #64748b;
-    background: transparent;
-    border: none;
-    border-bottom: 2.5px solid transparent;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    white-space: nowrap;
-    transition: all 0.2s;
-  }
-  .qv-set-tab:hover {
-    color: #1e293b;
-  }
-  .qv-set-tab.active {
-    color: #4f46e5;
-    border-bottom-color: #4f46e5;
-    background: #ffffff;
-  }
-
-  .qv-set-body {
-    padding: 24px;
-  }
-  .qv-tab-panel {
-    display: none;
-  }
-  .qv-tab-panel.active {
-    display: block;
-    animation: qvFadeIn 0.2s ease;
-  }
-  @keyframes qvFadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .qv-sec-heading {
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: #4f46e5;
-    margin: 0 0 14px 0;
-    padding-bottom: 8px;
-    border-bottom: 1px solid #f1f5f9;
-  }
-  .qv-form-row {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
-    margin-bottom: 16px;
-  }
-  .qv-form-row.cols-3 {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .qv-form-row.cols-1 {
-    grid-template-columns: 1fr;
-  }
-  @media (max-width: 640px) {
-    .qv-form-row,
-    .qv-form-row.cols-3 {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  .qv-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .qv-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: #334155;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .qv-label span.req {
-    color: #ef4444;
-  }
-  .qv-label span.hint {
-    font-weight: 400;
-    font-size: 11.5px;
-    color: #94a3b8;
-  }
-  .qv-input,
-  .qv-select,
-  .qv-textarea {
-    width: 100%;
-    padding: 10px 13px;
-    border: 1px solid #cbd5e1;
-    border-radius: 9px;
-    font-size: 13.5px;
-    color: #0f172a;
-    background: #f8fafc;
-    box-sizing: border-box;
-    outline: none;
-    transition: all 0.2s;
-    font-family: inherit;
-  }
-  .qv-input:focus,
-  .qv-select:focus,
-  .qv-textarea:focus {
-    background: #ffffff;
-    border-color: #4f46e5;
-    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
-  }
-  .qv-input.mono {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-weight: 600;
-  }
-  .qv-textarea {
-    min-height: 110px;
-    resize: vertical;
-    line-height: 1.55;
-  }
-
-  /* Box VietQR Preview trong tab Ngân hàng */
-  .qv-qr-box {
-    margin-top: 16px;
-    padding: 16px;
-    border-radius: 12px;
-    background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 100%);
-    border: 1px dashed #a5b4fc;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-  }
-  .qv-qr-box img {
-    width: 96px;
-    height: 96px;
-    border-radius: 8px;
-    background: #fff;
-    padding: 4px;
-    border: 1px solid #e2e8f0;
-    object-fit: contain;
-  }
-  .qv-qr-info h4 {
-    margin: 0 0 4px 0;
-    font-size: 14px;
-    color: #1e1b4b;
-  }
-  .qv-qr-info p {
-    margin: 0;
-    font-size: 12.5px;
-    color: #475569;
-    line-height: 1.5;
-  }
-
-  /* Footer Form */
-  .qv-set-footer {
-    padding: 16px 24px;
-    background: #f8fafc;
-    border-top: 1px solid #e2e8f0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .qv-set-msg {
-    font-size: 13.5px;
-    font-weight: 600;
-    display: none;
-  }
-  .qv-set-msg.loading {
-    display: inline-block;
-    color: #64748b;
-  }
-  .qv-set-msg.success {
-    display: inline-block;
-    color: #059669;
-  }
-  .qv-set-msg.error {
-    display: inline-block;
-    color: #dc2626;
-  }
-
-  .qv-btn-group {
-    display: flex;
-    gap: 10px;
-    margin-left: auto;
-  }
-  .qv-btn {
-    padding: 10px 20px;
-    border-radius: 9px;
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
-    border: 1px solid transparent;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    transition: all 0.2s;
-  }
-  .qv-btn-secondary {
-    background: #ffffff;
-    color: #475569;
-    border-color: #cbd5e1;
-  }
-  .qv-btn-secondary:hover {
-    background: #f1f5f9;
-    color: #0f172a;
-  }
-  .qv-btn-primary {
-    background: #4f46e5;
-    color: #ffffff;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
-  }
-  .qv-btn-primary:hover {
-    background: #4338ca;
-  }
-
-  /* Cột phải: Live Receipt Preview */
-  .qv-preview-wrap {
-    position: sticky;
-    top: 20px;
-  }
-  .qv-preview-label {
-    font-size: 12px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: #64748b;
-    margin-bottom: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .qv-receipt {
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    border-radius: 12px;
-    padding: 22px 20px;
-    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
-    font-size: 12.5px;
-    color: #1e293b;
-    position: relative;
-  }
-  .qv-receipt::after {
-    content: "";
-    display: block;
-    height: 6px;
-    margin-top: 16px;
-    background: radial-gradient(circle, transparent 4px, #f1f5f9 5px);
-    background-size: 14px 14px;
-  }
-  .qv-rcp-head {
-    text-align: center;
-    border-bottom: 1.5px dashed #cbd5e1;
-    padding-bottom: 12px;
-    margin-bottom: 12px;
-  }
-  .qv-rcp-store {
-    font-size: 16px;
-    font-weight: 800;
-    color: #0f172a;
-    text-transform: uppercase;
-    margin: 0;
-  }
-  .qv-rcp-slogan {
-    font-size: 11.5px;
-    color: #4f46e5;
-    font-weight: 600;
-    margin: 3px 0;
-  }
-  .qv-rcp-meta {
-    font-size: 11.5px;
-    color: #475569;
-    margin: 2px 0;
-    line-height: 1.45;
-  }
-  .qv-rcp-title {
-    text-align: center;
-    font-weight: 800;
-    font-size: 13.5px;
-    margin: 10px 0;
-    letter-spacing: 0.03em;
-  }
-  .qv-rcp-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 10px 0;
-    font-size: 11.5px;
-  }
-  .qv-rcp-table th {
-    text-align: left;
-    border-bottom: 1px solid #e2e8f0;
-    padding: 5px 0;
-    color: #64748b;
-  }
-  .qv-rcp-table td {
-    padding: 6px 0;
-    border-bottom: 1px dashed #f1f5f9;
-  }
-  .qv-rcp-bank {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 8px 10px;
-    margin-top: 10px;
-    font-size: 11.5px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-  }
-  .qv-rcp-terms {
-    margin-top: 12px;
-    padding-top: 10px;
-    border-top: 1.5px dashed #cbd5e1;
-    font-size: 11px;
-    color: #475569;
-    white-space: pre-line;
-    line-height: 1.5;
-  }
-  .qv-rcp-thanks {
-    text-align: center;
-    font-weight: 600;
-    font-style: italic;
-    color: #334155;
-    margin-top: 10px;
-    font-size: 11.5px;
-  }
-</style>
-
-<div class="qv-set-page">
-  <div class="qv-set-topbar">
-    <div class="qv-set-title-group">
-      <h2>
-        <span class="qv-set-title-badge">
-          <svg
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-            ></path>
-            <circle cx="12" cy="12" r="3"></circle>
-          </svg>
-        </span>
-        Cấu hình Cửa hàng & Hệ thống
-      </h2>
-      <p>
-        Quản lý thông tin in ấn hóa đơn, tài khoản thanh toán VietQR, quy định
-        bảo hành và vận hành kho.
-      </p>
+<div class="st-page" id="st-page">
+  <!-- Tiêu đề -->
+  <div class="st-head">
+    <span class="st-head-ico"><i class="fa-solid fa-gear"></i></span>
+    <div>
+      <h2 class="st-title">Cài đặt cửa hàng</h2>
+      <p class="st-sub">Thông tin in trên phiếu, mẫu in, cảnh báo kho và kết nối máy chủ.</p>
     </div>
   </div>
 
-  <div class="qv-set-grid">
-    <!-- Cột trái: Form cấu hình 3 tab -->
-    <form id="form-settings" class="qv-set-card">
-      <div class="qv-set-tabs">
-        <button type="button" class="qv-set-tab active" data-tab="general">
-          <svg
-            width="16"
-            height="16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-          >
-            <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path>
-            <polyline points="9 22 9 12 15 12 15 22"></polyline>
-          </svg>
-          Thông tin Cửa hàng
-        </button>
-        <button type="button" class="qv-set-tab" data-tab="payment">
-          <svg
-            width="16"
-            height="16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-          >
-            <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
-            <line x1="1" y1="10" x2="23" y2="10"></line>
-          </svg>
-          Thanh toán & VietQR
-        </button>
-        <button type="button" class="qv-set-tab" data-tab="print">
-          <svg
-            width="16"
-            height="16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-          >
-            <polyline points="6 9 6 2 18 2 18 9"></polyline>
-            <path
-              d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"
-            ></path>
-            <rect x="6" y="14" width="12" height="8"></rect>
-          </svg>
-          In ấn, Bảo hành & Kho
-        </button>
+  <div class="st-layout">
+    <!-- ================= CỘT TRÁI: FORM ================= -->
+    <form id="form-settings" class="st-form" novalidate autocomplete="off">
+      <div class="st-sticky-top">
+      <nav class="st-nav" id="st-nav" aria-label="Các mục cài đặt">
+        <a href="#st-sec-store" class="active"><i class="fa-solid fa-store"></i> Cửa hàng</a>
+        <a href="#st-sec-contact"><i class="fa-solid fa-phone"></i> Liên hệ</a>
+        <a href="#st-sec-print"><i class="fa-solid fa-print"></i> Mẫu in</a>
+        <a href="#st-sec-stock"><i class="fa-solid fa-boxes-stacked"></i> Kho hàng</a>
+        <a href="#server-conn-box" id="st-nav-server" hidden><i class="fa-solid fa-network-wired"></i> Kết nối</a>
+      </nav>
       </div>
 
-      <div class="qv-set-body">
-        <!-- TAB 1: THÔNG TIN CỬA HÀNG -->
-        <div class="qv-tab-panel active" id="tab-panel-general">
-          <div id="server-conn-box" style="display: none">
-            <h4 class="qv-sec-heading">Kết nối Máy chủ (riêng máy này)</h4>
-            <div class="qv-form-row">
-              <div class="qv-field">
-                <label class="qv-label">Địa chỉ máy chủ (IP:cổng)</label>
-                <input
-                  type="text"
-                  id="set-server-url"
-                  class="qv-input"
-                  placeholder="192.168.1.186:3456"
-                />
-                <small id="server-conn-hint" style="color: #64748b"></small>
-              </div>
-              <div class="qv-field">
-                <label class="qv-label">Mã kết nối PC</label>
-                <input
-                  type="password"
-                  id="set-server-key"
-                  class="qv-input"
-                  placeholder="Không cần nếu đây là máy chủ"
-                  autocomplete="off"
-                />
-                <small style="color: #64748b">Xem mã trong Cài đặt trên máy chủ.</small>
-              </div>
-            </div>
-            <div
-              id="server-auth-info"
-              style="display: none; margin: 4px 0 12px; padding: 10px 12px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; font-size: 13px; color: #166534"
-            ></div>
-            <div class="qv-form-row">
-              <div class="qv-field" style="justify-content: flex-end">
-                <div style="display: flex; gap: 8px">
-                  <button type="button" id="btn-test-server" class="qv-btn qv-btn-secondary">
-                    Kiểm tra
-                  </button>
-                  <button type="button" id="btn-save-server" class="qv-btn qv-btn-primary">
-                    Lưu & tải lại
-                  </button>
-                </div>
-              </div>
+      <!-- 1. CỬA HÀNG -->
+      <section class="st-card" id="st-sec-store">
+        <header class="st-card-head">
+          <span class="st-ico indigo"><i class="fa-solid fa-store"></i></span>
+          <div>
+            <h3>Thông tin cửa hàng</h3>
+            <p>In ở đầu hóa đơn, phiếu bảo hành và phiếu thu.</p>
+          </div>
+        </header>
+        <div class="st-grid">
+          <div class="st-field st-span-2">
+            <label for="set-name">Tên cửa hàng <span class="st-req">*</span></label>
+            <input type="text" id="set-name" class="st-input" maxlength="255" placeholder="VD: MÁY TÍNH QUỐC VƯỢNG" />
+            <small class="st-err" data-err-for="set-name"></small>
+          </div>
+          <div class="st-field st-span-2">
+            <label for="set-slogan">Slogan / Chuyên ngành</label>
+            <input type="text" id="set-slogan" class="st-input" maxlength="255" placeholder="VD: PC Gaming • Đồ họa • Linh kiện • Sửa chữa" />
+          </div>
+          <div class="st-field st-span-2">
+            <label for="set-address">Địa chỉ</label>
+            <input type="text" id="set-address" class="st-input" maxlength="255" placeholder="Số nhà, đường, phường/xã, tỉnh/thành" />
+          </div>
+          <div class="st-field">
+            <label for="set-tax-code">Mã số thuế <span class="st-opt">Không bắt buộc</span></label>
+            <input type="text" id="set-tax-code" class="st-input mono" maxlength="50" placeholder="VD: 0601234567" />
+            <small class="st-err" data-err-for="set-tax-code"></small>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. LIÊN HỆ -->
+      <section class="st-card" id="st-sec-contact">
+        <header class="st-card-head">
+          <span class="st-ico green"><i class="fa-solid fa-phone"></i></span>
+          <div>
+            <h3>Hotline & kênh trực tuyến</h3>
+            <p>Để khách liên hệ mua hàng và bảo hành.</p>
+          </div>
+        </header>
+        <div class="st-grid">
+          <div class="st-field">
+            <label for="set-phone-sales">SĐT kinh doanh / tư vấn</label>
+            <div class="st-input-ico"><i class="fa-solid fa-cart-shopping"></i>
+              <input type="text" id="set-phone-sales" class="st-input mono" maxlength="255" placeholder="0943.17.13.19 - 0904.115.333" />
             </div>
           </div>
-
-          <h4 class="qv-sec-heading">Định danh & Địa chỉ</h4>
-          <div class="qv-form-row">
-            <div class="qv-field">
-              <label class="qv-label"
-                >Tên cửa hàng <span class="req">*</span></label
-              >
-              <input
-                type="text"
-                id="set-name"
-                class="qv-input"
-                placeholder="MÁY TÍNH QUỐC VƯỢNG"
-                required
-              />
-            </div>
-            <div class="qv-field">
-              <label class="qv-label">Slogan / Chuyên ngành</label>
-              <input
-                type="text"
-                id="set-slogan"
-                class="qv-input"
-                placeholder="PC Gaming • Đồ họa • Linh kiện • Sửa chữa"
-              />
+          <div class="st-field">
+            <label for="set-phone-warranty">SĐT bảo hành / kỹ thuật</label>
+            <div class="st-input-ico"><i class="fa-solid fa-screwdriver-wrench"></i>
+              <input type="text" id="set-phone-warranty" class="st-input mono" maxlength="255" placeholder="0904.115.222" />
             </div>
           </div>
-
-          <div class="qv-form-row">
-            <div class="qv-field">
-              <label class="qv-label"
-                >Địa chỉ cửa hàng <span class="req">*</span></label
-              >
-              <input
-                type="text"
-                id="set-address"
-                class="qv-input"
-                placeholder="Nhập địa chỉ đầy đủ..."
-                required
-              />
-            </div>
-            <div class="qv-field">
-              <label class="qv-label"
-                >Mã số thuế <span class="hint">(Tùy chọn)</span></label
-              >
-              <input
-                type="text"
-                id="set-tax-code"
-                class="qv-input mono"
-                placeholder="VD: 0601234567"
-              />
+          <div class="st-field">
+            <label for="set-fanpage">Fanpage</label>
+            <div class="st-input-ico"><i class="fa-brands fa-facebook"></i>
+              <input type="text" id="set-fanpage" class="st-input" maxlength="255" placeholder="facebook.com/tenfanpage" />
             </div>
           </div>
-
-          <h4 class="qv-sec-heading" style="margin-top: 22px">
-            Hotline & Kênh trực tuyến
-          </h4>
-          <div class="qv-form-row">
-            <div class="qv-field">
-              <label class="qv-label">SĐT Kinh doanh / Tư vấn</label>
-              <input
-                type="text"
-                id="set-phone-sales"
-                class="qv-input mono"
-                placeholder="0943.17.13.19 - 0904.115.333"
-              />
-            </div>
-            <div class="qv-field">
-              <label class="qv-label">SĐT Bảo hành / Kỹ thuật</label>
-              <input
-                type="text"
-                id="set-phone-warranty"
-                class="qv-input mono"
-                placeholder="0904.115.222"
-              />
+          <div class="st-field">
+            <label for="set-facebook">Facebook cá nhân</label>
+            <div class="st-input-ico"><i class="fa-solid fa-user"></i>
+              <input type="text" id="set-facebook" class="st-input" maxlength="255" placeholder="Tên hoặc link Facebook" />
             </div>
           </div>
-
-          <div class="qv-form-row cols-3">
-            <div class="qv-field">
-              <label class="qv-label">Fanpage</label>
-              <input
-                type="text"
-                id="set-fanpage"
-                class="qv-input"
-                placeholder="quocvuongpcnd"
-              />
-            </div>
-            <div class="qv-field">
-              <label class="qv-label">Facebook Cá nhân</label>
-              <input
-                type="text"
-                id="set-facebook"
-                class="qv-input"
-                placeholder="Trịnh Quốc Vượng"
-              />
-            </div>
-            <div class="qv-field">
-              <label class="qv-label">Website</label>
-              <input
-                type="text"
-                id="set-website"
-                class="qv-input"
-                placeholder="maytinhquocvuong.com"
-              />
+          <div class="st-field st-span-2">
+            <label for="set-website">Website</label>
+            <div class="st-input-ico"><i class="fa-solid fa-globe"></i>
+              <input type="text" id="set-website" class="st-input" maxlength="255" placeholder="maytinhquocvuong.com" />
             </div>
           </div>
         </div>
+      </section>
 
-        <!-- TAB 2: THANH TOÁN & VIETQR -->
-        <div class="qv-tab-panel" id="tab-panel-payment">
-          <h4 class="qv-sec-heading">Tài khoản nhận chuyển khoản</h4>
-          <div class="qv-form-row cols-3">
-            <div class="qv-field">
-              <label class="qv-label">Ngân hàng</label>
-              <select id="set-bank-id" class="qv-select">
-                <option value="">-- Chọn ngân hàng --</option>
-                <option value="MB">MB Bank (Quân Đội)</option>
-                <option value="VCB">Vietcombank</option>
-                <option value="TCB">Techcombank</option>
-                <option value="BIDV">BIDV</option>
-                <option value="ICB">VietinBank</option>
-                <option value="ACB">ACB</option>
-                <option value="VPB">VPBank</option>
-                <option value="TPB">TPBank</option>
-                <option value="AGRI">Agribank</option>
-              </select>
-            </div>
-            <div class="qv-field">
-              <label class="qv-label">Số tài khoản</label>
-              <input
-                type="text"
-                id="set-bank-account"
-                class="qv-input mono"
-                placeholder="VD: 0943171319"
-              />
-            </div>
-            <div class="qv-field">
-              <label class="qv-label">Tên chủ tài khoản</label>
-              <input
-                type="text"
-                id="set-bank-owner"
-                class="qv-input"
-                placeholder="TRINH QUOC VUONG"
-                style="text-transform: uppercase"
-              />
-            </div>
+      <!-- 3. MẪU IN -->
+      <section class="st-card" id="st-sec-print">
+        <header class="st-card-head">
+          <span class="st-ico orange"><i class="fa-solid fa-print"></i></span>
+          <div>
+            <h3>Mẫu in & bảo hành</h3>
+            <p>Khổ giấy, mã phiếu, lời cảm ơn và điều khoản bảo hành.</p>
           </div>
-
-          <div class="qv-qr-box">
-            <img
-              id="qv-vietqr-img"
-              src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=QUOCVUONGPC"
-              alt="QR Thanh toán"
-            />
-            <div class="qv-qr-info">
-              <h4>Mã VietQR tự động trên Hóa đơn</h4>
-              <p id="qv-qr-desc">
-                Nhập Ngân hàng và Số tài khoản để tự động sinh mã QR. Khách hàng
-                chỉ cần quét là tự điền đúng số tiền và nội dung đơn hàng.
-              </p>
+        </header>
+        <div class="st-field">
+          <label>Khổ giấy in hóa đơn</label>
+          <div class="st-paper" id="set-paper-size" role="radiogroup" aria-label="Khổ giấy in hóa đơn">
+            <label class="st-paper-opt">
+              <input type="radio" name="paper_size" value="A5" checked />
+              <span class="st-paper-shape a5"></span>
+              <b>A5</b><small>Gọn 1 trang (mặc định)</small>
+            </label>
+            <label class="st-paper-opt">
+              <input type="radio" name="paper_size" value="A4" />
+              <span class="st-paper-shape a4"></span>
+              <b>A4</b><small>Khổ lớn, chữ to hơn</small>
+            </label>
+          </div>
+          <small class="st-help">Phiếu bảo hành và phiếu thu nợ vẫn in khổ A5.</small>
+        </div>
+        <div class="st-grid">
+          <div class="st-field">
+            <label for="set-prefix-order">Tiền tố mã hóa đơn</label>
+            <input type="text" id="set-prefix-order" class="st-input mono upper" maxlength="10" placeholder="HD" />
+            <small class="st-help">Ví dụ: <b id="st-sample-order">HD-000128</b></small>
+            <small class="st-err" data-err-for="set-prefix-order"></small>
+          </div>
+          <div class="st-field">
+            <label for="set-prefix-warranty">Tiền tố phiếu bảo hành</label>
+            <input type="text" id="set-prefix-warranty" class="st-input mono upper" maxlength="10" placeholder="BH" />
+            <small class="st-help">Ví dụ: <b id="st-sample-warranty">BH051226-4821</b></small>
+            <small class="st-err" data-err-for="set-prefix-warranty"></small>
+          </div>
+          <div class="st-field st-span-2">
+            <label for="set-footer-note">Lời cảm ơn cuối phiếu <span class="st-count" data-count-for="set-footer-note"></span></label>
+            <input type="text" id="set-footer-note" class="st-input" maxlength="255" placeholder="Cảm ơn quý khách đã tin tưởng Quốc Vượng PC!" />
+            <small class="st-help">In ở cuối hóa đơn, phiếu bảo hành và phiếu thu nợ.</small>
+          </div>
+          <div class="st-field st-span-2">
+            <label for="set-warranty-terms">
+              Điều khoản bảo hành <span class="st-count" data-count-for="set-warranty-terms"></span>
+            </label>
+            <textarea id="set-warranty-terms" class="st-input st-textarea" maxlength="5000" rows="5"
+              placeholder="Mỗi điều khoản 1 dòng. VD:&#10;- Bảo hành theo tem nhà phân phối và phiếu bảo hành của cửa hàng.&#10;- Không bảo hành cháy nổ, vào nước, cong chân socket, rơi vỡ."></textarea>
+            <div class="st-help-row">
+              <small class="st-help">Mỗi dòng là 1 điều khoản, in dưới mục "Hình thức bảo hành".</small>
+              <button type="button" class="st-link" id="st-terms-sample"><i class="fa-solid fa-wand-magic-sparkles"></i> Chèn mẫu</button>
             </div>
           </div>
         </div>
+      </section>
 
-        <!-- TAB 3: IN ẤN, BẢO HÀNH & KHO -->
-        <div class="qv-tab-panel" id="tab-panel-print">
-          <h4 class="qv-sec-heading">Cấu hình Khổ giấy & Mã phiếu</h4>
-          <div class="qv-form-row cols-3">
-            <div class="qv-field">
-              <label class="qv-label">Khổ giấy in mặc định</label>
-              <select id="set-paper-size" class="qv-select">
-                <option value="K80">K80 (In nhiệt cuộn 80mm)</option>
-                <option value="A5">Khổ A5 (Phiếu bán lẻ / BH)</option>
-                <option value="A4" selected>Khổ A4 (Báo giá / Hợp đồng)</option>
-              </select>
-            </div>
-            <div class="qv-field">
-              <label class="qv-label">Tiền tố mã Hóa đơn</label>
-              <input
-                type="text"
-                id="set-prefix-order"
-                class="qv-input mono"
-                placeholder="HD"
-                value="HD"
-              />
-            </div>
-            <div class="qv-field">
-              <label class="qv-label">Tiền tố phiếu Bảo hành</label>
-              <input
-                type="text"
-                id="set-prefix-warranty"
-                class="qv-input mono"
-                placeholder="BH"
-                value="BH"
-              />
-            </div>
+      <!-- 4. KHO HÀNG -->
+      <section class="st-card" id="st-sec-stock">
+        <header class="st-card-head">
+          <span class="st-ico red"><i class="fa-solid fa-boxes-stacked"></i></span>
+          <div>
+            <h3>Cảnh báo kho</h3>
+            <p>Dùng cho trang Tổng quan và bộ lọc "Sắp hết" trong Kho.</p>
           </div>
+        </header>
+        <div class="st-stock">
+          <span>Báo <b>sắp hết hàng</b> khi tồn kho còn</span>
+          <div class="st-stepper">
+            <button type="button" data-step="-1" aria-label="Giảm"><i class="fa-solid fa-minus"></i></button>
+            <input type="number" id="set-low-stock" class="st-input mono" min="0" max="1000" step="1" inputmode="numeric" />
+            <button type="button" data-step="1" aria-label="Tăng"><i class="fa-solid fa-plus"></i></button>
+          </div>
+          <span>sản phẩm trở xuống</span>
+        </div>
+        <small class="st-err" data-err-for="set-low-stock"></small>
+      </section>
 
-          <div class="qv-form-row">
-            <div class="qv-field">
-              <label class="qv-label"
-                >Cảnh báo sắp hết tồn kho
-                <span class="hint">(Số lượng tối thiểu)</span></label
-              >
-              <input
-                type="number"
-                id="set-low-stock"
-                class="qv-input mono"
-                min="1"
-                max="100"
-                value="3"
-              />
-            </div>
-            <div class="qv-field">
-              <label class="qv-label">Lời cảm ơn cuối hóa đơn</label>
-              <input
-                type="text"
-                id="set-footer-note"
-                class="qv-input"
-                placeholder="Cảm ơn quý khách đã tin tưởng Quốc Vượng PC!"
-              />
-            </div>
+      <!-- 5. KẾT NỐI MÁY CHỦ (chỉ hiện trên PC không phải máy chủ) -->
+      <section class="st-card" id="server-conn-box" hidden>
+        <header class="st-card-head">
+          <span class="st-ico slate"><i class="fa-solid fa-network-wired"></i></span>
+          <div>
+            <h3>Kết nối máy chủ <span class="st-badge">Riêng máy này</span></h3>
+            <p>Lưu trên máy tính này, không lưu lên máy chủ. Nút "Lưu cấu hình" bên dưới không áp dụng cho mục này.</p>
           </div>
+        </header>
+        <div class="st-auth-info" id="server-auth-info" hidden></div>
+        <div class="st-grid">
+          <div class="st-field">
+            <label for="set-server-url">Địa chỉ máy chủ (IP:cổng)</label>
+            <input type="text" id="set-server-url" class="st-input mono" placeholder="192.168.1.2:3456" spellcheck="false" />
+            <small class="st-help" id="server-conn-hint"></small>
+          </div>
+          <div class="st-field">
+            <label for="set-server-key">Mã kết nối PC</label>
+            <div class="st-input-btn">
+              <input type="password" id="set-server-key" class="st-input mono" placeholder="Không cần nếu đây là máy chủ" spellcheck="false" />
+              <button type="button" class="st-eye" id="st-toggle-key" title="Hiện / ẩn mã"><i class="fa-solid fa-eye"></i></button>
+            </div>
+            <small class="st-help">Xem mã trong trang Cài đặt trên máy chủ.</small>
+          </div>
+        </div>
+        <div class="st-server-actions">
+          <span class="st-server-result" id="st-server-result" role="status"></span>
+          <button type="button" id="btn-test-server" class="qp-btn qp-btn-ghost"><i class="fa-solid fa-plug-circle-check"></i> Kiểm tra</button>
+          <button type="button" id="btn-save-server" class="qp-btn qp-btn-soft"><i class="fa-solid fa-floppy-disk"></i> Lưu & tải lại</button>
+        </div>
+      </section>
 
-          <div class="qv-form-row cols-1" style="margin-top: 10px">
-            <div class="qv-field">
-              <label class="qv-label">
-                Điều khoản bảo hành
-                <span class="hint"
-                  >Mỗi điều khoản xuống 1 dòng (in cuối phiếu bảo hành)</span
-                >
-              </label>
-              <textarea
-                id="set-warranty-terms"
-                class="qv-textarea"
-                placeholder="- Bảo hành theo tem nhà phân phối và phiếu bảo hành của cửa hàng.&#10;- Không bảo hành các trường hợp cháy nổ, vào nước, cong chân socket, rơi vỡ vật lý."
-              ></textarea>
-            </div>
-          </div>
+      <!-- Thanh lưu: luôn ở đáy màn hình -->
+      <div class="st-sticky-bottom">
+      <div class="st-savebar" id="st-savebar">
+        <span id="set-message" class="st-msg" role="status">Đang tải cấu hình...</span>
+        <div class="st-savebar-actions">
+          <button type="button" id="btn-reload-settings" class="qp-btn qp-btn-ghost" title="Tải lại cấu hình đã lưu trên máy chủ">
+            <i class="fa-solid fa-rotate-right"></i> Tải lại
+          </button>
+          <button type="button" id="btn-undo-settings" class="qp-btn qp-btn-ghost" hidden>
+            <i class="fa-solid fa-rotate-left"></i> Hoàn tác
+          </button>
+          <button type="submit" id="btn-save-settings" class="qp-btn qp-btn-primary" disabled>
+            <i class="fa-solid fa-floppy-disk"></i> Lưu cấu hình <kbd>Ctrl S</kbd>
+          </button>
         </div>
       </div>
-
-      <div class="qv-set-footer">
-        <span id="set-message" class="qv-set-msg"></span>
-        <div class="qv-btn-group">
-          <button
-            type="button"
-            id="btn-reload-settings"
-            class="qv-btn qv-btn-secondary"
-          >
-            Tải lại dữ liệu
-          </button>
-          <button type="submit" class="qv-btn qv-btn-primary">
-            <svg
-              width="16"
-              height="16"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              viewBox="0 0 24 24"
-            >
-              <path
-                d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"
-              ></path>
-              <polyline points="17 21 17 13 7 13 7 21"></polyline>
-              <polyline points="7 3 7 8 15 8"></polyline>
-            </svg>
-            Lưu Cấu Hình
-          </button>
-        </div>
       </div>
     </form>
 
-    <!-- Cột phải: Xem trước mẫu phiếu in trực tiếp -->
-    <div class="qv-preview-wrap">
-      <div class="qv-preview-label">
-        <span>Xem trước mẫu in thực tế</span>
-        <span id="prev-paper-badge" style="color: #4f46e5">Khổ A4</span>
+    <!-- ================= CỘT PHẢI: XEM TRƯỚC ================= -->
+    <aside class="st-preview">
+      <div class="st-preview-head">
+        <span>Xem trước phiếu in</span>
+        <span class="st-paper-badge" id="prev-paper-badge">Khổ A4</span>
       </div>
-
-      <div class="qv-receipt">
-        <div class="qv-rcp-head">
-          <h3 class="qv-rcp-store" id="prev-name">MÁY TÍNH QUỐC VƯỢNG</h3>
-          <div class="qv-rcp-slogan" id="prev-slogan">
-            PC Gaming • Đồ họa • Linh kiện • Sửa chữa
-          </div>
-          <div class="qv-rcp-meta" id="prev-address">
-            Địa chỉ: Chưa cập nhật địa chỉ
-          </div>
-          <div class="qv-rcp-meta" id="prev-phones">
-            KD: 0943.17.13.19 • BH: 0904.115.222
-          </div>
-          <div class="qv-rcp-meta" id="prev-socials">
-            Web: maytinhquocvuong.com • FB: Trịnh Quốc Vượng
+      <div class="st-receipt" id="st-receipt" data-paper="A4">
+        <div class="rcp-head">
+          <img class="rcp-logo" src="./assets/logo.png" alt="Logo" />
+          <div class="rcp-info">
+            <h3 id="prev-name">MÁY TÍNH QUỐC VƯỢNG</h3>
+            <div class="rcp-slogan" id="prev-slogan"></div>
+            <div class="rcp-meta" id="prev-address"></div>
+            <div class="rcp-meta" id="prev-phones"></div>
+            <div class="rcp-meta" id="prev-socials"></div>
+            <div class="rcp-meta" id="prev-tax"></div>
           </div>
         </div>
-
-        <div class="qv-rcp-title" id="prev-doc-title">
-          PHIẾU BÁN HÀNG & BẢO HÀNH (<span id="prev-code-sample">HD-00128</span
-          >)
-        </div>
-
-        <table class="qv-rcp-table">
+        <div class="rcp-title">PHIẾU XUẤT KHO KIÊM BẢO HÀNH</div>
+        <div class="rcp-no">Số: <b id="prev-code-sample">HD-000128</b></div>
+        <table class="rcp-table">
           <thead>
-            <tr>
-              <th>Linh kiện / Dịch vụ</th>
-              <th style="text-align: center">SL</th>
-              <th style="text-align: right">Thành tiền</th>
-            </tr>
+            <tr><th>Sản phẩm</th><th class="c">SL</th><th class="r">Thành tiền</th><th class="c">BH</th></tr>
           </thead>
           <tbody>
-            <tr>
-              <td>CPU Intel Core i5-12400F (BH 36T)</td>
-              <td style="text-align: center">1</td>
-              <td style="text-align: right">2.750.000đ</td>
-            </tr>
-            <tr>
-              <td>RAM Corsair 16GB DDR4 3200MHz (BH 36T)</td>
-              <td style="text-align: center">1</td>
-              <td style="text-align: right">950.000đ</td>
-            </tr>
+            <tr><td>CPU Intel Core i5-12400F</td><td class="c">1</td><td class="r">2.750.000</td><td class="c bh">36 Tháng</td></tr>
+            <tr><td>RAM 16GB DDR4 3200MHz</td><td class="c">1</td><td class="r">950.000</td><td class="c bh">24 Tháng</td></tr>
           </tbody>
+          <tfoot>
+            <tr><td colspan="2">Tổng cộng</td><td class="r">3.700.000</td><td></td></tr>
+          </tfoot>
         </table>
-
-        <div class="qv-rcp-bank" id="prev-bank-box">
-          <div>
-            <strong style="color: #0f172a">Thông tin chuyển khoản:</strong
-            ><br />
-            <span id="prev-bank-text">Chưa cấu hình tài khoản ngân hàng</span>
-          </div>
-          <img
-            id="prev-qr-mini"
-            src="https://api.qrserver.com/v1/create-qr-code/?size=64x64&data=QUOCVUONGPC"
-            width="48"
-            height="48"
-            alt="QR"
-          />
+        <div class="rcp-terms" id="prev-terms-box">
+          <b>Hình thức bảo hành:</b>
+          <div id="prev-terms"></div>
         </div>
-
-        <div class="qv-rcp-terms" id="prev-terms">
-          - Bảo hành theo tem và phiếu của cửa hàng. - Không bảo hành cháy nổ,
-          vào nước, cong chân socket.
-        </div>
-
-        <div class="qv-rcp-thanks" id="prev-thanks">
-          Cảm ơn quý khách đã tin tưởng Quốc Vượng PC!
-        </div>
+        <div class="rcp-thanks" id="prev-thanks"></div>
       </div>
-    </div>
+      <p class="st-preview-note">Mẫu minh họa với hàng hóa giả định. Bấm "Lưu cấu hình" để áp dụng.</p>
+    </aside>
   </div>
 </div>

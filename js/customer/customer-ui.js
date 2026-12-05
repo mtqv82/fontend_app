@@ -53,30 +53,35 @@ export function renderCustomerTable(filteredData, allData, refreshCallback) {
       const debt = Number(c.total_debt) || 0;
       const color = AVATAR_COLORS[c.id % AVATAR_COLORS.length];
       const initial = escapeHtml((c.name || "?").trim().charAt(0).toUpperCase());
+      // Hồ sơ chung KH-LE không cho sửa: sửa ở đây sẽ ghi đè tên/SĐT lên mọi hóa đơn khách lẻ
+      const ec = walkIn ? "" : "editable-cell";
+      const edit = (field, title = "Nhấp đúp để sửa") =>
+        walkIn ? `title="Hồ sơ chung cho khách vãng lai, không sửa ở đây"` : `data-id="${c.id}" data-field="${field}" title="${title}"`;
+      const add = (text) => (walkIn ? "" : `<em class="qp-muted">${text}</em>`);
       return `<tr class="${walkIn ? "cx-walkin" : ""} ${debt > 0 ? "has-debt" : ""}">
         <td>
           <div class="cx-who">
             <div class="cx-avatar" style="background:${color}">${walkIn ? '<i class="fa-solid fa-store"></i>' : initial}</div>
             <div>
-              <span class="editable-cell cx-name" data-id="${c.id}" data-field="name" title="Nhấp đúp để sửa">${escapeHtml(c.name)}</span>
+              <span class="${ec} cx-name" ${edit("name")}>${escapeHtml(c.name)}</span>
               <div class="cx-code">${escapeHtml(c.customer_code)}${walkIn ? " · hồ sơ chung cho khách vãng lai" : ""}</div>
             </div>
           </div>
         </td>
         <td>
-          <div class="editable-cell cx-phone" data-id="${c.id}" data-field="phone" title="Nhấp đúp để sửa">${
-            c.phone ? `<i class="fa-solid fa-phone"></i> ${escapeHtml(c.phone)}` : '<em class="qp-muted">+ SĐT</em>'
+          <div class="${ec} cx-phone" ${edit("phone")}>${
+            c.phone ? `<i class="fa-solid fa-phone"></i> ${escapeHtml(c.phone)}` : add("+ SĐT")
           }</div>
-          <div class="editable-cell cx-addr" data-id="${c.id}" data-field="address" title="Nhấp đúp để sửa">${
-            c.address ? `<i class="fa-solid fa-location-dot"></i> ${escapeHtml(c.address)}` : '<em class="qp-muted">+ địa chỉ</em>'
+          <div class="${ec} cx-addr" ${edit("address")}>${
+            c.address ? `<i class="fa-solid fa-location-dot"></i> ${escapeHtml(c.address)}` : add("+ địa chỉ")
           }</div>
         </td>
         <td>
-          <span class="editable-cell" data-id="${c.id}" data-field="type" title="Nhấp đúp để đổi">
+          <span class="${ec}" ${edit("type", "Nhấp đúp để đổi")}>
             <span class="cx-type ${dealer ? "dealer" : "retail"}"><i class="fa-solid ${dealer ? "fa-screwdriver-wrench" : "fa-user"}"></i> ${dealer ? "Thợ / Đại lý" : "Khách lẻ"}</span>
           </span>
         </td>
-        <td><div class="editable-cell cx-note" data-id="${c.id}" data-field="note" title="Nhấp đúp để sửa">${escapeHtml(c.note) || '<em class="qp-muted">+ ghi chú</em>'}</div></td>
+        <td><div class="${ec} cx-note" ${edit("note")}>${escapeHtml(c.note) || add("+ ghi chú")}</div></td>
         <td class="num">
           <b>${fmtMoney(c.total_spent)} ₫</b>
           <div class="qp-muted cx-sub">${Number(c.order_count) || 0} đơn${c.last_order_at ? " · " + relDate(c.last_order_at) : ""}</div>

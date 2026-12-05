@@ -1,5 +1,5 @@
 // THU NỢ KHÁCH: hộp thoại thu tiền + in phiếu thu (dùng ở tab Công nợ, Hóa đơn, Quầy bán)
-import { escapeHtml, fmtMoney, parseMoney, moneyToWords } from "../utils/utils.js";
+import { escapeHtml, fmtMoney, parseMoney, moneyToWords, invoiceCode } from "../utils/utils.js";
 import { payDebtApi, fetchCustomerDebt } from "../api/debts.js";
 import { getSettings } from "../api.js";
 import { showCustomAlert } from "../alert.js";
@@ -223,7 +223,7 @@ export async function printDebtReceipt(r) {
   const p = (n) => String(n).padStart(2, "0");
   const rows = (r.allocations || [])
     .map(
-      (a, i) => `<tr><td style="text-align:center">${i + 1}</td><td>Hóa đơn #${a.invoice_id}</td>
+      (a, i) => `<tr><td style="text-align:center">${i + 1}</td><td>Hóa đơn ${invoiceCode(a.invoice_id, store.prefix_order)}</td>
         <td style="text-align:center">${a.created_at ? fmtDT(a.created_at).slice(0, 10) : ""}</td>
         <td style="text-align:right">${fmtMoney(a.amount)}</td></tr>`,
     )
@@ -234,8 +234,10 @@ export async function printDebtReceipt(r) {
       <img src="${new URL("./assets/logo.png", location.href).href}" onerror="this.remove()" />
       <div>
         <b class="shop">${e(store.name || "MÁY TÍNH QUỐC VƯỢNG")}</b>
+        ${store.slogan ? `<div class="slogan">${e(store.slogan)}</div>` : ""}
         ${store.address ? `<div>Đ/c: ${e(store.address)}</div>` : ""}
         ${store.phoneSales ? `<div>ĐT: ${e(store.phoneSales)}</div>` : ""}
+        ${store.tax_code ? `<div>MST: ${e(store.tax_code)}</div>` : ""}
       </div>
     </div>
     <h2>PHIẾU THU TIỀN NỢ</h2>
@@ -260,7 +262,8 @@ export async function printDebtReceipt(r) {
     <div class="sign">
       <div>Người nộp tiền<small>(Ký, ghi rõ họ tên)</small></div>
       <div>Người thu tiền<small>(Ký, ghi rõ họ tên)</small></div>
-    </div>`;
+    </div>
+    ${store.footer_note ? `<div class="thanks">${e(store.footer_note)}</div>` : ""}`;
   printHtml(`Phiếu thu ${r.receipt_code}`, html, {
     css: `
       .hd { display:flex; gap:12px; align-items:center; border-bottom:2px solid #111; padding-bottom:8px; }
@@ -276,6 +279,8 @@ export async function printDebtReceipt(r) {
       .sum .left td { font-weight:bold; font-size:15px; border-bottom:2px solid #111; }
       .paid { text-align:center; margin:8px auto; border:2px solid #111; padding:4px 10px; width:max-content; font-weight:bold; transform:rotate(-3deg); }
       .sign { display:flex; justify-content:space-around; text-align:center; font-weight:bold; margin-top:18px; height:90px; }
-      .sign small { display:block; font-weight:normal; font-style:italic; font-size:11px; }`,
+      .sign small { display:block; font-weight:normal; font-style:italic; font-size:11px; }
+      .slogan { font-style:italic; font-weight:bold; }
+      .thanks { text-align:center; font-style:italic; font-weight:bold; margin-top:4px; }`,
   });
 }

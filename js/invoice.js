@@ -1,34 +1,70 @@
 // PHIẾU XUẤT KHO KIÊM BẢO HÀNH: xem trước -> lưu -> in; in lại từ lịch sử
 import { getSettings, fetchInvoiceDetail } from "./api.js";
-import { escapeHtml, fmtMoney, moneyToWords } from "./utils/utils.js";
+import { escapeHtml, fmtMoney, moneyToWords, invoiceCode } from "./utils/utils.js";
 import { showCustomAlert } from "./alert.js";
 import { printHtml } from "./utils/print.js";
 
 const B = "border: 1px solid #00529c;";
 
+// In hóa đơn: phần chung cho mọi khổ giấy
+const PRINT_BASE = `
+  body { color: #00529c; }
+  .inv > div:first-child { border-bottom: 1.5px solid #00529c; }
+  .inv th, .inv td { border: 1px solid #00529c !important; }
+  .inv th { background: #e6f2ff !important; }
+  .inv tbody td:last-child { white-space: nowrap; }
+  .inv .inv-sign { margin-bottom: 0 !important; }
+  /* Phiếu dài sang trang 2: không cắt đôi 1 dòng hàng, điều khoản, chỗ ký; lời cảm ơn đi cùng chỗ ký */
+  .inv tr, .inv #inv-terms-box, .inv .inv-sign { break-inside: avoid; }
+  .inv #inv-thanks { break-before: avoid; }
+`;
 // Khổ A5 hẹp (~130mm): thu nhỏ logo, bỏ cột đệm, giảm cỡ chữ để vừa 1 trang
-const PRINT_CSS = `
-  body { color: #00529c; font-size: 11.5px; }
-  .inv > div:first-child { margin-bottom: 8px !important; gap: 10px; border-bottom: 1.5px solid #00529c; padding-bottom: 6px; }
+const PRINT_A5 = `
+  body { font-size: 11.5px; }
+  .inv > div:first-child { margin-bottom: 8px !important; gap: 10px; padding-bottom: 6px; }
   .inv > div:first-child > div:first-child { width: 72px !important; flex: none; }
   .inv > div:first-child > div:last-child { display: none !important; }
   .inv #inv-logo { width: 68px !important; height: 68px !important; }
   .inv #inv-store-name { font-size: 17px !important; margin: 0 0 2px !important; }
   .inv > div:first-child p { font-size: 10.5px !important; margin: 0 !important; line-height: 1.35 !important; }
+  .inv #inv-store-slogan { font-size: 11px !important; }
   .inv > div:nth-child(2) { margin-bottom: 8px !important; }
   .inv h3 { font-size: 15px !important; margin: 2px 0 4px !important; }
   .inv > div:nth-child(2) > div { font-size: 11.5px !important; }
   .inv > div:nth-child(3) { font-size: 12px !important; gap: 6px !important; margin-bottom: 8px !important; }
   .inv #inv-cus-phone { width: 110px !important; }
   .inv table { font-size: 11.5px !important; margin-bottom: 4px !important; }
-  .inv th, .inv td { border: 1px solid #00529c !important; padding: 3px 5px !important; }
-  .inv th { background: #e6f2ff !important; }
-  .inv tbody td:last-child { white-space: nowrap; }
+  .inv th, .inv td { padding: 3px 5px !important; }
   .inv #inv-words, .inv #inv-note { font-size: 11px !important; margin: 2px 0 !important; }
   .inv #inv-terms-box { font-size: 10px !important; line-height: 1.35 !important; margin: 6px 0 8px !important; }
   .inv #inv-terms-box p { margin: 0 !important; }
-  .inv > div:last-child { font-size: 12px !important; margin-bottom: 0 !important; height: 70px; }
+  .inv .inv-sign { font-size: 12px !important; height: 70px; }
+  .inv #inv-thanks { font-size: 11.5px !important; margin: 2px 0 0 !important; }
 `;
+// Khổ A4 (~194mm x 281mm in được): chữ to hơn A5, logo to, vẫn gọn để hóa đơn cả bộ máy (6-8 món) vừa 1 trang
+const PRINT_A4 = `
+  body { font-size: 12.5px; }
+  .inv > div:first-child { margin-bottom: 10px !important; gap: 14px; padding-bottom: 8px; }
+  .inv > div:first-child > div:first-child, .inv > div:first-child > div:last-child { width: 100px !important; flex: none; }
+  .inv #inv-logo { width: 88px !important; height: 88px !important; }
+  .inv #inv-store-name { font-size: 22px !important; margin: 0 0 2px !important; }
+  .inv > div:first-child p { margin: 1px 0 !important; line-height: 1.4 !important; }
+  .inv > div:nth-child(2) { margin-bottom: 10px !important; }
+  .inv h3 { font-size: 18px !important; margin: 2px 0 6px !important; }
+  .inv > div:nth-child(3) { font-size: 14px !important; gap: 8px !important; margin-bottom: 10px !important; }
+  .inv table { font-size: 13px !important; margin-bottom: 6px !important; }
+  .inv th, .inv td { padding: 4px 7px !important; }
+  .inv #inv-words, .inv #inv-note { margin: 2px 0 !important; }
+  .inv #inv-terms-box { font-size: 12px !important; line-height: 1.45 !important; margin: 8px 0 12px !important; }
+  .inv #inv-terms-box p { margin: 1px 0 !important; }
+  .inv .inv-sign { font-size: 14px !important; height: 90px; }
+  .inv #inv-thanks { font-size: 13px !important; margin: 2px 0 0 !important; }
+`;
+// Khổ giấy chọn ở Cài đặt (store_settings.paper_size), mặc định A5
+const PRINT = {
+  A5: { size: "A5 portrait", css: PRINT_BASE + PRINT_A5 },
+  A4: { size: "A4 portrait", css: PRINT_BASE + PRINT_A4 },
+};
 const footRow = (label, value, style = "") =>
   `<tr><td colspan="4" style="${B} padding: 6px 12px; text-align: right; ${style}">${label}</td>
    <td style="${B} padding: 6px 12px; text-align: right; font-weight: 600; ${style}">${value}</td><td style="${B}"></td></tr>`;
@@ -79,6 +115,17 @@ export async function openInvoiceModal(o) {
   setText("inv-store-fanpage", store.fanpage);
   setText("inv-store-fb", store.facebook);
   setText("inv-store-web", store.website);
+  // Slogan, mã số thuế, lời cảm ơn: chỉ in khi đã nhập ở Cài đặt
+  setText("inv-store-slogan", store.slogan);
+  setText("inv-store-tax", store.tax_code);
+  setText("inv-thanks", store.footer_note);
+  for (const [id, v] of [["inv-store-slogan", store.slogan], ["inv-store-tax-line", store.tax_code], ["inv-thanks", store.footer_note]]) {
+    if ($(id)) $(id).hidden = !String(v ?? "").trim();
+  }
+  const paper = store.paper_size === "A4" ? "A4" : "A5";
+  $("btn-print-invoice").innerHTML = `<i class="fa-solid fa-print"></i> In hóa đơn (${paper})`;
+  // Số in trên phiếu: tiền tố ở Cài đặt + số hóa đơn (HD-000128)
+  const code = () => invoiceCode(state.invoiceId, store.prefix_order);
 
   setText("inv-cus-name", customer.cusName || "Khách lẻ");
   setText("inv-cus-phone", customer.cusPhone);
@@ -115,7 +162,7 @@ export async function openInvoiceModal(o) {
     setText("inv-date-d", String(d.getDate()).padStart(2, "0"));
     setText("inv-date-m", String(d.getMonth() + 1).padStart(2, "0"));
     setText("inv-date-y", String(d.getFullYear()).slice(-2));
-    setText("inv-no", state.invoiceId ? String(state.invoiceId) : "(chưa lưu)");
+    setText("inv-no", state.invoiceId ? code() : "(chưa lưu)");
 
     let f = "";
     if (Number(totals.discount) > 0) f += footRow("Giảm giá / Chiết khấu:", `- ${fmtMoney(totals.discount)}`);
@@ -141,7 +188,7 @@ export async function openInvoiceModal(o) {
     const status = $("inv-status");
     status.className = "qp-inv-badge " + (saved ? "saved" : "draft");
     status.innerHTML = saved
-      ? `<i class="fa-solid fa-circle-check"></i> ${mode === "reprint" ? "In lại" : "Đã lưu"} hóa đơn #${state.invoiceId}`
+      ? `<i class="fa-solid fa-circle-check"></i> ${mode === "reprint" ? "In lại" : "Đã lưu"} hóa đơn ${code()}`
       : `<i class="fa-solid fa-eye"></i> Xem trước — chưa lưu`;
     $("btn-save-invoice").hidden = saved;
     $("btn-save-print-invoice").hidden = saved;
@@ -150,22 +197,29 @@ export async function openInvoiceModal(o) {
   renderDynamic();
 
   const print = () =>
-    printHtml(`Hóa đơn ${state.invoiceId || ""}`, `<div class="inv">${$("print-area").innerHTML}</div>`, { css: PRINT_CSS });
+    printHtml(`Hóa đơn ${code()}`, `<div class="inv">${$("print-area").innerHTML}</div>`, PRINT[paper]);
+
+  // Đang gửi lệnh lưu: chặn lưu lần 2 (Enter 2 lần, hoặc bấm nút rồi Enter khi mạng chậm -> 2 hóa đơn, trừ kho 2 lần)
+  // và chặn đóng hộp thoại giữa chừng (đóng rồi F9 lại thì giỏ cũ vẫn còn, dễ bán trùng).
+  let saving = false;
 
   const close = () => {
+    if (saving) return;
     document.removeEventListener("keydown", onKey);
     modal.classList.remove("active");
     container.innerHTML = "";
     onClose?.(state);
   };
   const save = async (andPrint) => {
-    if (typeof onSave !== "function") return;
+    if (typeof onSave !== "function" || saving || state.invoiceId) return;
+    saving = true;
     const btns = [$("btn-save-invoice"), $("btn-save-print-invoice")];
     btns.forEach((b) => (b.disabled = true));
     const label = $("btn-save-print-invoice").innerHTML;
     $(andPrint ? "btn-save-print-invoice" : "btn-save-invoice").innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
     try {
       const r = await onSave();
+      saving = false;
       state.invoiceId = r.invoiceId;
       state.createdAt = new Date();
       state.debt = {
@@ -177,6 +231,7 @@ export async function openInvoiceModal(o) {
       if (andPrint) print();
       else close(); // Không in: lưu xong đóng luôn, quay lại bán đơn mới
     } catch (err) {
+      saving = false;
       showCustomAlert(err.message, "error");
       btns.forEach((b) => (b.disabled = false));
       $("btn-save-print-invoice").innerHTML = label;

@@ -51,19 +51,26 @@ export async function updateProductFieldApi(id, field, value) {
   }
 }
 
+/**
+ * Gửi các dòng Excel lên máy chủ.
+ * @returns {Promise<{ok: true, message: string, created: number, updated: number, skippedSerials: string[]}
+ *                 | {ok: false, error: string, errors?: string[]}>}  errors: lỗi theo từng dòng Excel
+ */
 export async function importExcelApi(productsArray) {
+  let res;
   try {
-    const res = await fetch(`${API_URL}/products/import`, {
+    res = await fetch(`${API_URL}/products/import`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(productsArray),
     });
-    if (!res.ok) throw new Error("Lỗi nhập Excel");
-    return true;
   } catch (error) {
     console.error("Lỗi API import:", error);
-    return false;
+    return { ok: false, error: "Mất kết nối tới máy chủ" };
   }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) return { ok: false, error: data.error || `Lỗi máy chủ (${res.status})`, errors: data.errors || [] };
+  return { ok: true, skippedSerials: [], ...data };
 }
 
 export async function fetchCategories() {

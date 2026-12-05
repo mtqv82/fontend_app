@@ -11,7 +11,8 @@
         <!-- Body -->
         <div class="modal-body" style="padding: 24px 24px; text-align: center;">
             <p style="margin: 0 0 12px 0; color: #475569; font-size: 14px; line-height: 1.5;">
-                Vui lòng tải lên file Excel (.xlsx) theo đúng thứ tự cột tiêu chuẩn của hệ thống.
+                Tải file mẫu, điền vào sheet <b>Nhap_Linh_Kien</b> rồi chọn file để nhập.
+                File mẫu có sẵn hướng dẫn từng cột, dòng ví dụ và danh sách loại linh kiện / hãng / nhà cung cấp đang có.
             </p>
             
             <!-- NÚT TẢI FILE MẪU -->
@@ -25,6 +26,9 @@
                 <p id="upload-text" style="font-weight: 500; color: #334155; margin: 0; font-size: 15px;">Nhấp vào đây để chọn file Excel</p>
                 <input type="file" id="input-excel-file" accept=".xlsx, .xls" style="display: none;">
             </div>
+
+            <!-- Kết quả / lỗi theo từng dòng (không tự ẩn như thông báo nổi) -->
+            <div id="import-excel-result" style="display: none; margin-top: 16px; padding: 10px 12px; border-radius: 6px; text-align: left; font-size: 13px; line-height: 1.5; max-height: 200px; overflow-y: auto; white-space: pre-line;"></div>
         </div>
 
         <!-- Footer -->

@@ -1,203 +1,114 @@
-<div
-  class="p-6 md:p-8 space-y-8 bg-[#f8fafc] min-h-screen rounded-tl-xl font-sans"
->
-  <!-- Header: Chọn tháng -->
-  <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+<div class="db-page" id="db-page">
+  <!-- Tiêu đề + thao tác -->
+  <div class="db-head">
     <div>
-      <h2 class="text-3xl font-extrabold text-slate-800 tracking-tight">
-        Báo cáo Tổng kết Tháng
-      </h2>
-      <p class="text-sm text-slate-500 mt-1.5 font-medium">
-        Chi tiết hoạt động kinh doanh Máy tính Quốc Vượng
-      </p>
+      <h2 class="db-title">Tổng quan cửa hàng</h2>
+      <p class="db-sub" id="db-updated">Đang tải số liệu...</p>
     </div>
-    <div
-      class="flex items-center gap-3 bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm"
-    >
-      <input
-        type="month"
-        id="dash-month-picker"
-        class="pl-3 pr-2 py-2 bg-transparent border-none text-sm font-semibold text-slate-700 focus:ring-0 cursor-pointer outline-none"
-        value="2026-11"
-      />
-      <div class="h-6 w-px bg-slate-200"></div>
-      <button
-        class="px-4 py-2 bg-slate-900 text-white text-sm font-semibold rounded-lg hover:bg-slate-800 shadow-md shadow-slate-900/20 transition-all flex items-center gap-2"
-      >
-        <svg
-          class="w-4 h-4"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2.5"
-            d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"
-          ></path>
-        </svg>
-        In Báo cáo
+    <div class="db-head-actions">
+      <button type="button" class="qp-btn qp-btn-ghost" id="db-btn-refresh" title="Tải lại số liệu">
+        <i class="fa-solid fa-rotate-right"></i> Làm mới
+      </button>
+      <button type="button" class="qp-btn qp-btn-primary" id="db-btn-print" disabled>
+        <i class="fa-solid fa-print"></i> In báo cáo
       </button>
     </div>
   </div>
 
-  <!-- 4 Chỉ số chốt tháng -->
-  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-    <!-- Doanh thu -->
-    <div
-      class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 relative overflow-hidden"
-    >
-      <div
-        class="absolute right-0 top-0 w-24 h-24 bg-blue-50 rounded-bl-full -mr-4 -mt-4 opacity-50"
-      ></div>
-      <p class="text-sm font-semibold text-slate-500 relative z-10">
-        Tổng doanh thu
-      </p>
-      <h3
-        class="text-3xl font-extrabold text-blue-700 mt-2 relative z-10"
-        id="month-revenue"
-      >
-        0 ₫
-      </h3>
-      <p class="text-xs font-medium text-slate-400 mt-2 relative z-10">
-        Toàn bộ tiền thu vào trong tháng
-      </p>
-    </div>
-
-    <!-- Vốn / Chi phí -->
-    <div
-      class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 relative overflow-hidden"
-    >
-      <div
-        class="absolute right-0 top-0 w-24 h-24 bg-rose-50 rounded-bl-full -mr-4 -mt-4 opacity-50"
-      ></div>
-      <p class="text-sm font-semibold text-slate-500 relative z-10">
-        Vốn hàng xuất kho
-      </p>
-      <h3
-        class="text-3xl font-extrabold text-rose-600 mt-2 relative z-10"
-        id="month-expense"
-      >
-        0 ₫
-      </h3>
-      <p class="text-xs font-medium text-slate-400 mt-2 relative z-10">
-        Tổng giá trị vốn của hàng đã bán
-      </p>
-    </div>
-
-    <!-- Lợi nhuận -->
-    <div
-      class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 shadow-lg shadow-emerald-500/20 text-white relative overflow-hidden transform hover:-translate-y-1 transition-all"
-    >
-      <div
-        class="absolute right-0 top-0 w-24 h-24 bg-white/10 rounded-bl-full -mr-4 -mt-4 blur-md"
-      ></div>
-      <p class="text-sm font-medium text-emerald-50 relative z-10">
-        Lợi nhuận gộp
-      </p>
-      <h3 class="text-3xl font-extrabold mt-2 relative z-10" id="month-profit">
-        0 ₫
-      </h3>
-      <div class="mt-2 flex items-center gap-1.5 relative z-10">
-        <span
-          class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2 py-0.5 rounded"
-          >Lãi ròng</span
-        >
-        <span class="text-xs text-emerald-100">trên giá vốn</span>
-      </div>
-    </div>
-
-    <!-- Số lượng -->
-    <div
-      class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 relative overflow-hidden"
-    >
-      <div
-        class="absolute right-0 top-0 w-24 h-24 bg-amber-50 rounded-bl-full -mr-4 -mt-4 opacity-50"
-      ></div>
-      <p class="text-sm font-semibold text-slate-500 relative z-10">
-        Hoạt động tháng
-      </p>
-      <h3 class="text-3xl font-extrabold text-slate-800 mt-2 relative z-10">
-        <span id="month-orders">0</span
-        ><span class="text-lg font-semibold text-slate-400 ml-1">Đơn</span>
-      </h3>
-      <p
-        class="text-xs font-medium text-slate-500 mt-2 relative z-10"
-        id="month-warranties"
-      >
-        Đã xử lý 0 phiếu bảo hành
-      </p>
-    </div>
+  <div class="db-error" id="db-error" hidden>
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span id="db-error-text"></span>
+    <button type="button" class="qp-btn qp-btn-sm qp-btn-ghost" id="db-btn-retry">Thử lại</button>
   </div>
 
-  <!-- Phần biểu đồ -->
-  <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-    <!-- Biểu đồ 1: Doanh thu theo từng ngày trong tháng (Cột) -->
-    <div
-      class="xl:col-span-2 bg-white p-6 rounded-2xl border border-slate-100 shadow-sm"
-    >
-      <div class="flex items-center justify-between mb-6">
-        <div>
-          <h3 class="text-lg font-bold text-slate-800">Biến động từng ngày</h3>
-          <p class="text-xs font-medium text-slate-400 mt-1">
-            Doanh thu chi tiết từ ngày 1 đến cuối tháng
-          </p>
+  <!-- ===== HIỆN TRẠNG (không phụ thuộc kỳ báo cáo) ===== -->
+  <section class="db-now" id="db-now">
+    <div class="qp-card db-today">
+      <div class="db-card-head">
+        <h3><i class="fa-regular fa-sun"></i> Hôm nay <span class="db-muted" id="db-today-date"></span></h3>
+      </div>
+      <div class="db-today-figs">
+        <div class="db-fig"><small>Doanh thu</small><b id="db-t-revenue">—</b></div>
+        <div class="db-fig"><small>Lợi nhuận gộp</small><b id="db-t-profit">—</b></div>
+        <div class="db-fig"><small>Số đơn</small><b id="db-t-orders">—</b></div>
+        <div class="db-fig"><small>Thu nợ</small><b id="db-t-collected">—</b></div>
+      </div>
+      <div class="db-subhead">Hóa đơn mới nhất <span class="db-muted">· bấm để xem / in lại</span></div>
+      <div class="db-recent" id="db-recent"><div class="db-placeholder">Đang tải...</div></div>
+    </div>
+
+    <div class="db-attn">
+      <div class="qp-card db-alert" id="db-stock-card"><div class="db-placeholder">Đang tải...</div></div>
+      <div class="qp-card db-alert" id="db-warranty-card"><div class="db-placeholder">Đang tải...</div></div>
+      <div class="qp-card db-alert" id="db-debt-card"><div class="db-placeholder">Đang tải...</div></div>
+    </div>
+  </section>
+
+  <!-- ===== BÁO CÁO THEO KỲ ===== -->
+  <section class="db-report" id="db-report">
+    <h3 class="db-section-title">Báo cáo kinh doanh</h3>
+
+    <!-- Bộ lọc kỳ: áp dụng cho mọi thứ bên dưới -->
+    <div class="db-sticky">
+    <div class="qp-card db-filter">
+      <div class="qp-seg" id="db-presets" role="group" aria-label="Chọn kỳ báo cáo">
+        <button type="button" data-preset="month" class="active">Tháng này</button>
+        <button type="button" data-preset="lastMonth">Tháng trước</button>
+        <button type="button" data-preset="7d">7 ngày</button>
+        <button type="button" data-preset="30d">30 ngày</button>
+        <button type="button" data-preset="year">Năm nay</button>
+      </div>
+      <label class="db-month" title="Xem cả 1 tháng bất kỳ">
+        <i class="fa-regular fa-calendar"></i>
+        <span class="db-month-text" id="db-month-text">Chọn tháng</span>
+        <i class="fa-solid fa-chevron-down db-month-caret"></i>
+        <input type="month" id="db-month" aria-label="Chọn tháng" />
+      </label>
+      <div class="db-range" id="db-range"></div>
+    </div>
+    </div>
+
+    <div class="db-kpis" id="db-kpis"></div>
+
+    <div class="db-grid db-grid-chart">
+      <div class="qp-card db-chart-card">
+        <div class="db-card-head">
+          <h3 id="db-chart-title">Doanh thu & lợi nhuận gộp</h3>
+          <div class="qp-seg db-view-seg" id="db-view-seg">
+            <button type="button" data-view="chart" class="active"><i class="fa-solid fa-chart-column"></i> Biểu đồ</button>
+            <button type="button" data-view="table"><i class="fa-solid fa-table-list"></i> Bảng</button>
+          </div>
         </div>
+        <div class="db-legend" id="db-legend">
+          <span class="db-leg"><i class="db-key db-key-bar"></i>Doanh thu <b id="db-leg-rev"></b></span>
+          <span class="db-leg"><i class="db-key db-key-line"></i>Lợi nhuận gộp <b id="db-leg-profit"></b></span>
+        </div>
+        <div class="db-chart-box" id="db-chart-box">
+          <canvas id="db-chart" role="img" aria-label="Biểu đồ doanh thu và lợi nhuận gộp theo thời gian"></canvas>
+          <div class="db-chart-empty" id="db-chart-empty" hidden>
+            <i class="fa-solid fa-chart-column"></i>
+            <span>Chưa có hóa đơn nào trong kỳ này</span>
+          </div>
+        </div>
+        <div class="db-table-box" id="db-series-table" hidden></div>
       </div>
-      <div class="w-full relative" style="height: 320px">
-        <canvas id="dailyRevenueChart"></canvas>
+
+      <div class="qp-card db-cat-card">
+        <div class="db-card-head"><h3>Doanh số theo loại hàng</h3></div>
+        <div class="db-cats" id="db-cats"></div>
+        <p class="db-note">Theo giá bán từng món, chưa trừ chiết khấu trên hóa đơn.</p>
       </div>
     </div>
 
-    <!-- Biểu đồ 2: Cơ cấu doanh thu (Tròn) -->
-    <div
-      class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex flex-col"
-    >
-      <div class="mb-4">
-        <h3 class="text-lg font-bold text-slate-800">Cơ cấu Doanh thu</h3>
-        <p class="text-xs font-medium text-slate-400 mt-1">
-          Tỷ trọng các mảng kinh doanh
-        </p>
+    <div class="db-grid db-grid-bottom">
+      <div class="qp-card">
+        <div class="db-card-head"><h3>Sản phẩm bán chạy</h3></div>
+        <div class="db-top" id="db-top"></div>
       </div>
-      <div
-        class="flex-1 relative w-full flex items-center justify-center min-h-[200px]"
-      >
-        <canvas id="categoryChart"></canvas>
+      <div class="qp-card">
+        <div class="db-card-head"><h3>Tóm tắt kỳ</h3></div>
+        <div class="db-pl" id="db-pl"></div>
       </div>
     </div>
-  </div>
-
-  <!-- Bảng Top Sản Phẩm Bán Chạy -->
-  <div
-    class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden"
-  >
-    <div class="p-6 border-b border-slate-100">
-      <h3 class="text-lg font-bold text-slate-800">
-        Top 5 Bán chạy nhất tháng
-      </h3>
-      <p class="text-xs font-medium text-slate-400 mt-1">
-        Linh kiện & Sản phẩm mang lại doanh thu cao nhất
-      </p>
-    </div>
-    <div class="overflow-x-auto">
-      <table class="w-full text-left border-collapse">
-        <thead>
-          <tr
-            class="bg-slate-50 text-slate-500 text-xs uppercase font-bold tracking-wider"
-          >
-            <th class="px-6 py-4">Tên sản phẩm</th>
-            <th class="px-6 py-4 text-center">Đã bán</th>
-            <th class="px-6 py-4 text-right">Doanh thu mang lại</th>
-          </tr>
-        </thead>
-        <tbody
-          class="text-sm font-medium text-slate-700 divide-y divide-slate-100"
-          id="top-products-list"
-        >
-          <!-- JS đổ dữ liệu vào đây -->
-        </tbody>
-      </table>
-    </div>
-  </div>
+  </section>
 </div>

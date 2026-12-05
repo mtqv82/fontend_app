@@ -17,8 +17,10 @@ export async function printWarrantyTicket(w) {
       <img src="${new URL("./assets/logo.png", location.href).href}" onerror="this.remove()" />
       <div>
         <b class="shop">${e(store.name || "MÁY TÍNH QUỐC VƯỢNG")}</b>
+        ${store.slogan ? `<div class="slogan">${e(store.slogan)}</div>` : ""}
         ${store.address ? `<div>Đ/c: ${e(store.address)}</div>` : ""}
         ${store.phoneSales ? `<div>ĐT: ${e(store.phoneSales)}</div>` : ""}
+        ${store.tax_code ? `<div>MST: ${e(store.tax_code)}</div>` : ""}
       </div>
     </div>
     <h2>PHIẾU TIẾP NHẬN BẢO HÀNH</h2>
@@ -42,7 +44,8 @@ export async function printWarrantyTicket(w) {
     <div class="sign">
       <div>Khách hàng<small>(Ký, ghi rõ họ tên)</small></div>
       <div>Nhân viên tiếp nhận<small>(Ký, ghi rõ họ tên)</small></div>
-    </div>`;
+    </div>
+    ${store.footer_note ? `<div class="thanks">${e(store.footer_note)}</div>` : ""}`;
 
   printHtml(`Phiếu BH ${w.ticket_code || ""}`, html, {
     css: `
@@ -56,6 +59,8 @@ export async function printWarrantyTicket(w) {
       td.l { width:30%; font-weight:bold; background:#f3f3f3; }
       .rules { font-size:11px; margin-top:10px; line-height:1.5; }
       .sign { display:flex; justify-content:space-around; text-align:center; font-weight:bold; margin-top:16px; height:90px; }
-      .sign small { display:block; font-weight:normal; font-style:italic; font-size:11px; }`,
+      .sign small { display:block; font-weight:normal; font-style:italic; font-size:11px; }
+      .slogan { font-style:italic; font-weight:bold; }
+      .thanks { text-align:center; font-style:italic; font-weight:bold; margin-top:4px; }`,
   });
 }

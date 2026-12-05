@@ -161,6 +161,19 @@ function updateArrows() {
 // ================== LỌC SẢN PHẨM ==================
 const val = (id) => document.getElementById(id)?.value ?? "";
 
+// Mức "sắp hết hàng" (Cài đặt > Tồn kho). Trang Tổng quan / Cài đặt cập nhật khi tải số liệu.
+let lowStockLimit = 3;
+const LOW_OPTION = '#inv-filter-stock option[value="low"]';
+export function setLowStockLimit(n) {
+  const v = Number(n);
+  if (!Number.isInteger(v) || v < 0) return;
+  const changed = v !== lowStockLimit;
+  lowStockLimit = v;
+  const opt = document.querySelector(LOW_OPTION);
+  if (opt) opt.textContent = `Sắp hết (tồn ≤ ${v})`;
+  if (changed && val("inv-filter-stock") === "low") applyInventoryFilters({ keepPage: true });
+}
+
 /** Lọc lại theo các bộ lọc đang chọn. keepPage: giữ trang hiện tại (sau khi sửa / tải lại) */
 export function applyInventoryFilters({ keepPage = false } = {}) {
   const words = norm(val("search-inventory")).split(/\s+/).filter(Boolean);
@@ -175,6 +188,7 @@ export function applyInventoryFilters({ keepPage = false } = {}) {
     const s = Number(p.stock) || 0;
     if (stock === "in" && s <= 0) return false;
     if (stock === "out" && s > 0) return false;
+    if (stock === "low" && s > lowStockLimit) return false;
     if (words.length) {
       const hay = norm(`${p.name} ${p.sku} ${p.serial_numbers || ""} ${p.note || ""} ${p.supplier_name || ""}`);
       if (!words.every((w) => hay.includes(w))) return false;
@@ -194,6 +208,8 @@ export function applyInventoryFilters({ keepPage = false } = {}) {
 
 export function initFilters() {
   setRefilter(applyInventoryFilters);
+  const lowOpt = document.querySelector(LOW_OPTION);
+  if (lowOpt) lowOpt.textContent = `Sắp hết (tồn ≤ ${lowStockLimit})`;
   const run = () => applyInventoryFilters();
 
   let t;
