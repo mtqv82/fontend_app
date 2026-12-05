@@ -12,21 +12,102 @@
       <span class="ai-mask" id="ai-mask-badge"></span>
       <span class="ai-bals" id="ai-bal-badges"></span>
       <span class="qt-spacer"></span>
+      <button type="button" class="qp-btn qp-btn-sm qp-btn-soft ai-fb-btn" id="ai-fb-btn" title="Kết nối Fanpage để đăng bài, sửa mẫu bài đăng Facebook"><i class="fa-brands fa-facebook"></i> Fanpage <span class="ai-fb-dot" id="ai-fb-dot" hidden></span></button>
       <button type="button" class="qp-btn qp-btn-sm qp-btn-soft" id="ai-settings-btn" title="Nhập API key Claude / OpenAI, chọn model, số dư"><i class="fa-solid fa-key"></i> API key &amp; cài đặt</button>
     </div>
 
     <div class="ai-log" id="ai-log"></div>
 
-    <div class="ai-compose">
+    <div class="ai-compose" id="ai-compose">
       <div class="ai-quick" id="ai-quick"></div>
+      <div class="ai-attach-list" id="ai-attach-list"></div>
       <div class="ai-input-row">
-        <textarea id="ai-input" rows="1" placeholder="Hỏi về doanh thu, hàng bán chạy, tồn kho, công nợ... (Enter để gửi, Shift+Enter xuống dòng)"></textarea>
+        <button type="button" class="qp-btn qp-btn-soft ai-attach-btn" id="ai-attach" title="Gửi kèm ảnh (AI xem ảnh và đăng kèm bài Facebook). Có thể dán ảnh bằng Ctrl+V hoặc kéo thả vào đây."><i class="fa-regular fa-image"></i></button>
+        <input type="file" id="ai-file" accept="image/*" multiple hidden />
+        <textarea id="ai-input" rows="1" placeholder="Hỏi về doanh thu, kho, công nợ... hoặc nhờ viết bài Facebook (Enter gửi, Ctrl+V dán ảnh)"></textarea>
         <button type="button" class="qp-btn qp-btn-primary" id="ai-send" title="Gửi (Enter)"><i class="fa-solid fa-paper-plane"></i></button>
         <button type="button" class="qp-btn qp-btn-danger" id="ai-stop" title="Dừng" hidden><i class="fa-solid fa-stop"></i></button>
       </div>
       <div class="ai-foot">AI đọc số liệu bán hàng, kho, công nợ của cửa hàng để trả lời. Kiểm tra lại số liệu quan trọng trước khi quyết định.</div>
     </div>
   </section>
+</div>
+<input type="file" id="ai-post-file" accept="image/*" multiple hidden />
+
+<!-- Xem ảnh lớn -->
+<div class="ai-lightbox" id="ai-lightbox" hidden><img id="ai-lightbox-img" alt="" /></div>
+
+<!-- Fanpage Facebook + mẫu bài đăng -->
+<div class="qp-modal" id="ai-fb">
+  <div class="qp-modal-box ai-fb-box" role="dialog" aria-modal="true">
+    <div class="qp-modal-head">
+      <span><i class="fa-brands fa-facebook"></i> Fanpage &amp; mẫu bài đăng Facebook</span>
+      <button type="button" class="qp-icon-btn" data-fb-close title="Đóng (Esc)"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="ai-set-body">
+      <div class="ai-fb-sec">
+        <div class="ai-fb-title">Kết nối Fanpage <span class="ai-fb-state" id="ai-fb-state"></span></div>
+        <div class="ai-fb-conn" id="ai-fb-conn" hidden>
+          <i class="fa-solid fa-circle-check"></i>
+          <div><b id="ai-fb-page"></b><small id="ai-fb-conn-sub"></small></div>
+          <button type="button" class="qp-btn qp-btn-sm qp-btn-ghost" id="ai-fb-disconnect"><i class="fa-solid fa-link-slash"></i> Ngắt kết nối</button>
+        </div>
+        <div class="ai-set-grid">
+          <label class="ai-set-field">
+            <span>App ID (ID ứng dụng)</span>
+            <input id="ai-fb-appid" inputmode="numeric" autocomplete="off" placeholder="vd 1234567890123456" />
+          </label>
+          <label class="ai-set-field">
+            <span>App Secret (Khóa bí mật của ứng dụng)</span>
+            <input id="ai-fb-secret" type="password" autocomplete="off" placeholder="32 ký tự" />
+            <small id="ai-fb-secret-hint"></small>
+          </label>
+        </div>
+        <label class="ai-set-field">
+          <span>Mã truy cập (User access token, lấy ở Graph API Explorer)</span>
+          <input id="ai-fb-token" type="password" autocomplete="off" placeholder="EAA..." />
+        </label>
+        <div class="ai-fb-choose" id="ai-fb-choose" hidden>
+          <label class="ai-set-field">
+            <span>Tài khoản này quản trị nhiều Fanpage, chọn trang để đăng bài</span>
+            <select id="ai-fb-pages"></select>
+          </label>
+          <button type="button" class="qp-btn qp-btn-sm qp-btn-primary" id="ai-fb-pick"><i class="fa-solid fa-check"></i> Dùng trang này</button>
+        </div>
+        <div class="ai-prov-actions">
+          <span class="ai-set-msg" id="ai-fb-msg"></span>
+          <span class="qt-spacer"></span>
+          <button type="button" class="qp-btn qp-btn-sm qp-btn-primary" id="ai-fb-connect"><i class="fa-solid fa-link"></i> Kết nối</button>
+        </div>
+        <details class="ai-fb-help">
+          <summary>Cách lấy App ID, App Secret và mã truy cập (làm 1 lần)</summary>
+          <ol>
+            <li>Vào <a href="https://developers.facebook.com/apps/" data-ext>developers.facebook.com/apps</a> (đăng nhập tài khoản quản trị Fanpage) → <b>Tạo ứng dụng</b>. Ở bước chọn trường hợp sử dụng chọn <b>Khác</b>, loại ứng dụng chọn <b>Doanh nghiệp</b>.</li>
+            <li>Trong ứng dụng vừa tạo: <b>Cài đặt ứng dụng → Thông tin cơ bản</b>, chép <b>ID ứng dụng</b> (App ID) và <b>Khóa bí mật của ứng dụng</b> (App Secret) vào 2 ô trên.</li>
+            <li>Mở <a href="https://developers.facebook.com/tools/explorer/" data-ext>Graph API Explorer</a>: chọn đúng ứng dụng vừa tạo, mục người dùng chọn <b>Mã truy cập người dùng</b>, thêm 3 quyền <code>pages_show_list</code>, <code>pages_read_engagement</code>, <code>pages_manage_posts</code> → <b>Generate Access Token</b> → chọn Fanpage của cửa hàng → chép mã vào ô Mã truy cập → bấm <b>Kết nối</b>.</li>
+            <li>Phần mềm tự đổi sang mã dài hạn, không phải làm lại (trừ khi đổi mật khẩu Facebook hoặc mất quyền quản trị trang).</li>
+            <li><b>Quan trọng:</b> chuyển ứng dụng sang chế độ <b>Live / Đang hoạt động</b> (công tắc ở đầu trang ứng dụng; Facebook có thể yêu cầu điền link chính sách quyền riêng tư). Nếu để chế độ Phát triển, bài đăng chỉ mình bạn nhìn thấy.</li>
+          </ol>
+        </details>
+      </div>
+
+      <div class="ai-fb-sec">
+        <div class="ai-fb-title">Mẫu bài đăng <small>AI viết bài Facebook theo đúng bố cục, giọng văn và thông tin cửa hàng trong mẫu này</small></div>
+        <textarea id="ai-fb-template" rows="14" spellcheck="false"></textarea>
+        <div class="ai-prov-actions">
+          <span class="ai-set-msg" id="ai-fb-tpl-msg"></span>
+          <span class="qt-spacer"></span>
+          <button type="button" class="qp-btn qp-btn-sm qp-btn-ghost" id="ai-fb-tpl-reset"><i class="fa-solid fa-rotate-left"></i> Khôi phục mẫu gốc</button>
+          <button type="button" class="qp-btn qp-btn-sm qp-btn-primary" id="ai-fb-tpl-save"><i class="fa-solid fa-floppy-disk"></i> Lưu mẫu</button>
+        </div>
+      </div>
+    </div>
+    <div class="ai-set-actions">
+      <small class="ai-set-note">Mã Fanpage chỉ lưu trên máy chủ (lan-config.json), không gửi tới máy khác.</small>
+      <span class="qt-spacer"></span>
+      <button type="button" class="qp-btn qp-btn-ghost" data-fb-close>Đóng</button>
+    </div>
+  </div>
 </div>
 
 <!-- Cài đặt AI -->

@@ -1,5 +1,22 @@
-// TRỢ LÝ AI: chat với Claude để phân tích doanh thu / kho / công nợ (máy chủ tra dữ liệu, AI trả lời)
-import { getAiConfig, saveAiConfig, testAi, streamChat, getOpenAiModels } from "./api/ai.js";
+// TRỢ LÝ AI: chat với Claude / OpenAI để phân tích doanh thu / kho / công nợ (máy chủ tra dữ liệu, AI trả lời)
+// + Gửi kèm ảnh (AI xem ảnh) và viết bài đăng Facebook theo mẫu của cửa hàng, đăng thẳng lên Fanpage.
+//   AI đặt bài đăng trong khối ```facebook ... ``` -> hiện thành thẻ "Bài đăng Facebook" (sửa chữ, chọn ảnh, đăng).
+import {
+  getAiConfig,
+  saveAiConfig,
+  testAi,
+  streamChat,
+  getOpenAiModels,
+  uploadAiImages,
+  deleteAiImages,
+  aiImageUrl,
+  getFb,
+  connectFb,
+  selectFbPage,
+  disconnectFb,
+  saveFbTemplate,
+  postFb,
+} from "./api/ai.js";
 import { escapeHtml } from "./utils/utils.js";
 import { md } from "./utils/markdown.js";
 import { showCustomAlert, showConfirm } from "./alert.js";
@@ -8,16 +25,18 @@ const e = escapeHtml;
 const $ = (id) => document.getElementById(id);
 const STORE = "qv_ai_chats";
 const MAX_CHATS = 40;
+const MAX_IMGS = 10; // ảnh gửi kèm mỗi câu hỏi / mỗi bài đăng
 
 const QUICK = [
-  { icon: "fa-chart-line", text: "Phân tích doanh thu và lãi gộp tháng này so với tháng trước" },
-  { icon: "fa-fire", text: "Top 10 sản phẩm bán chạy 30 ngày qua, món nào lãi tốt nhất?" },
-  { icon: "fa-boxes-stacked", text: "Hàng nào tồn lâu không bán được, nên xả hàng nào trước?" },
-  { icon: "fa-cart-flatbed", text: "Những món sắp hết và đang bán chạy, nên nhập thêm gì?" },
-  { icon: "fa-layer-group", text: "Danh mục nào đem lại lãi tốt nhất, danh mục nào lãi mỏng?" },
-  { icon: "fa-hand-holding-dollar", text: "Tình hình công nợ khách hàng và nhà cung cấp hiện tại" },
-  { icon: "fa-screwdriver-wrench", text: "Tóm tắt tình hình bảo hành, sản phẩm nào hay lỗi?" },
-  { icon: "fa-calendar-week", text: "Doanh thu từng ngày 2 tuần qua, ngày nào bán tốt nhất?" },
+  { icon: "fa-brands fa-facebook", text: "Viết bài đăng Facebook", fill: "Viết bài đăng Facebook cho bộ PC: " },
+  { icon: "fa-solid fa-chart-line", text: "Phân tích doanh thu và lãi gộp tháng này so với tháng trước" },
+  { icon: "fa-solid fa-fire", text: "Top 10 sản phẩm bán chạy 30 ngày qua, món nào lãi tốt nhất?" },
+  { icon: "fa-solid fa-boxes-stacked", text: "Hàng nào tồn lâu không bán được, nên xả hàng nào trước?" },
+  { icon: "fa-solid fa-cart-flatbed", text: "Những món sắp hết và đang bán chạy, nên nhập thêm gì?" },
+  { icon: "fa-solid fa-layer-group", text: "Danh mục nào đem lại lãi tốt nhất, danh mục nào lãi mỏng?" },
+  { icon: "fa-solid fa-hand-holding-dollar", text: "Tình hình công nợ khách hàng và nhà cung cấp hiện tại" },
+  { icon: "fa-solid fa-screwdriver-wrench", text: "Tóm tắt tình hình bảo hành, sản phẩm nào hay lỗi?" },
+  { icon: "fa-solid fa-calendar-week", text: "Doanh thu từng ngày 2 tuần qua, ngày nào bán tốt nhất?" },
 ];
 
 const MODEL_NAMES = {
@@ -29,11 +48,18 @@ const PROV_NAMES = { claude: "Claude", openai: "OpenAI" };
 const modelName = (m) => MODEL_NAMES[m] || m || "";
 const anyKey = () => !!conf && (conf.claude.has_key || conf.claude.env_key || conf.openai.has_key);
 const fmtUsd = (v) => (v >= 1 ? `$${v.toFixed(2)}` : v >= 0.01 ? `$${v.toFixed(3)}` : `$${(v || 0).toFixed(4)}`);
+const pad = (n) => String(n).padStart(2, "0");
+const fmtTime = (ms) => {
+  const d = new Date(ms);
+  return isNaN(d) ? "" : `${pad(d.getHours())}:${pad(d.getMinutes())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+};
 
 let chats = [];
 let activeId = null;
 let busy = null; // AbortController khi đang trả lời
+let waiting = false; // đang chờ ảnh tải lên xong rồi mới gửi
 let conf = null;
+let fbConf = null;
 let staleServer = false;
 const STALE_MSG = "Server đang chạy bản cũ. Hãy tắt hẳn server (cửa sổ đen node) rồi mở lại phần mềm, sau đó nhấn Ctrl+Shift+R.";
 
@@ -46,18 +72,120 @@ function loadChats() {
     chats = [];
   }
 }
+// Tên mọi ảnh trên máy chủ mà cuộc trò chuyện dùng (ảnh gửi kèm + ảnh thêm vào bài đăng)
+const chatImages = (c) => [
+  ...new Set(
+    (c.messages || []).flatMap((m) => [...(m.images || []), ...Object.values(m.posts || {}).flatMap((p) => (p.imgs || []).map((x) => x.name))]),
+  ),
+];
+function dropImages(list) {
+  const names = list.flatMap(chatImages);
+  if (names.length) deleteAiImages(names).catch(() => {});
+}
+// Trạng thái tạm (đang đăng / đang tải ảnh) không lưu
+const persistable = (k, v) => (k === "busy" || k === "uploading" ? undefined : v);
 function saveChats() {
   chats.sort((a, b) => b.updated - a.updated);
+  if (chats.length > MAX_CHATS) dropImages(chats.slice(MAX_CHATS));
   chats = chats.slice(0, MAX_CHATS);
   try {
-    localStorage.setItem(STORE, JSON.stringify(chats));
+    localStorage.setItem(STORE, JSON.stringify(chats, persistable));
   } catch {
     // đầy bộ nhớ: bỏ bớt cuộc cũ
-    chats = chats.slice(0, Math.max(5, Math.floor(chats.length / 2)));
-    localStorage.setItem(STORE, JSON.stringify(chats));
+    const keep = Math.max(5, Math.floor(chats.length / 2));
+    dropImages(chats.slice(keep));
+    chats = chats.slice(0, keep);
+    localStorage.setItem(STORE, JSON.stringify(chats, persistable));
   }
 }
 const active = () => chats.find((c) => c.id === activeId) || null;
+
+// ---------- Bài đăng Facebook trong câu trả lời ----------
+/** Tách câu trả lời thành đoạn markdown + khối ```facebook (open: khối chưa đóng, đang stream) */
+function splitPosts(src) {
+  const parts = [];
+  let buf = [];
+  let post = null;
+  const flush = () => {
+    if (buf.length) parts.push({ type: "md", text: buf.join("\n") });
+    buf = [];
+  };
+  for (const line of String(src || "").split("\n")) {
+    if (!post && /^\s*```\s*(facebook|fb)\b/i.test(line)) {
+      flush();
+      post = [];
+      continue;
+    }
+    if (post && /^\s*```\s*$/.test(line)) {
+      parts.push({ type: "post", text: post.join("\n") });
+      post = null;
+      continue;
+    }
+    (post || buf).push(line);
+  }
+  if (post) parts.push({ type: "post", text: post.join("\n"), open: true });
+  flush();
+  return parts;
+}
+const cleanPost = (s) => String(s || "").replace(/\*\*/g, "").trim(); // Facebook không hiện chữ đậm
+const postParts = (m) => splitPosts(m.content).filter((p) => p.type === "post");
+const postText = (m, pi) => m.posts?.[pi]?.text ?? cleanPost(postParts(m)[pi]?.text);
+
+// Ảnh mặc định của bài đăng: ảnh gửi kèm của câu hỏi gần nhất (trước câu trả lời) có ảnh
+function defaultPostImgs(msgs, idx) {
+  for (let i = idx - 1; i >= 0; i--) if (msgs[i].role === "user" && msgs[i].images?.length) return msgs[i].images.map((name) => ({ name, on: true }));
+  return [];
+}
+function postState(m, idx, pi) {
+  m.posts = m.posts || {};
+  const st = (m.posts[pi] = m.posts[pi] || {});
+  if (!st.imgs) st.imgs = defaultPostImgs(active()?.messages || [], idx);
+  return st;
+}
+
+function postHtml(m, idx, pi, part) {
+  const live = m.pending || part.open; // đang viết: chỉ hiện chữ
+  const st = postState(m, idx, pi);
+  const text = st.text ?? cleanPost(part.text);
+  const on = st.imgs.filter((x) => x.on).length;
+  const imgs = st.imgs
+    .map(
+      (x, k) => `<button type="button" class="ai-pimg ${x.on ? "" : "off"}" data-pimg="${k}" title="${x.on ? "Đang đăng kèm ảnh này. Bấm để bỏ" : "Bấm để đăng kèm ảnh này"}">
+        <img src="${e(aiImageUrl(x.name))}" alt="" loading="lazy" /><i class="fa-solid ${x.on ? "fa-circle-check" : "fa-circle"}"></i></button>`,
+    )
+    .join("");
+  const add = live
+    ? ""
+    : `<button type="button" class="ai-padd" data-padd ${st.uploading ? "disabled" : ""} title="Chọn thêm ảnh để đăng kèm (AI không xem ảnh này)">${
+        st.uploading ? `<i class="fa-solid fa-spinner fa-spin"></i><span>Đang tải...</span>` : `<i class="fa-solid fa-plus"></i><span>Thêm ảnh</span>`
+      }</button>`;
+  const posted = st.posted
+    ? `<span class="ai-posted"><i class="fa-solid fa-circle-check"></i> Đã đăng lên ${e(st.posted.page || "Fanpage")} lúc ${e(fmtTime(st.posted.at))}${
+        st.posted.url ? ` · <a href="${e(st.posted.url)}" data-ext>Xem bài</a>` : ""
+      }</span>`
+    : "";
+  const actions = live
+    ? ""
+    : `<div class="ai-post-actions">${posted}<span class="qt-spacer"></span>
+        <button type="button" class="qp-btn qp-btn-sm qp-btn-soft" data-pcopy><i class="fa-regular fa-copy"></i> Sao chép bài</button>
+        <button type="button" class="qp-btn qp-btn-sm qp-btn-primary ai-fb-go" data-pfb ${st.busy ? "disabled" : ""}>${
+          st.busy ? `<i class="fa-solid fa-spinner fa-spin"></i> Đang đăng...` : `<i class="fa-brands fa-facebook"></i> ${st.posted ? "Đăng lại" : "Đăng lên Fanpage"}`
+        }</button></div>`;
+  const sub = st.imgs.length ? `· đăng kèm ${on}/${st.imgs.length} ảnh` : "· chưa có ảnh";
+  return `<div class="ai-post" data-pi="${pi}">
+    <div class="ai-post-head"><i class="fa-brands fa-facebook"></i> Bài đăng Facebook <span>${sub}</span>${live ? "" : `<small>sửa chữ trực tiếp ở đây</small>`}</div>
+    ${live ? `<div class="ai-post-text">${e(text)}</div>` : `<textarea class="ai-post-edit" data-pedit rows="10" spellcheck="false">${e(text)}</textarea>`}
+    ${imgs || add ? `<div class="ai-post-imgs">${imgs}${add}</div>` : ""}
+    ${actions}
+  </div>`;
+}
+
+function bodyHtml(m, idx) {
+  let pi = 0;
+  return splitPosts(m.content)
+    .map((p) => (p.type === "post" ? postHtml(m, idx, pi++, p) : p.text.trim() ? `<div class="ai-md">${md(p.text)}</div>` : ""))
+    .join("");
+}
 
 // ---------- Vẽ ----------
 function renderSide() {
@@ -85,8 +213,13 @@ function toolChips(tools) {
     .join("")}</div>`;
 }
 
-function msgHtml(m) {
-  if (m.role === "user") return `<div class="ai-msg user"><div class="ai-bubble">${e(m.content).replace(/\n/g, "<br/>")}</div></div>`;
+function msgHtml(m, idx) {
+  if (m.role === "user") {
+    const imgs = m.images?.length
+      ? `<div class="ai-uimgs">${m.images.map((n) => `<img src="${e(aiImageUrl(n))}" data-zoom alt="Ảnh gửi kèm" loading="lazy" />`).join("")}</div>`
+      : "";
+    return `<div class="ai-msg user" data-idx="${idx}"><div class="ai-ucol">${imgs}<div class="ai-bubble">${e(m.content).replace(/\n/g, "<br/>")}</div></div></div>`;
+  }
   const notes = (m.notes || [])
     .map((n) => {
       const sw = /chuyển sang/.test(n);
@@ -94,16 +227,23 @@ function msgHtml(m) {
     })
     .join("");
   const err = m.error ? `<div class="ai-err"><i class="fa-solid fa-triangle-exclamation"></i> ${e(m.error)}</div>` : "";
-  const body = m.content ? `<div class="ai-md">${md(m.content)}</div>` : m.pending && !m.tools?.length ? `<div class="ai-typing"><span></span><span></span><span></span></div>` : "";
+  const body = m.content ? bodyHtml(m, idx) : m.pending && !m.tools?.length ? `<div class="ai-typing"><span></span><span></span><span></span></div>` : "";
   const meta =
     !m.pending && m.usage
       ? `<div class="ai-meta">${m.provider ? e(PROV_NAMES[m.provider]) + " " : ""}${e(modelName(m.model))} · ${fmtTok(m.usage.input)} vào / ${fmtTok(m.usage.output)} ra${m.cost ? " · ~" + fmtUsd(m.cost) : ""}${
           m.content ? ` · <button type="button" class="ai-copy" data-copy>Sao chép</button>` : ""
         }</div>`
       : "";
-  return `<div class="ai-msg bot"><div class="ai-avatar"><i class="fa-solid fa-wand-magic-sparkles"></i></div><div class="ai-bubble">${toolChips(m.tools)}${body}${notes}${err}${meta}</div></div>`;
+  return `<div class="ai-msg bot" data-idx="${idx}"><div class="ai-avatar"><i class="fa-solid fa-wand-magic-sparkles"></i></div><div class="ai-bubble">${toolChips(m.tools)}${body}${notes}${err}${meta}</div></div>`;
 }
 const fmtTok = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n || 0)) + " token";
+
+// Ô sửa bài đăng cao theo nội dung (trang đang ẩn thì đo được 0 -> để nguyên, vẽ lại khi mở trang)
+function fitTa(t) {
+  t.style.height = "auto";
+  if (t.scrollHeight) t.style.height = t.scrollHeight + 2 + "px";
+}
+const fitPosts = () => document.querySelectorAll("#ai-log .ai-post-edit").forEach(fitTa);
 
 function renderLog(scroll = true) {
   const log = $("ai-log");
@@ -115,6 +255,7 @@ function renderLog(scroll = true) {
       <div class="ai-welcome-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
       <h3>Hỏi gì về cửa hàng cũng được</h3>
       <p>Trợ lý đọc số liệu bán hàng, kho, công nợ, bảo hành, nhập hàng để trả lời và gợi ý việc nên làm.</p>
+      <p class="ai-welcome-fb"><i class="fa-brands fa-facebook"></i> Gửi kèm ảnh <i class="fa-regular fa-image"></i> rồi nhờ viết bài đăng Facebook: AI viết theo mẫu của cửa hàng, bạn sửa lại rồi đăng thẳng lên Fanpage.</p>
       ${staleServer ? `<p class="ai-warn"><i class="fa-solid fa-rotate"></i> ${STALE_MSG}</p>` : ""}
       ${conf && !anyKey() ? `<p class="ai-warn"><i class="fa-solid fa-key"></i> Chưa nhập API key. <button type="button" class="qp-btn qp-btn-sm qp-btn-primary" data-open-settings>Nhập key</button></p>` : ""}
     </div>`;
@@ -122,14 +263,25 @@ function renderLog(scroll = true) {
     return;
   }
   renderQuick(false);
-  log.innerHTML = c.messages.map(msgHtml).join("");
+  log.innerHTML = c.messages.map((m, i) => msgHtml(m, i)).join("");
+  fitPosts();
   if (scroll) log.scrollTop = log.scrollHeight;
+}
+
+/** Vẽ lại 1 tin nhắn (nếu cuộc trò chuyện đó vẫn đang mở) */
+function rerenderMsg(chatId, idx) {
+  if (chatId !== activeId) return;
+  const el = $("ai-log")?.querySelector(`.ai-msg[data-idx="${idx}"]`);
+  const m = active()?.messages[idx];
+  if (!el || !m) return;
+  el.outerHTML = msgHtml(m, idx);
+  $("ai-log").querySelectorAll(`.ai-msg[data-idx="${idx}"] .ai-post-edit`).forEach(fitTa);
 }
 
 function renderQuick(show) {
   const q = $("ai-quick");
   if (!q) return;
-  q.innerHTML = show ? QUICK.map((x, i) => `<button type="button" data-quick="${i}"><i class="fa-solid ${x.icon}"></i> ${e(x.text)}</button>`).join("") : "";
+  q.innerHTML = show ? QUICK.map((x, i) => `<button type="button" data-quick="${i}" class="${x.fill ? "fb" : ""}"><i class="${x.icon}"></i> ${e(x.text)}</button>`).join("") : "";
 }
 
 function renderBadges() {
@@ -162,11 +314,102 @@ function patchLast() {
     if (!log || !c) return;
     const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
     const last = log.lastElementChild;
-    const html = msgHtml(c.messages[c.messages.length - 1]);
+    const i = c.messages.length - 1;
+    const html = msgHtml(c.messages[i], i);
     if (last && last.classList.contains("bot")) last.outerHTML = html;
     else log.insertAdjacentHTML("beforeend", html);
+    log.lastElementChild?.querySelectorAll(".ai-post-edit").forEach(fitTa);
     if (nearBottom) log.scrollTop = log.scrollHeight;
   });
+}
+
+// ---------- Ảnh gửi kèm ----------
+let attach = []; // { key, url (xem trước), name (trên máy chủ), status: up|ok|err, err, job }
+let attKey = 0;
+
+/** Thu nhỏ (cạnh dài tối đa 2048px) + đổi sang JPEG. Bỏ luôn thông tin trong ảnh (GPS...) */
+async function toJpeg(file, max = 2048, quality = 0.9) {
+  let bmp;
+  try {
+    bmp = await createImageBitmap(file);
+  } catch {
+    throw new Error("Không đọc được ảnh này (định dạng không hỗ trợ).");
+  }
+  const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * s));
+  const h = Math.max(1, Math.round(bmp.height * s));
+  const cv = document.createElement("canvas");
+  cv.width = w;
+  cv.height = h;
+  const g = cv.getContext("2d");
+  g.fillStyle = "#fff"; // ảnh PNG nền trong suốt -> nền trắng
+  g.fillRect(0, 0, w, h);
+  g.imageSmoothingQuality = "high";
+  g.drawImage(bmp, 0, 0, w, h);
+  bmp.close?.();
+  return new Promise((ok, bad) => cv.toBlob((b) => (b ? ok(b) : bad(new Error("Không chuyển được ảnh."))), "image/jpeg", quality));
+}
+const isImage = (f) => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name || "");
+/** Thu nhỏ + tải 1 ảnh lên máy chủ -> tên ảnh */
+const uploadOne = async (file) => (await uploadAiImages([await toJpeg(file)]))[0];
+
+function renderAttach() {
+  const box = $("ai-attach-list");
+  if (!box) return;
+  box.innerHTML =
+    attach
+      .map(
+        (a) => `<div class="ai-att ${a.status}" title="${e(a.err || "")}">
+          <img src="${a.url}" alt="" data-zoom />
+          ${a.status === "up" ? `<span class="ai-att-st"><i class="fa-solid fa-spinner fa-spin"></i></span>` : ""}
+          ${a.status === "err" ? `<span class="ai-att-st err"><i class="fa-solid fa-triangle-exclamation"></i></span>` : ""}
+          <button type="button" class="ai-att-x" data-att-x="${a.key}" title="Bỏ ảnh này"><i class="fa-solid fa-xmark"></i></button>
+        </div>`,
+      )
+      .join("") +
+    (attach.length
+      ? `<span class="ai-att-note">${attach.length}/${MAX_IMGS} ảnh · AI xem ảnh và đăng kèm bài Facebook${
+          attach.some((a) => a.status === "err") ? ` · <b>ảnh lỗi (dấu !) sẽ bị bỏ qua</b>` : ""
+        }</span>`
+      : "");
+}
+
+function addFiles(files) {
+  const list = [...(files || [])].filter(isImage);
+  if (!list.length) return;
+  const room = MAX_IMGS - attach.length;
+  if (room <= 0) return showCustomAlert(`Mỗi câu hỏi gửi kèm tối đa ${MAX_IMGS} ảnh.`, "warning");
+  if (list.length > room) showCustomAlert(`Chỉ thêm ${room} ảnh đầu (tối đa ${MAX_IMGS} ảnh).`, "warning");
+  for (const f of list.slice(0, room)) {
+    const a = { key: ++attKey, url: URL.createObjectURL(f), name: null, status: "up", err: "" };
+    a.job = uploadOne(f)
+      .then((name) => {
+        a.name = name;
+        a.status = "ok";
+      })
+      .catch((err) => {
+        a.status = "err";
+        a.err = err.message;
+      })
+      .finally(renderAttach);
+    attach.push(a);
+  }
+  renderAttach();
+}
+
+function removeAttach(key) {
+  const a = attach.find((x) => x.key === key);
+  if (!a) return;
+  attach = attach.filter((x) => x !== a);
+  URL.revokeObjectURL(a.url);
+  a.job.then(() => a.name && deleteAiImages([a.name]).catch(() => {})); // xóa luôn trên máy chủ
+  renderAttach();
+}
+
+function clearAttach() {
+  attach.forEach((a) => URL.revokeObjectURL(a.url));
+  attach = [];
+  renderAttach();
 }
 
 // ---------- Gửi ----------
@@ -177,14 +420,31 @@ function setBusy(on) {
 
 async function send(text) {
   text = String(text || "").trim();
-  if (!text || busy) return;
+  if (busy || waiting) return;
+  if (!text && !attach.length) return;
+  // Chờ ảnh tải lên xong
+  if (attach.some((a) => a.status === "up")) {
+    waiting = true;
+    $("ai-send").disabled = true;
+    try {
+      await Promise.all(attach.map((a) => a.job));
+    } finally {
+      waiting = false;
+      $("ai-send").disabled = false;
+    }
+  }
+  const names = attach.filter((a) => a.status === "ok").map((a) => a.name);
+  if (!text && !names.length) return showCustomAlert("Ảnh tải lên bị lỗi, hãy chọn lại ảnh.", "error");
+  if (!text) text = "Viết bài đăng Facebook cho sản phẩm trong ảnh.";
+  clearAttach();
+
   let c = active();
   if (!c) {
     c = { id: `c${Date.now().toString(36)}`, title: text.slice(0, 60), messages: [], updated: Date.now() };
     chats.unshift(c);
     activeId = c.id;
   }
-  c.messages.push({ role: "user", content: text });
+  c.messages.push({ role: "user", content: text, ...(names.length ? { images: names } : {}) });
   const bot = { role: "assistant", content: "", tools: [], notes: [], pending: true };
   c.messages.push(bot);
   c.updated = Date.now();
@@ -194,14 +454,14 @@ async function send(text) {
   $("ai-input").value = "";
   autoGrow();
 
-  // Gửi lịch sử dạng chữ (bỏ câu trả lời lỗi / rỗng)
+  // Gửi lịch sử dạng chữ + tên ảnh gửi kèm (bỏ câu trả lời lỗi / rỗng)
   const history = [];
   for (const m of c.messages.slice(0, -1)) {
     if (m.role === "assistant" && !m.content) {
       if (history.length && history[history.length - 1].role === "user") history.pop();
       continue;
     }
-    history.push({ role: m.role, content: m.content });
+    history.push({ role: m.role, content: m.content, ...(m.images?.length ? { images: m.images } : {}) });
   }
 
   busy = new AbortController();
@@ -246,6 +506,9 @@ async function send(text) {
     c.updated = Date.now();
     saveChats();
     setBusy(false);
+    // Bỏ lượt vẽ tin cuối đang chờ (patchLast): nếu chạy sau renderLog sẽ vẽ đè thẻ bài đăng chưa chỉnh chiều cao
+    cancelAnimationFrame(raf);
+    raf = 0;
     renderLog(false);
     const log = $("ai-log");
     if (log) log.scrollTop = log.scrollHeight;
@@ -258,6 +521,223 @@ function autoGrow() {
   if (!t) return;
   t.style.height = "auto";
   t.style.height = Math.min(t.scrollHeight, 180) + "px";
+}
+
+// ---------- Bài đăng: sao chép / thêm ảnh / đăng Fanpage ----------
+let postTarget = null; // { chatId, idx, pi } khi bấm "Thêm ảnh"
+let saveTimer = 0;
+const saveSoon = () => {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveChats, 400);
+};
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      window.require("electron").clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+async function addPostImages(files) {
+  const t = postTarget;
+  postTarget = null;
+  const c = chats.find((x) => x.id === t?.chatId);
+  const m = c?.messages[t.idx];
+  const st = m?.posts?.[t.pi];
+  if (!st) return;
+  const list = [...(files || [])].filter(isImage);
+  if (!list.length) return;
+  const room = MAX_IMGS - st.imgs.filter((x) => x.on).length;
+  if (room <= 0) return showCustomAlert(`Facebook: mỗi bài tối đa ${MAX_IMGS} ảnh. Bấm vào ảnh để bỏ bớt trước.`, "warning");
+  st.uploading = true;
+  rerenderMsg(t.chatId, t.idx);
+  let failed = 0;
+  for (const f of list.slice(0, room)) {
+    try {
+      st.imgs.push({ name: await uploadOne(f), on: true });
+    } catch {
+      failed++;
+    }
+  }
+  st.uploading = false;
+  c.updated = Date.now();
+  saveChats();
+  rerenderMsg(t.chatId, t.idx);
+  if (failed) showCustomAlert(`${failed} ảnh không tải lên được (định dạng không hỗ trợ hoặc mất kết nối).`, "error");
+  else if (list.length > room) showCustomAlert(`Chỉ thêm ${room} ảnh (tối đa ${MAX_IMGS} ảnh mỗi bài).`, "warning");
+}
+
+async function loadFb() {
+  try {
+    fbConf = await getFb();
+  } catch {
+    fbConf = null;
+  }
+  const dot = $("ai-fb-dot");
+  if (dot) dot.hidden = !fbConf?.connected;
+  const b = $("ai-fb-btn");
+  if (b) b.title = fbConf?.connected ? `Đang kết nối Fanpage: ${fbConf.page_name}. Bấm để đổi trang / sửa mẫu bài đăng` : "Kết nối Fanpage để đăng bài, sửa mẫu bài đăng Facebook";
+  return fbConf;
+}
+
+async function publish(chatId, idx, pi) {
+  const c = chats.find((x) => x.id === chatId);
+  const m = c?.messages[idx];
+  const st = m?.posts?.[pi];
+  if (!st || st.busy) return;
+  const text = postText(m, pi);
+  if (!text) return showCustomAlert("Bài đăng đang trống.", "warning");
+  const names = st.imgs.filter((x) => x.on).map((x) => x.name);
+  if (names.length > MAX_IMGS) return showCustomAlert(`Facebook: mỗi bài tối đa ${MAX_IMGS} ảnh. Bấm vào ảnh để bỏ bớt.`, "warning");
+  const f = await loadFb();
+  if (!f) return showCustomAlert(STALE_MSG, "error");
+  if (!f.connected) {
+    showCustomAlert("Chưa kết nối Fanpage. Nhập thông tin kết nối rồi bấm Đăng lại.", "warning");
+    return openFb();
+  }
+  const ok = await showConfirm({
+    title: st.posted ? "Đăng lại bài này?" : "Đăng lên Fanpage?",
+    message: `${st.posted ? `Bài này đã đăng lúc ${fmtTime(st.posted.at)}, đăng thêm sẽ thành 2 bài. ` : ""}Đăng lên trang "${f.page_name}" ${
+      names.length ? `kèm ${names.length} ảnh` : "không kèm ảnh"
+    }. Bài hiện công khai ngay.`,
+    confirmText: st.posted ? "Đăng lại" : "Đăng bài",
+    type: st.posted ? "warning" : "info",
+  });
+  if (!ok) return;
+  st.busy = true;
+  rerenderMsg(chatId, idx);
+  try {
+    const r = await postFb(text, names);
+    st.posted = { id: r.id, url: r.url, page: r.page_name || f.page_name, at: Date.now() };
+    showCustomAlert(`Đã đăng lên Fanpage ${st.posted.page}`, "success", "Đăng bài thành công");
+  } catch (err) {
+    showCustomAlert(err.message, "error", "Không đăng được");
+  } finally {
+    st.busy = false;
+    c.updated = Date.now();
+    saveChats();
+    rerenderMsg(chatId, idx);
+  }
+}
+
+// ---------- Hộp Fanpage + mẫu bài đăng ----------
+function setFbMsg(id, text, ok) {
+  const el = $(id);
+  el.textContent = text;
+  el.className = `ai-set-msg ${text ? (ok ? "ok" : "bad") : ""}`;
+}
+
+function fillFb(keepTemplate = false) {
+  const f = fbConf || {};
+  const st = $("ai-fb-state");
+  st.textContent = f.connected ? "Đã kết nối" : "Chưa kết nối";
+  st.className = `ai-fb-state ${f.connected ? "on" : ""}`;
+  $("ai-fb-conn").hidden = !f.connected;
+  $("ai-fb-page").textContent = f.page_name || "";
+  $("ai-fb-conn-sub").textContent = f.connected
+    ? `ID ${f.page_id}${f.connected_at ? ` · kết nối lúc ${fmtTime(Date.parse(f.connected_at))}` : ""}${f.long_lived ? "" : " · mã ngắn hạn, chỉ dùng được vài giờ"}`
+    : "";
+  $("ai-fb-appid").value = f.app_id || "";
+  $("ai-fb-secret").value = "";
+  $("ai-fb-secret-hint").textContent = f.has_secret ? "Đã lưu. Để trống nếu không đổi." : "";
+  $("ai-fb-token").value = "";
+  $("ai-fb-choose").hidden = true;
+  $("ai-fb-connect").innerHTML = f.connected ? `<i class="fa-solid fa-rotate"></i> Kết nối lại / đổi trang` : `<i class="fa-solid fa-link"></i> Kết nối`;
+  if (!keepTemplate) $("ai-fb-template").value = f.template || "";
+}
+
+async function openFb() {
+  await loadFb();
+  if (!fbConf) return showCustomAlert(STALE_MSG, "error");
+  fillFb();
+  setFbMsg("ai-fb-msg", "");
+  setFbMsg("ai-fb-tpl-msg", "");
+  $("ai-fb").classList.add("show");
+  setTimeout(() => (!fbConf.connected ? $(fbConf.app_id ? "ai-fb-token" : "ai-fb-appid").focus() : null), 60);
+}
+const closeFb = () => $("ai-fb")?.classList.remove("show");
+
+function afterConnected(r) {
+  fbConf = { ...fbConf, ...r };
+  loadFb(); // cập nhật chấm xanh ở nút Fanpage
+  fillFb(true);
+  setFbMsg("ai-fb-msg", r.warning || `Đã kết nối Fanpage "${r.page_name}" ✓`, !r.warning);
+}
+
+async function doConnect() {
+  const btn = $("ai-fb-connect");
+  btn.disabled = true;
+  setFbMsg("ai-fb-msg", "Đang kết nối Facebook...", true);
+  try {
+    const r = await connectFb({ app_id: $("ai-fb-appid").value.trim(), app_secret: $("ai-fb-secret").value.trim(), token: $("ai-fb-token").value.trim() });
+    if (r.choose) {
+      $("ai-fb-pages").innerHTML = r.choose.map((p) => `<option value="${e(p.id)}">${e(p.name)}</option>`).join("");
+      $("ai-fb-choose").hidden = false;
+      setFbMsg("ai-fb-msg", `Tìm thấy ${r.choose.length} Fanpage, chọn trang để đăng bài.`, true);
+      return;
+    }
+    afterConnected(r);
+  } catch (err) {
+    setFbMsg("ai-fb-msg", err.message, false);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function bindFbEvents() {
+  const modal = $("ai-fb");
+  modal.addEventListener("click", (ev) => {
+    if (ev.target === modal || ev.target.closest("[data-fb-close]")) closeFb();
+  });
+  modal.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape") closeFb();
+    if (ev.key === "Enter" && ev.target.tagName === "INPUT") doConnect();
+  });
+  $("ai-fb-connect").addEventListener("click", doConnect);
+  $("ai-fb-pick").addEventListener("click", async () => {
+    try {
+      afterConnected(await selectFbPage($("ai-fb-pages").value));
+    } catch (err) {
+      setFbMsg("ai-fb-msg", err.message, false);
+    }
+  });
+  $("ai-fb-disconnect").addEventListener("click", async () => {
+    const ok = await showConfirm({
+      title: "Ngắt kết nối Fanpage?",
+      message: "Phần mềm xóa mã Fanpage đã lưu, không đăng bài được nữa cho tới khi kết nối lại.",
+      confirmText: "Ngắt kết nối",
+      type: "danger",
+    });
+    if (!ok) return;
+    try {
+      fbConf = { ...fbConf, ...(await disconnectFb()) };
+      loadFb();
+      fillFb(true);
+      setFbMsg("ai-fb-msg", "Đã ngắt kết nối.", true);
+    } catch (err) {
+      setFbMsg("ai-fb-msg", err.message, false);
+    }
+  });
+  $("ai-fb-tpl-save").addEventListener("click", async () => {
+    try {
+      fbConf = { ...fbConf, ...(await saveFbTemplate($("ai-fb-template").value)) };
+      $("ai-fb-template").value = fbConf.template;
+      setFbMsg("ai-fb-tpl-msg", "Đã lưu mẫu. Từ câu hỏi sau AI viết theo mẫu này.", true);
+    } catch (err) {
+      setFbMsg("ai-fb-tpl-msg", err.message, false);
+    }
+  });
+  $("ai-fb-tpl-reset").addEventListener("click", () => {
+    $("ai-fb-template").value = fbConf?.default_template || "";
+    setFbMsg("ai-fb-tpl-msg", "Đã đưa về mẫu gốc. Bấm Lưu mẫu để áp dụng.", true);
+  });
 }
 
 // ---------- Cài đặt ----------
@@ -387,6 +867,11 @@ async function loadModels(silent) {
 }
 
 // ---------- Sự kiện ----------
+const zoom = (src) => {
+  $("ai-lightbox-img").src = src;
+  $("ai-lightbox").hidden = false;
+};
+
 function bindEvents() {
   $("ai-new").addEventListener("click", () => {
     if (busy) return;
@@ -399,8 +884,9 @@ function bindEvents() {
     const del = ev.target.closest("[data-del]");
     if (del) {
       ev.stopPropagation();
-      const ok = await showConfirm({ title: "Xóa cuộc trò chuyện?", message: "Không khôi phục được.", confirmText: "Xóa", type: "danger" });
+      const ok = await showConfirm({ title: "Xóa cuộc trò chuyện?", message: "Không khôi phục được (ảnh gửi kèm cũng bị xóa khỏi máy chủ).", confirmText: "Xóa", type: "danger" });
       if (!ok) return;
+      dropImages(chats.filter((c) => c.id === del.dataset.del));
       chats = chats.filter((c) => c.id !== del.dataset.del);
       if (activeId === del.dataset.del) activeId = null;
       saveChats();
@@ -417,22 +903,85 @@ function bindEvents() {
   });
   $("ai-quick").addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-quick]");
-    if (b) send(QUICK[Number(b.dataset.quick)].text);
+    if (!b) return;
+    const q = QUICK[Number(b.dataset.quick)];
+    if (!q.fill) return send(q.text);
+    // Viết bài Facebook: điền sẵn câu mở đầu để gõ tiếp cấu hình / giá, có thể kèm ảnh
+    const input = $("ai-input");
+    input.value = q.fill;
+    autoGrow();
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
   });
-  $("ai-log").addEventListener("click", async (ev) => {
+
+  const log = $("ai-log");
+  // Ảnh không còn trên máy chủ: hiện ô xám thay vì ảnh vỡ
+  log.addEventListener("error", (ev) => ev.target.tagName === "IMG" && ev.target.classList.add("gone"), true);
+  log.addEventListener("click", async (ev) => {
     if (ev.target.closest("[data-open-settings]")) return openSettings();
+    const z = ev.target.closest("[data-zoom]");
+    if (z) return zoom(z.src);
+    const msgEl = ev.target.closest(".ai-msg");
+    const idx = Number(msgEl?.dataset.idx);
+    const c = active();
+    const m = c?.messages[idx];
+    if (!m) return;
     const cp = ev.target.closest("[data-copy]");
     if (cp) {
-      const bubbles = [...$("ai-log").querySelectorAll(".ai-msg")];
-      const idx = bubbles.indexOf(cp.closest(".ai-msg"));
-      const m = active()?.messages[idx];
-      if (m?.content) {
-        await navigator.clipboard.writeText(m.content).catch(() => {});
+      if (m.content && (await copyText(m.content))) {
         cp.textContent = "Đã chép";
         setTimeout(() => (cp.textContent = "Sao chép"), 1200);
       }
+      return;
     }
+    const pi = Number(ev.target.closest(".ai-post")?.dataset.pi);
+    const st = m.posts?.[pi];
+    if (!st) return;
+    const img = ev.target.closest("[data-pimg]");
+    if (img) {
+      const x = st.imgs[Number(img.dataset.pimg)];
+      if (!x) return;
+      if (!x.on && st.imgs.filter((y) => y.on).length >= MAX_IMGS) return showCustomAlert(`Facebook: mỗi bài tối đa ${MAX_IMGS} ảnh.`, "warning");
+      x.on = !x.on;
+      saveChats();
+      return rerenderMsg(c.id, idx);
+    }
+    if (ev.target.closest("[data-padd]")) {
+      postTarget = { chatId: c.id, idx, pi };
+      return $("ai-post-file").click();
+    }
+    const pc = ev.target.closest("[data-pcopy]");
+    if (pc) {
+      if (await copyText(postText(m, pi))) {
+        pc.innerHTML = `<i class="fa-solid fa-check"></i> Đã chép`;
+        setTimeout(() => (pc.innerHTML = `<i class="fa-regular fa-copy"></i> Sao chép bài`), 1400);
+      }
+      return;
+    }
+    if (ev.target.closest("[data-pfb]")) return publish(c.id, idx, pi);
   });
+  // Sửa chữ bài đăng: lưu lại (bản đã sửa được dùng khi sao chép / đăng)
+  log.addEventListener("input", (ev) => {
+    const t = ev.target.closest?.("[data-pedit]");
+    if (!t) return;
+    const m = active()?.messages[Number(t.closest(".ai-msg")?.dataset.idx)];
+    const st = m?.posts?.[Number(t.closest(".ai-post")?.dataset.pi)];
+    if (!st) return;
+    st.text = t.value;
+    fitTa(t);
+    saveSoon();
+  });
+  $("ai-post-file").addEventListener("change", (ev) => {
+    addPostImages(ev.target.files);
+    ev.target.value = "";
+  });
+  // Đổi cỡ cửa sổ: chữ xuống dòng khác đi -> chỉnh lại chiều cao ô sửa bài
+  let rz = 0;
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(rz);
+    rz = requestAnimationFrame(fitPosts);
+  });
+
   const input = $("ai-input");
   input.addEventListener("input", autoGrow);
   input.addEventListener("keydown", (ev) => {
@@ -441,8 +990,54 @@ function bindEvents() {
       send(input.value);
     }
   });
+  // Dán ảnh (Ctrl+V) vào ô nhập
+  input.addEventListener("paste", (ev) => {
+    const files = [...(ev.clipboardData?.files || [])].filter(isImage);
+    if (!files.length) return;
+    if (!ev.clipboardData.getData("text/plain")) ev.preventDefault();
+    addFiles(files);
+  });
   $("ai-send").addEventListener("click", () => send(input.value));
   $("ai-stop").addEventListener("click", () => busy?.abort());
+
+  // Ảnh gửi kèm: nút chọn ảnh, kéo thả vào khung chat
+  $("ai-attach").addEventListener("click", () => $("ai-file").click());
+  $("ai-file").addEventListener("change", (ev) => {
+    addFiles(ev.target.files);
+    ev.target.value = "";
+  });
+  $("ai-attach-list").addEventListener("click", (ev) => {
+    const x = ev.target.closest("[data-att-x]");
+    if (x) return removeAttach(Number(x.dataset.attX));
+    const z = ev.target.closest("[data-zoom]");
+    if (z) zoom(z.src);
+  });
+  const main = document.querySelector(".ai-main");
+  const hasFiles = (ev) => [...(ev.dataTransfer?.types || [])].includes("Files");
+  main.addEventListener("dragover", (ev) => {
+    if (!hasFiles(ev)) return;
+    ev.preventDefault();
+    main.classList.add("drop");
+  });
+  main.addEventListener("dragleave", (ev) => {
+    if (!main.contains(ev.relatedTarget)) main.classList.remove("drop");
+  });
+  main.addEventListener("drop", (ev) => {
+    main.classList.remove("drop");
+    if (!hasFiles(ev)) return;
+    ev.preventDefault();
+    addFiles(ev.dataTransfer.files);
+  });
+
+  // Xem ảnh lớn
+  $("ai-lightbox").addEventListener("click", () => ($("ai-lightbox").hidden = true));
+  document.addEventListener("keydown", (ev) => {
+    if (ev.key === "Escape" && !$("ai-lightbox").hidden) $("ai-lightbox").hidden = true;
+  });
+
+  // Fanpage
+  $("ai-fb-btn").addEventListener("click", openFb);
+  bindFbEvents();
 
   // Cài đặt
   $("ai-settings-btn").addEventListener("click", openSettings);
@@ -533,6 +1128,10 @@ export async function loadAiHTML() {
 
 export async function refreshAiPage() {
   await loadConf();
+  loadFb();
   if (!busy) renderLog(false);
-  setTimeout(() => $("ai-input")?.focus(), 50);
+  setTimeout(() => {
+    fitPosts();
+    $("ai-input")?.focus();
+  }, 50);
 }
