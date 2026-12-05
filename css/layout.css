@@ -101,3 +101,28 @@
   object-fit: cover;
   display: block;
 }
+/* Phím tắt chuyển trang (Alt + số): ô số nhỏ, hiện mờ khi rê chuột, hiện rõ khi giữ Alt (js/ui.js).
+   Nằm ở mép phải, không chiếm chỗ -> tên mục menu không bị xuống dòng, không bị che chữ. */
+.sidebar .menu-item { position: relative; }
+.sidebar .menu-key {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  background: #1e293b;
+  color: #94a3b8;
+  font: 700 11px/18px "Segoe UI", system-ui, sans-serif;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s, background-color 0.15s;
+}
+.sidebar .menu-item:hover .menu-key { opacity: 0.9; }
+.sidebar.show-keys .menu-key { opacity: 1; color: #fff; background: var(--primary, #6366f1); border-color: transparent; }

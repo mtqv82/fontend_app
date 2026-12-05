@@ -1,45 +1,109 @@
 // File: src/js/ui.js
+// Menu trái: chuyển trang, nhớ trang đang mở khi tải lại, phím tắt Alt + số.
 import { loadAndRenderTable } from "./product.js";
 import { loadAndRenderCustomers } from "./customer.js";
 import { refreshPurchasePage } from "./purchase.js";
 import { refreshDashboard } from "./dashboard.js";
 import { refreshQuotePage } from "./quote.js";
-export function initMenuNavigation() {
-  const menuItems = document.querySelectorAll(".menu-item");
-  const pages = document.querySelectorAll(".page-section");
-  const headerTitle = document.getElementById("header-title");
 
-  menuItems.forEach((item) => {
+// Trang đang mở lưu trong phiên (sessionStorage): F5 / Ctrl+R mở lại đúng trang đó.
+// Tắt hẳn app rồi mở lại thì về trang mặc định (Tổng quan).
+const PAGE_KEY = "qv_page";
+const menuItems = () => [...document.querySelectorAll(".sidebar .menu-item[data-target]")];
+const itemFor = (targetId) => menuItems().find((i) => i.dataset.target === targetId) || null;
+
+/** Hiện trang (chưa nạp số liệu) */
+function showPage(item) {
+  const targetId = item.dataset.target;
+  menuItems().forEach((btn) => btn.classList.toggle("active", btn === item));
+  document.querySelectorAll(".page-section").forEach((page) => page.classList.toggle("active", page.id === targetId));
+  const title = document.getElementById("header-title");
+  if (title) title.textContent = item.dataset.label || item.textContent.trim();
+  try {
+    sessionStorage.setItem(PAGE_KEY, targetId);
+  } catch {}
+}
+
+/** Nạp lại số liệu khi mở trang */
+async function refreshPage(targetId) {
+  if (targetId === "page-inventory") await loadAndRenderTable();
+  else if (targetId === "page-customers") await loadAndRenderCustomers();
+  else if (targetId === "page-purchases") refreshPurchasePage();
+  else if (targetId === "page-dashboard") refreshDashboard();
+  else if (targetId === "page-quotes") refreshQuotePage();
+}
+
+export function initMenuNavigation() {
+  menuItems().forEach((item, i) => {
+    item.dataset.label = item.textContent.trim();
+    if (i < 9) {
+      item.title = `${item.dataset.label} (Alt+${i + 1})`;
+      item.insertAdjacentHTML("beforeend", `<kbd class="menu-key" aria-hidden="true">${i + 1}</kbd>`);
+    }
     item.addEventListener("click", async (e) => {
       e.preventDefault();
-
-      menuItems.forEach((btn) => btn.classList.remove("active"));
-      item.classList.add("active");
-
-      const targetId = item.getAttribute("data-target");
-      pages.forEach((page) => {
-        if (page.id === targetId) {
-          page.classList.add("active");
-        } else {
-          page.classList.remove("active");
-        }
-      });
-
-      headerTitle.textContent = item.textContent.trim();
-
-      if (targetId === "page-inventory") {
-        await loadAndRenderTable();
-      } else if (targetId === "page-customers") {
-        await loadAndRenderCustomers();
-      } else if (targetId === "page-purchases") {
-        refreshPurchasePage();
-      } else if (targetId === "page-dashboard") {
-        refreshDashboard();
-      } else if (targetId === "page-quotes") {
-        refreshQuotePage();
-      }
+      showPage(item);
+      await refreshPage(item.dataset.target);
     });
   });
+
+  // Mở lại trang đang xem trước khi tải lại; cũng đặt đúng tiêu đề trên cùng ngay từ đầu
+  let saved = null;
+  try {
+    saved = itemFor(sessionStorage.getItem(PAGE_KEY));
+  } catch {}
+  const first = saved || document.querySelector(".sidebar .menu-item.active") || menuItems()[0];
+  if (first) showPage(first);
+
+  initShortcuts();
+}
+
+/**
+ * Gọi khi khung các trang đã tải xong: nạp số liệu cho trang vừa mở lại (như bấm vào menu).
+ * Tổng quan và Kho tự nạp lúc khởi động nên bỏ qua.
+ */
+export function reopenSavedPage() {
+  const item = document.querySelector(".sidebar .menu-item.active");
+  if (item && !["page-dashboard", "page-inventory"].includes(item.dataset.target)) item.click();
+}
+
+// ================== PHÍM TẮT: Alt + 1..9 theo thứ tự menu ==================
+// Giữ Alt một chút -> hiện số trên menu. Đang mở hộp thoại / màn hình khóa thì không chuyển trang.
+// Chỉ nhận hàng số trên bàn phím (Alt + số bên phải là gõ ký tự đặc biệt của Windows).
+const DIALOG_SEL = "#app-lock, .modal-overlay, .qp-modal, .po-modal, .wv-modal, #wr-lightbox, [aria-modal='true']";
+
+function isShown(el) {
+  if (!el.getClientRects().length) return false;
+  const s = getComputedStyle(el);
+  return s.visibility !== "hidden" && s.pointerEvents !== "none" && Number(s.opacity) > 0.05;
+}
+const dialogOpen = () => [...document.querySelectorAll(DIALOG_SEL)].some(isShown);
+
+function initShortcuts() {
+  const sidebar = document.querySelector(".sidebar");
+  let altTimer = null;
+  const hideKeys = () => {
+    clearTimeout(altTimer);
+    sidebar?.classList.remove("show-keys");
+  };
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Alt") {
+      if (!e.repeat) {
+        clearTimeout(altTimer);
+        altTimer = setTimeout(() => !dialogOpen() && sidebar?.classList.add("show-keys"), 350);
+      }
+      return;
+    }
+    const m = /^Digit([1-9])$/.exec(e.code || "");
+    if (!m || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return hideKeys();
+    const item = menuItems()[Number(m[1]) - 1];
+    if (!item || dialogOpen()) return;
+    e.preventDefault();
+    if (!item.classList.contains("active")) item.click();
+  });
+  document.addEventListener("keyup", (e) => e.key === "Alt" && hideKeys());
+  window.addEventListener("blur", hideKeys);
 }
 
 export function initCategoryTabs() {

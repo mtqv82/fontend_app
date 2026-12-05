@@ -327,11 +327,21 @@ function setText(id, text, negative = false) {
 }
 
 function renderToday(t, today) {
-  setText("db-today-date", `· ${weekday(today)}, ${dmy(today)}`);
+  setText("db-today-date", `${weekday(today)}, ${dmy(today)}`);
   setText("db-t-revenue", money(t.revenue));
   setText("db-t-profit", money(t.profit), t.profit < 0);
   setText("db-t-orders", fmtMoney(t.orders));
   setText("db-t-collected", money(t.debtCollected));
+  // Dòng phụ dưới mỗi số (ô hẹp thì cắt bớt, rê chuột xem đủ)
+  const net = t.revenue - t.vat;
+  const note = (id, text) => {
+    setText(id, text);
+    if ($(id)) $(id).title = text;
+  };
+  note("db-t-revenue-note", t.orders ? `${fmtMoney(t.items)} sản phẩm${t.discount ? ` · đã trừ CK ${money(t.discount)}` : ""}` : "Chưa có đơn nào");
+  note("db-t-profit-note", net > 0 ? `Biên lãi ${pct(t.profit / net)}${t.noCostItems ? " · có món chưa có giá vốn" : ""}` : "Đã trừ giá vốn, VAT");
+  note("db-t-orders-note", t.orders ? `TB ${money(t.revenue / t.orders)}/đơn` : "Chưa có đơn nào");
+  note("db-t-collected-note", t.debt ? `Bán nợ hôm nay ${money(t.debt)}` : "Hôm nay chưa bán nợ");
 }
 
 function renderRecent(list, today) {
@@ -716,16 +726,17 @@ function renderCategories(list) {
   const rows = foldCategories(list);
   const max = Math.max(...rows.map((c) => c.revenue), 1);
   box.innerHTML = rows
-    .map(
-      (c) => `<div class="db-cat">
+    .map((c) => {
+      const groups = c.groups > 1 ? ` (${c.groups} loại)` : "";
+      const tip = `${c.name}${groups}: ${money(c.revenue)} · ${fmtMoney(c.qty)} sản phẩm`;
+      return `<div class="db-cat" title="${escapeAttr(tip)}">
         <div class="db-cat-line">
-          <span class="db-cat-name">${escapeHtml(c.name)}${c.groups > 1 ? ` <small>(${c.groups} loại)</small>` : ""}</span>
+          <span class="db-cat-name">${escapeHtml(c.name)}${groups ? ` <small>${groups.trim()}</small>` : ""}</span>
           <span class="db-cat-val">${money(c.revenue)} <em>${pct(c.revenue / total)}</em></span>
         </div>
         <div class="db-cat-track"><i style="width:${Math.max((c.revenue / max) * 100, 1.5).toFixed(1)}%"></i></div>
-        <small class="db-cat-qty">${fmtMoney(c.qty)} sản phẩm</small>
-      </div>`,
-    )
+      </div>`;
+    })
     .join("");
 }
 
@@ -735,13 +746,19 @@ function renderTop(list) {
     box.innerHTML = emptyHtml("fa-box-open", "Chưa bán được sản phẩm nào trong kỳ");
     return;
   }
+  // Thanh dưới tên: doanh số so với món bán chạy nhất
+  const max = Math.max(...list.map((p) => Number(p.revenue) || 0), 1);
   box.innerHTML = `<table class="qp-table db-table">
     <thead><tr><th class="db-rank">#</th><th>Sản phẩm</th><th class="num">SL</th><th class="num">Doanh số</th><th class="num">Lãi gộp</th></tr></thead>
     <tbody>${list
       .map(
         (p, i) => `<tr>
-          <td class="db-rank">${i + 1}</td>
-          <td><div class="db-prod">${escapeHtml(p.name)}</div><small class="db-muted">${escapeHtml(p.sku)}</small></td>
+          <td class="db-rank"><span class="db-rank-no${i < 3 ? " top" : ""}">${i + 1}</span></td>
+          <td>
+            <div class="db-prod" title="${escapeAttr(p.name)}">${escapeHtml(p.name)}</div>
+            <div class="db-prod-sub"><small class="db-muted">${escapeHtml(p.sku)}</small>
+              <span class="db-prod-track"><i style="width:${Math.max(((Number(p.revenue) || 0) / max) * 100, 2).toFixed(1)}%"></i></span></div>
+          </td>
           <td class="num">${fmtMoney(p.qty)}</td>
           <td class="num">${money(p.revenue)}</td>
           <td class="num${p.profit < 0 ? " neg" : ""}">${money(p.profit)}${

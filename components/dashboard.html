@@ -21,27 +21,44 @@
     <button type="button" class="qp-btn qp-btn-sm qp-btn-ghost" id="db-btn-retry">Thử lại</button>
   </div>
 
-  <!-- ===== HIỆN TRẠNG (không phụ thuộc kỳ báo cáo) ===== -->
+  <!-- ===== HÔM NAY (không phụ thuộc kỳ báo cáo) ===== -->
+  <section class="qp-card db-today" id="db-today">
+    <div class="db-today-head">
+      <h3><i class="fa-regular fa-sun"></i> Hôm nay</h3>
+      <span class="db-muted" id="db-today-date"></span>
+    </div>
+    <div class="db-today-figs">
+      <div class="db-fig tone-blue">
+        <span class="db-fig-ico"><i class="fa-solid fa-sack-dollar"></i></span>
+        <div class="db-fig-body"><small>Doanh thu</small><b id="db-t-revenue">—</b><em id="db-t-revenue-note"></em></div>
+      </div>
+      <div class="db-fig tone-green">
+        <span class="db-fig-ico"><i class="fa-solid fa-chart-line"></i></span>
+        <div class="db-fig-body"><small>Lợi nhuận gộp</small><b id="db-t-profit">—</b><em id="db-t-profit-note"></em></div>
+      </div>
+      <div class="db-fig tone-indigo">
+        <span class="db-fig-ico"><i class="fa-solid fa-receipt"></i></span>
+        <div class="db-fig-body"><small>Số đơn</small><b id="db-t-orders">—</b><em id="db-t-orders-note"></em></div>
+      </div>
+      <div class="db-fig tone-orange">
+        <span class="db-fig-ico"><i class="fa-solid fa-hand-holding-dollar"></i></span>
+        <div class="db-fig-body"><small>Thu nợ</small><b id="db-t-collected">—</b><em id="db-t-collected-note"></em></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== HIỆN TRẠNG: hóa đơn mới + 3 việc cần chú ý. Lưới 2 x 2, thẻ cùng hàng cao bằng nhau ===== -->
   <section class="db-now" id="db-now">
-    <div class="qp-card db-today">
-      <div class="db-card-head">
-        <h3><i class="fa-regular fa-sun"></i> Hôm nay <span class="db-muted" id="db-today-date"></span></h3>
+    <div class="qp-card db-alert" id="db-recent-card">
+      <div class="db-alert-head">
+        <span class="db-alert-ico recent"><i class="fa-solid fa-receipt"></i></span>
+        <div class="db-alert-title"><h4>Hóa đơn mới nhất</h4><small>Bấm vào hóa đơn để xem / in lại</small></div>
       </div>
-      <div class="db-today-figs">
-        <div class="db-fig"><small>Doanh thu</small><b id="db-t-revenue">—</b></div>
-        <div class="db-fig"><small>Lợi nhuận gộp</small><b id="db-t-profit">—</b></div>
-        <div class="db-fig"><small>Số đơn</small><b id="db-t-orders">—</b></div>
-        <div class="db-fig"><small>Thu nợ</small><b id="db-t-collected">—</b></div>
-      </div>
-      <div class="db-subhead">Hóa đơn mới nhất <span class="db-muted">· bấm để xem / in lại</span></div>
       <div class="db-recent" id="db-recent"><div class="db-placeholder">Đang tải...</div></div>
     </div>
-
-    <div class="db-attn">
-      <div class="qp-card db-alert" id="db-stock-card"><div class="db-placeholder">Đang tải...</div></div>
-      <div class="qp-card db-alert" id="db-warranty-card"><div class="db-placeholder">Đang tải...</div></div>
-      <div class="qp-card db-alert" id="db-debt-card"><div class="db-placeholder">Đang tải...</div></div>
-    </div>
+    <div class="qp-card db-alert" id="db-stock-card"><div class="db-placeholder">Đang tải...</div></div>
+    <div class="qp-card db-alert" id="db-warranty-card"><div class="db-placeholder">Đang tải...</div></div>
+    <div class="qp-card db-alert" id="db-debt-card"><div class="db-placeholder">Đang tải...</div></div>
   </section>
 
   <!-- ===== BÁO CÁO THEO KỲ ===== -->
@@ -84,7 +101,7 @@
           <span class="db-leg"><i class="db-key db-key-line"></i>Lợi nhuận gộp <b id="db-leg-profit"></b></span>
         </div>
         <div class="db-chart-box" id="db-chart-box">
-          <canvas id="db-chart" role="img" aria-label="Biểu đồ doanh thu và lợi nhuận gộp theo thời gian"></canvas>
+          <div class="db-chart-inner"><canvas id="db-chart" role="img" aria-label="Biểu đồ doanh thu và lợi nhuận gộp theo thời gian"></canvas></div>
           <div class="db-chart-empty" id="db-chart-empty" hidden>
             <i class="fa-solid fa-chart-column"></i>
             <span>Chưa có hóa đơn nào trong kỳ này</span>
@@ -96,7 +113,7 @@
       <div class="qp-card db-cat-card">
         <div class="db-card-head"><h3>Doanh số theo loại hàng</h3></div>
         <div class="db-cats" id="db-cats"></div>
-        <p class="db-note">Theo giá bán từng món, chưa trừ chiết khấu trên hóa đơn.</p>
+        <p class="db-note">Theo giá bán từng món, chưa trừ chiết khấu trên hóa đơn. Rê chuột để xem số sản phẩm.</p>
       </div>
     </div>
 

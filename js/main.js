@@ -1,5 +1,5 @@
 import { initAppLock } from "./app-lock.js";
-import { initMenuNavigation } from "./ui.js";
+import { initMenuNavigation, reopenSavedPage } from "./ui.js";
 import {
   loadAndRenderTable,
   loadCategoriesAndTabs,
@@ -62,6 +62,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Bước 3: trang Bán hàng & Bảo hành (cần các modal ở bước 1-2)
   await Promise.all([loadPosHTML(), loadWarrantyHTML()]);
+  reopenSavedPage(); // tải lại (F5) khi đang ở trang khác Tổng quan -> nạp số liệu trang đó
 
   // Bước 4: nạp dữ liệu danh mục / kho / bộ lọc POS
   await Promise.all([
