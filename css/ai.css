@@ -113,3 +113,6 @@
   .ai-main { height: calc(100vh - 140px); }
   .ai-set-grid { grid-template-columns: 1fr; }
 }
+
+/* Hộp cài đặt nằm sẵn trong trang: khi ẩn phải tắt hẳn, nếu không lớp phủ trong suốt sẽ chặn mọi cú click */
+#ai-settings:not(.show) { visibility: hidden; pointer-events: none; }
