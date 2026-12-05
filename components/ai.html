@@ -10,6 +10,7 @@
       <div class="ai-head-title"><i class="fa-solid fa-wand-magic-sparkles"></i> <span id="ai-title">Trợ lý AI</span></div>
       <span class="ai-model" id="ai-model-badge" title="Model đang dùng"></span>
       <span class="ai-mask" id="ai-mask-badge"></span>
+      <span class="ai-bals" id="ai-bal-badges"></span>
       <span class="qt-spacer"></span>
       <button type="button" class="qp-icon-btn" id="ai-settings-btn" title="Cài đặt AI"><i class="fa-solid fa-gear"></i></button>
     </div>
@@ -36,37 +37,95 @@
       <button type="button" class="qp-icon-btn" data-ai-close title="Đóng (Esc)"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div class="ai-set-body">
-      <label class="ai-set-field">
-        <span>API key Claude (Anthropic)</span>
-        <input type="password" id="ai-key" autocomplete="off" placeholder="sk-ant-..." />
-        <small id="ai-key-hint"></small>
-        <small>Lấy key tại <b>platform.claude.com</b> → API Keys. Key chỉ lưu trên máy chủ (lan-config.json), không gửi về các máy khác.</small>
-      </label>
-      <div class="ai-set-grid">
-        <label class="ai-set-field">
-          <span>Model</span>
-          <select id="ai-model" class="qp-select-sm">
-            <option value="claude-opus-5-5">Opus 5.5 — thông minh nhất</option>
-            <option value="claude-sonnet-5-5">Sonnet 5.5 — nhanh, rẻ hơn</option>
-            <option value="claude-haiku-5-5">Haiku 5.5 — rẻ nhất, câu hỏi đơn giản</option>
-          </select>
-        </label>
-        <label class="ai-set-field">
-          <span>Mức suy nghĩ</span>
-          <select id="ai-effort" class="qp-select-sm">
-            <option value="low">Thấp — trả lời nhanh</option>
-            <option value="medium">Vừa (khuyên dùng)</option>
-            <option value="high">Cao — phân tích kỹ, chậm hơn</option>
-          </select>
-        </label>
+      <div class="ai-set-top">
+        <span>Dùng chính:</span>
+        <div class="qp-seg" id="ai-primary">
+          <button type="button" data-primary="claude">Claude</button>
+          <button type="button" data-primary="openai">OpenAI</button>
+        </div>
+        <label class="ai-set-check"><input type="checkbox" id="ai-failover" /> Bên chính lỗi / hết tiền / quá tải thì tự chuyển sang bên kia</label>
       </div>
+
+      <div class="ai-prov-grid">
+        <!-- Claude -->
+        <div class="ai-prov" data-prov="claude">
+          <div class="ai-prov-head"><b>Claude</b> <small>Anthropic</small><span class="ai-prov-main" hidden>Chính</span></div>
+          <label class="ai-set-field">
+            <span>API key</span>
+            <input type="password" data-f="api_key" autocomplete="off" placeholder="sk-ant-..." />
+            <small data-hint></small>
+          </label>
+          <label class="ai-set-field">
+            <span>Model</span>
+            <select data-f="model">
+              <option value="claude-opus-5-5">Opus 5.5 — thông minh nhất</option>
+              <option value="claude-sonnet-5-5">Sonnet 5.5 — nhanh, rẻ hơn</option>
+              <option value="claude-haiku-5-5">Haiku 5.5 — rẻ nhất</option>
+            </select>
+          </label>
+          <label class="ai-set-field">
+            <span>Mức suy nghĩ</span>
+            <select data-f="effort">
+              <option value="low">Thấp — trả lời nhanh</option>
+              <option value="medium">Vừa (khuyên dùng)</option>
+              <option value="high">Cao — kỹ, chậm hơn</option>
+            </select>
+          </label>
+          <label class="ai-set-field">
+            <span>Số dư đã nạp ($) <i class="fa-regular fa-circle-question" title="Nhập số tiền đang có trong tài khoản. App tự trừ chi phí ước tính sau mỗi câu hỏi để báo % còn lại. Nạp thêm thì nhập lại số dư mới."></i></span>
+            <input type="number" min="0" step="0.01" data-f="balance_usd" placeholder="vd 20" />
+          </label>
+          <div class="ai-bal" data-bal></div>
+          <div class="ai-prov-actions">
+            <button type="button" class="qp-btn qp-btn-sm qp-btn-ghost" data-clear-key><i class="fa-solid fa-trash"></i> Xóa key</button>
+            <button type="button" class="qp-btn qp-btn-sm qp-btn-soft" data-test><i class="fa-solid fa-plug"></i> Thử kết nối</button>
+          </div>
+          <div class="ai-set-msg" data-msg></div>
+          <small class="ai-prov-link">Lấy key: platform.claude.com → API Keys</small>
+        </div>
+
+        <!-- OpenAI -->
+        <div class="ai-prov" data-prov="openai">
+          <div class="ai-prov-head"><b>OpenAI</b> <small>ChatGPT API</small><span class="ai-prov-main" hidden>Chính</span></div>
+          <label class="ai-set-field">
+            <span>API key</span>
+            <input type="password" data-f="api_key" autocomplete="off" placeholder="sk-..." />
+            <small data-hint></small>
+          </label>
+          <label class="ai-set-field">
+            <span>Model <button type="button" class="ai-link" data-load-models title="Tải danh sách model của tài khoản"><i class="fa-solid fa-rotate"></i> tải danh sách</button></span>
+            <select data-f="model"><option value="">— Lưu key rồi bấm "tải danh sách" —</option></select>
+          </label>
+          <div class="ai-set-row2">
+            <label class="ai-set-field">
+              <span>Giá vào ($/1 triệu token)</span>
+              <input type="number" min="0" step="0.01" data-f="price_in" placeholder="xem trang giá OpenAI" />
+            </label>
+            <label class="ai-set-field">
+              <span>Giá ra ($/1 triệu token)</span>
+              <input type="number" min="0" step="0.01" data-f="price_out" />
+            </label>
+          </div>
+          <label class="ai-set-field">
+            <span>Số dư đã nạp ($)</span>
+            <input type="number" min="0" step="0.01" data-f="balance_usd" placeholder="vd 20" />
+          </label>
+          <div class="ai-bal" data-bal></div>
+          <div class="ai-prov-actions">
+            <button type="button" class="qp-btn qp-btn-sm qp-btn-ghost" data-clear-key><i class="fa-solid fa-trash"></i> Xóa key</button>
+            <button type="button" class="qp-btn qp-btn-sm qp-btn-soft" data-test><i class="fa-solid fa-plug"></i> Thử kết nối</button>
+          </div>
+          <div class="ai-set-msg" data-msg></div>
+          <small class="ai-prov-link">Lấy key: platform.openai.com → API keys</small>
+        </div>
+      </div>
+
       <label class="ai-set-check"><input type="checkbox" id="ai-mask" /> Ẩn tên khách khi gửi cho AI (SĐT, địa chỉ luôn được che)</label>
-      <div class="ai-set-msg" id="ai-set-msg"></div>
+      <small class="ai-set-note">Key chỉ lưu trên máy chủ (lan-config.json). % còn lại là ước tính theo token đã dùng (Claude / OpenAI không cho xem số dư thật qua API key).</small>
     </div>
     <div class="ai-set-actions">
-      <button type="button" class="qp-btn qp-btn-ghost" id="ai-key-clear"><i class="fa-solid fa-trash"></i> Xóa key</button>
       <span class="qt-spacer"></span>
-      <button type="button" class="qp-btn qp-btn-soft" id="ai-test"><i class="fa-solid fa-plug"></i> Thử kết nối</button>
+      <button type="button" class="qp-btn qp-btn-ghost" data-ai-close>Đóng</button>
       <button type="button" class="qp-btn qp-btn-primary" id="ai-save"><i class="fa-solid fa-floppy-disk"></i> Lưu</button>
     </div>
   </div>

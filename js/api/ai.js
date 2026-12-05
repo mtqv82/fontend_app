@@ -12,7 +12,8 @@ async function call(path, opts = {}) {
 
 export const getAiConfig = () => call("/config");
 export const saveAiConfig = (data) => call("/config", { method: "PUT", body: JSON.stringify(data) });
-export const testAi = () => call("/test", { method: "POST" });
+export const testAi = (provider) => call("/test", { method: "POST", body: JSON.stringify({ provider }) });
+export const getOpenAiModels = () => call("/models");
 
 /**
  * Gửi hội thoại, nhận trả lời dạng stream.

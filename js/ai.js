@@ -1,5 +1,5 @@
 // TRỢ LÝ AI: chat với Claude để phân tích doanh thu / kho / công nợ (máy chủ tra dữ liệu, AI trả lời)
-import { getAiConfig, saveAiConfig, testAi, streamChat } from "./api/ai.js";
+import { getAiConfig, saveAiConfig, testAi, streamChat, getOpenAiModels } from "./api/ai.js";
 import { escapeHtml } from "./utils/utils.js";
 import { showCustomAlert, showConfirm } from "./alert.js";
 
@@ -24,6 +24,10 @@ const MODEL_NAMES = {
   "claude-sonnet-5-5": "Sonnet 5.5",
   "claude-haiku-5-5": "Haiku 5.5",
 };
+const PROV_NAMES = { claude: "Claude", openai: "OpenAI" };
+const modelName = (m) => MODEL_NAMES[m] || m || "";
+const anyKey = () => !!conf && (conf.claude.has_key || conf.claude.env_key || conf.openai.has_key);
+const fmtUsd = (v) => (v >= 1 ? `$${v.toFixed(2)}` : v >= 0.01 ? `$${v.toFixed(3)}` : `$${(v || 0).toFixed(4)}`);
 
 let chats = [];
 let activeId = null;
@@ -167,12 +171,17 @@ function toolChips(tools) {
 
 function msgHtml(m) {
   if (m.role === "user") return `<div class="ai-msg user"><div class="ai-bubble">${e(m.content).replace(/\n/g, "<br/>")}</div></div>`;
-  const notes = (m.notes || []).map((n) => `<div class="ai-note"><i class="fa-solid fa-circle-info"></i> ${e(n)}</div>`).join("");
+  const notes = (m.notes || [])
+    .map((n) => {
+      const sw = /chuyển sang/.test(n);
+      return `<div class="ai-note ${sw ? "switch" : ""}"><i class="fa-solid ${sw ? "fa-shuffle" : "fa-circle-info"}"></i> ${e(n)}</div>`;
+    })
+    .join("");
   const err = m.error ? `<div class="ai-err"><i class="fa-solid fa-triangle-exclamation"></i> ${e(m.error)}</div>` : "";
   const body = m.content ? `<div class="ai-md">${md(m.content)}</div>` : m.pending && !m.tools?.length ? `<div class="ai-typing"><span></span><span></span><span></span></div>` : "";
   const meta =
     !m.pending && m.usage
-      ? `<div class="ai-meta">${e(MODEL_NAMES[m.model] || m.model || "")} · ${fmtTok(m.usage.input)} vào / ${fmtTok(m.usage.output)} ra${
+      ? `<div class="ai-meta">${m.provider ? e(PROV_NAMES[m.provider]) + " " : ""}${e(modelName(m.model))} · ${fmtTok(m.usage.input)} vào / ${fmtTok(m.usage.output)} ra${m.cost ? " · ~" + fmtUsd(m.cost) : ""}${
           m.content ? ` · <button type="button" class="ai-copy" data-copy>Sao chép</button>` : ""
         }</div>`
       : "";
@@ -190,7 +199,7 @@ function renderLog(scroll = true) {
       <div class="ai-welcome-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
       <h3>Hỏi gì về cửa hàng cũng được</h3>
       <p>Trợ lý đọc số liệu bán hàng, kho, công nợ, bảo hành, nhập hàng để trả lời và gợi ý việc nên làm.</p>
-      ${conf && !conf.has_key ? `<p class="ai-warn"><i class="fa-solid fa-key"></i> Chưa nhập API key. <button type="button" class="qp-btn qp-btn-sm qp-btn-primary" data-open-settings>Nhập key</button></p>` : ""}
+      ${conf && !anyKey() ? `<p class="ai-warn"><i class="fa-solid fa-key"></i> Chưa nhập API key. <button type="button" class="qp-btn qp-btn-sm qp-btn-primary" data-open-settings>Nhập key</button></p>` : ""}
     </div>`;
     renderQuick(true);
     return;
@@ -208,9 +217,21 @@ function renderQuick(show) {
 
 function renderBadges() {
   if (!conf) return;
-  $("ai-model-badge").textContent = MODEL_NAMES[conf.model] || conf.model;
+  const pc = conf[conf.primary];
+  $("ai-model-badge").textContent = `${PROV_NAMES[conf.primary]} · ${modelName(pc.model) || "chưa chọn model"}`;
   const mb = $("ai-mask-badge");
   mb.innerHTML = conf.mask_customers ? `<i class="fa-solid fa-user-shield"></i> Ẩn tên khách` : "";
+  // % số dư còn lại của từng bên (★ = bên chính)
+  $("ai-bal-badges").innerHTML = ["claude", "openai"]
+    .filter((p) => conf[p].has_key || conf[p].env_key)
+    .map((p) => {
+      const x = conf[p];
+      const pct = x.remaining_pct;
+      const cls = pct == null ? "" : pct < 15 ? "low" : pct < 40 ? "mid" : "ok";
+      const tip = pct == null ? "Chưa nhập số dư trong Cài đặt AI" : `Còn ~${fmtUsd(x.remaining_usd)} / ${fmtUsd(x.balance_usd)} (đã dùng ${fmtUsd(x.spent_usd)})`;
+      return `<span class="ai-balchip ${cls}" title="${e(tip)}">${PROV_NAMES[p]}${p === conf.primary ? " ★" : ""} ${pct == null ? "—" : pct + "%"}</span>`;
+    })
+    .join("");
 }
 
 // Cập nhật riêng tin nhắn cuối khi đang stream (không vẽ lại cả trang)
@@ -276,11 +297,21 @@ async function send(text) {
         else if (ev.t === "tool") {
           bot.tools.forEach((t) => (t.done = true));
           bot.tools.push({ label: ev.label });
-        } else if (ev.t === "note") bot.notes.push(ev.d);
-        else if (ev.t === "error") bot.error = ev.msg;
+        } else if (ev.t === "note" || ev.t === "switch") bot.notes.push(ev.d);
+        else if (ev.t === "reset") {
+          // Bên trước lỗi giữa chừng: bỏ phần trả lời dở, bên kia trả lời lại từ đầu
+          bot.content = "";
+          bot.tools = [];
+        } else if (ev.t === "error") bot.error = ev.msg;
         else if (ev.t === "done") {
           bot.usage = ev.usage;
           bot.model = ev.model;
+          bot.provider = ev.provider;
+          bot.cost = ev.cost;
+          if (conf?.[ev.provider] && ev.remaining_pct != null) {
+            conf[ev.provider].remaining_pct = ev.remaining_pct;
+            renderBadges();
+          }
         }
         if (ev.t === "text" && bot.tools.length) bot.tools.forEach((t) => (t.done = true));
         patchLast();
@@ -322,36 +353,116 @@ async function loadConf() {
   renderBadges();
 }
 
-function openSettings() {
-  const m = $("ai-settings");
-  if (!m) return;
-  $("ai-key").value = "";
-  $("ai-key-hint").textContent = conf?.has_key ? `Đã có key (${conf.key_hint}). Để trống nếu không đổi.` : "Chưa có key.";
-  $("ai-model").value = conf?.model || "claude-opus-5-5";
-  $("ai-effort").value = conf?.effort || "medium";
-  $("ai-mask").checked = conf ? conf.mask_customers : true;
-  $("ai-set-msg").textContent = "";
-  $("ai-set-msg").className = "ai-set-msg";
-  m.classList.add("show");
-  setTimeout(() => $("ai-key").focus(), 60);
+const box = (p) => document.querySelector(`#ai-settings [data-prov="${p}"]`);
+const fld = (p, f) => box(p).querySelector(`[data-f="${f}"]`);
+let draftPrimary = "claude";
+
+function setPrimaryUi(p) {
+  draftPrimary = p;
+  document.querySelectorAll("#ai-primary [data-primary]").forEach((b) => b.classList.toggle("active", b.dataset.primary === p));
+  for (const x of ["claude", "openai"]) {
+    box(x).classList.toggle("main", x === p);
+    box(x).querySelector(".ai-prov-main").hidden = x !== p;
+  }
+}
+
+function balHtml(pc) {
+  if (pc.remaining_pct == null)
+    return `<span class="muted">Nhập số dư để theo dõi % còn lại${pc.spent_usd ? ` · đã dùng ${fmtUsd(pc.spent_usd)}` : ""}</span>`;
+  const pct = pc.remaining_pct;
+  const cls = pct < 15 ? "low" : pct < 40 ? "mid" : "ok";
+  return `<div class="ai-bar ${cls}"><div style="width:${Math.min(pct, 100)}%"></div></div>
+    <span>Còn <b>${pct}%</b> (~${fmtUsd(pc.remaining_usd)} / ${fmtUsd(pc.balance_usd)}) · đã dùng ${fmtUsd(pc.spent_usd)}</span>`;
+}
+
+function setOpenAiModels(list, current) {
+  const sel = fld("openai", "model");
+  const ids = [...new Set([current, ...list].filter(Boolean))];
+  sel.innerHTML = ids.length
+    ? ids.map((id) => `<option value="${e(id)}">${e(id)}</option>`).join("")
+    : `<option value="">— Lưu key rồi bấm "tải danh sách" —</option>`;
+  sel.value = current || ids[0] || "";
+}
+
+function setMsgIn(p, text, ok) {
+  const el = box(p).querySelector("[data-msg]");
+  el.textContent = text;
+  el.className = `ai-set-msg ${text ? (ok ? "ok" : "bad") : ""}`;
+}
+
+// Đổ dữ liệu vào hộp cài đặt (keepModels: giữ danh sách model OpenAI đang hiện)
+function fillSettings(keepModels = false) {
+  if (!conf) return;
+  const kept = keepModels ? [...fld("openai", "model").options].map((o) => o.value).filter(Boolean) : [];
+  setPrimaryUi(conf.primary);
+  $("ai-failover").checked = conf.failover;
+  $("ai-mask").checked = conf.mask_customers;
+  for (const p of ["claude", "openai"]) {
+    const pc = conf[p];
+    fld(p, "api_key").value = "";
+    box(p).querySelector("[data-hint]").textContent = pc.has_key
+      ? `Đã có key (${pc.key_hint}). Để trống nếu không đổi.`
+      : pc.env_key
+        ? "Đang dùng key có sẵn trên máy chủ (biến môi trường)."
+        : "Chưa có key.";
+    fld(p, "balance_usd").value = pc.balance_usd || "";
+    box(p).querySelector("[data-bal]").innerHTML = balHtml(pc);
+  }
+  fld("claude", "model").value = conf.claude.model;
+  fld("claude", "effort").value = conf.claude.effort;
+  setOpenAiModels(kept, conf.openai.model);
+  fld("openai", "price_in").value = conf.openai.price_in || "";
+  fld("openai", "price_out").value = conf.openai.price_out || "";
+}
+
+async function openSettings() {
+  if (!conf) await loadConf();
+  if (!conf) return showCustomAlert("Không đọc được cài đặt AI. Hãy khởi động lại server.", "error");
+  fillSettings();
+  setMsgIn("claude", "");
+  setMsgIn("openai", "");
+  $("ai-settings").classList.add("show");
+  const pc = conf[conf.primary];
+  setTimeout(() => (!pc.has_key && !pc.env_key ? fld(conf.primary, "api_key").focus() : null), 60);
+  if (conf.openai.has_key) loadModels(true);
 }
 const closeSettings = () => $("ai-settings")?.classList.remove("show");
 
-function setMsg(text, ok) {
-  const el = $("ai-set-msg");
-  el.textContent = text;
-  el.className = `ai-set-msg ${ok ? "ok" : "bad"}`;
+function collect(extra = {}) {
+  const body = { primary: draftPrimary, failover: $("ai-failover").checked, mask_customers: $("ai-mask").checked };
+  for (const p of ["claude", "openai"]) {
+    const x = { model: fld(p, "model").value, balance_usd: Number(fld(p, "balance_usd").value) || 0 };
+    const key = fld(p, "api_key").value.trim();
+    if (key) x.api_key = key;
+    if (p === "claude") x.effort = fld(p, "effort").value;
+    else {
+      x.price_in = Number(fld(p, "price_in").value) || 0;
+      x.price_out = Number(fld(p, "price_out").value) || 0;
+    }
+    body[p] = { ...x, ...(extra[p] || {}) };
+  }
+  return body;
 }
 
-async function saveSettings(extra = {}) {
-  const body = { model: $("ai-model").value, effort: $("ai-effort").value, mask_customers: $("ai-mask").checked, ...extra };
-  const key = $("ai-key").value.trim();
-  if (key && extra.api_key === undefined) body.api_key = key;
-  conf = await saveAiConfig(body);
+async function saveSettings(extra) {
+  conf = await saveAiConfig(collect(extra));
   renderBadges();
-  $("ai-key").value = "";
-  $("ai-key-hint").textContent = conf.has_key ? `Đã có key (${conf.key_hint}).` : "Chưa có key.";
+  fillSettings(true);
   return conf;
+}
+
+async function loadModels(silent) {
+  const btn = box("openai").querySelector("[data-load-models]");
+  btn.disabled = true;
+  try {
+    const { models } = await getOpenAiModels();
+    setOpenAiModels(models, fld("openai", "model").value || conf.openai.model);
+    if (!silent) setMsgIn("openai", `Đã tải ${models.length} model. Chọn model rồi bấm Lưu.`, true);
+  } catch (err) {
+    if (!silent) setMsgIn("openai", err.message, false);
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 // ---------- Sự kiện ----------
@@ -415,8 +526,56 @@ function bindEvents() {
   // Cài đặt
   $("ai-settings-btn").addEventListener("click", openSettings);
   const modal = $("ai-settings");
-  modal.addEventListener("click", (ev) => {
-    if (ev.target === modal || ev.target.closest("[data-ai-close]")) closeSettings();
+  modal.addEventListener("click", async (ev) => {
+    if (ev.target === modal || ev.target.closest("[data-ai-close]")) return closeSettings();
+    const pb = ev.target.closest("[data-primary]");
+    if (pb) return setPrimaryUi(pb.dataset.primary);
+    const prov = ev.target.closest("[data-prov]")?.dataset.prov;
+    if (ev.target.closest("[data-load-models]")) {
+      ev.preventDefault();
+      // Đang gõ key mới thì lưu trước rồi mới tải danh sách
+      if (fld("openai", "api_key").value.trim()) {
+        try {
+          await saveSettings();
+        } catch (err) {
+          return setMsgIn("openai", err.message, false);
+        }
+      }
+      return loadModels(false);
+    }
+    const tb = ev.target.closest("[data-test]");
+    if (tb && prov) {
+      tb.disabled = true;
+      setMsgIn(prov, "Đang thử kết nối...", true);
+      try {
+        await saveSettings();
+        const r = await testAi(prov);
+        setMsgIn(prov, `Kết nối tốt ✓ (${modelName(r.model)} trả lời: "${r.reply}")`, true);
+        renderLog(false);
+      } catch (err) {
+        setMsgIn(prov, err.message, false);
+      } finally {
+        tb.disabled = false;
+      }
+      return;
+    }
+    if (ev.target.closest("[data-clear-key]") && prov) {
+      if (!conf?.[prov]?.has_key) return setMsgIn(prov, "Chưa có key để xóa.", false);
+      const ok = await showConfirm({
+        title: `Xóa API key ${PROV_NAMES[prov]}?`,
+        message: "Bên này sẽ ngừng hoạt động cho tới khi nhập key mới.",
+        confirmText: "Xóa key",
+        type: "danger",
+      });
+      if (!ok) return;
+      try {
+        await saveSettings({ [prov]: { api_key: "" } });
+        setMsgIn(prov, "Đã xóa key.", true);
+        renderLog(false);
+      } catch (err) {
+        setMsgIn(prov, err.message, false);
+      }
+    }
   });
   modal.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape") closeSettings();
@@ -429,34 +588,7 @@ function bindEvents() {
       closeSettings();
       renderLog(false);
     } catch (err) {
-      setMsg(err.message, false);
-    }
-  });
-  $("ai-test").addEventListener("click", async (ev) => {
-    const btn = ev.currentTarget;
-    btn.disabled = true;
-    setMsg("Đang thử kết nối...", true);
-    try {
-      await saveSettings();
-      const r = await testAi();
-      setMsg(`Kết nối tốt ✓ (${MODEL_NAMES[conf.model] || r.model} trả lời: "${r.reply}")`, true);
-      renderLog(false);
-    } catch (err) {
-      setMsg(err.message, false);
-    } finally {
-      btn.disabled = false;
-    }
-  });
-  $("ai-key-clear").addEventListener("click", async () => {
-    if (!conf?.has_key) return setMsg("Chưa có key để xóa.", false);
-    const ok = await showConfirm({ title: "Xóa API key?", message: "Trợ lý AI sẽ ngừng hoạt động cho tới khi nhập key mới.", confirmText: "Xóa key", type: "danger" });
-    if (!ok) return;
-    try {
-      await saveSettings({ api_key: "" });
-      setMsg("Đã xóa key.", true);
-      renderLog(false);
-    } catch (err) {
-      setMsg(err.message, false);
+      setMsgIn(draftPrimary, err.message, false);
     }
   });
 }
