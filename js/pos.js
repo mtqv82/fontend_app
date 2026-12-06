@@ -52,10 +52,19 @@ export async function initPosPage() {
   await loadPosProducts();
 }
 
-async function loadPosProducts() {
+async function loadPosProducts({ keepPage = false } = {}) {
   allPosProducts = (await fetchProducts()) || [];
   renderCategoryChips();
-  applyFilters();
+  applyFilters({ resetPage: !keepPage });
+}
+
+/**
+ * Mở trang Bán hàng: nạp lại danh sách hàng từ máy chủ để thấy ngay hàng vừa Nhập hàng / Thu mua
+ * (hoặc máy khác trong LAN vừa bán / nhập). Giỏ hàng và ô tìm kiếm giữ nguyên.
+ */
+export async function refreshPosPage() {
+  if (!document.getElementById("pos-product-list")?.dataset.bound) return; // trang chưa khởi tạo xong
+  await loadPosProducts({ keepPage: true });
 }
 
 function inStock() {

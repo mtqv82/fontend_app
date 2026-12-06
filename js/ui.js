@@ -7,6 +7,7 @@ import { refreshDashboard } from "./dashboard.js";
 import { refreshQuotePage } from "./quote.js";
 import { refreshAiPage } from "./ai.js";
 import { refreshNewsPage } from "./news.js";
+import { refreshPosPage } from "./pos.js";
 
 // Trang đang mở lưu trong phiên (sessionStorage): F5 / Ctrl+R mở lại đúng trang đó.
 // Tắt hẳn app rồi mở lại thì về trang mặc định (Tổng quan).
@@ -35,6 +36,7 @@ async function refreshPage(targetId) {
   else if (targetId === "page-quotes") refreshQuotePage();
   else if (targetId === "page-ai") refreshAiPage();
   else if (targetId === "page-news") refreshNewsPage();
+  else if (targetId === "page-pos") refreshPosPage();
 }
 
 export function initMenuNavigation() {
