@@ -1,0 +1,215 @@
+<div class="vd-page">
+  <div class="vd-missing" id="vd-missing" hidden>
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <div><b>Máy chủ chưa có FFmpeg (công cụ dựng video).</b> Trên máy chủ, mở PowerShell trong thư mục phần mềm và chạy
+      <code>npm install ffmpeg-static@5</code>, rồi tắt mở lại cửa sổ server.</div>
+  </div>
+
+  <!-- ============ CỘT TRÁI: THƯ VIỆN ============ -->
+  <aside class="vd-lib">
+    <div class="vd-lib-tabs" id="vd-lib-tabs" role="tablist">
+      <button type="button" data-kind="goc" class="active"><i class="fa-solid fa-film"></i> Video gốc</button>
+      <button type="button" data-kind="nhac"><i class="fa-solid fa-music"></i> Nhạc</button>
+      <button type="button" data-kind="xuat"><i class="fa-solid fa-circle-check"></i> Đã xuất</button>
+    </div>
+    <label class="vd-drop" id="vd-drop">
+      <input type="file" id="vd-file" multiple hidden />
+      <i class="fa-solid fa-cloud-arrow-up"></i>
+      <span id="vd-drop-text">Chọn hoặc kéo thả video vào đây</span>
+      <small id="vd-drop-hint">MP4, MOV (iPhone), MKV… nhiều file 1 lúc</small>
+    </label>
+    <div class="vd-upload" id="vd-upload" hidden>
+      <div class="vd-upload-text" id="vd-upload-text">Đang tải lên…</div>
+      <div class="vd-bar"><span id="vd-upload-bar"></span></div>
+    </div>
+    <div class="vd-lib-list" id="vd-lib-list"></div>
+    <div class="vd-lib-foot">
+      <span title="Thư mục lưu video trên máy chủ"><i class="fa-regular fa-folder-open"></i> <span id="vd-dir">…</span></span>
+      <button type="button" class="vd-link" id="vd-dir-btn">Đổi</button>
+    </div>
+  </aside>
+
+  <!-- ============ GIỮA: XEM TRƯỚC + CẮT + CÁC ĐOẠN ============ -->
+  <section class="vd-main">
+    <div class="vd-stage" id="vd-stage">
+      <div class="vd-frame" id="vd-frame">
+        <img class="vd-frame-bg" id="vd-frame-bg" alt="" />
+        <video id="vd-player" playsinline preload="auto"></video>
+        <div class="vd-overlays" id="vd-overlays"></div>
+        <img class="vd-logo" id="vd-logo" src="./assets/logo.png" alt="" />
+        <div class="vd-empty" id="vd-empty">
+          <i class="fa-solid fa-clapperboard"></i>
+          <p>Bấm <b>+</b> ở video bên trái để đưa vào dự án.<br />Nhiều video sẽ được ghép nối theo thứ tự.</p>
+        </div>
+        <div class="vd-wait" id="vd-wait" hidden><i class="fa-solid fa-spinner fa-spin"></i> Đang chuẩn bị bản xem trước…</div>
+      </div>
+    </div>
+
+    <div class="vd-transport">
+      <button type="button" class="vd-play" id="vd-play" title="Phát / dừng (phím cách)"><i class="fa-solid fa-play"></i></button>
+      <span class="vd-time" id="vd-time">0:00 / 0:00</span>
+      <span class="vd-tl-note" id="vd-tl-note"></span>
+      <span class="vd-spacer"></span>
+      <label class="vd-mute"><input type="checkbox" id="vd-muted" /> Tắt tiếng xem thử</label>
+    </div>
+
+    <!-- Cắt đoạn đang chọn -->
+    <div class="vd-trim" id="vd-trim" hidden>
+      <div class="vd-trim-head">
+        <b><i class="fa-solid fa-scissors"></i> Cắt đoạn <span id="vd-trim-no">1</span></b>
+        <span class="vd-muted" id="vd-trim-name"></span>
+        <span class="vd-spacer"></span>
+        <span class="vd-trim-len">Giữ lại: <b id="vd-trim-len">0:00</b></span>
+      </div>
+      <div class="vd-range" id="vd-range">
+        <div class="vd-range-track"></div>
+        <div class="vd-range-keep" id="vd-range-keep"></div>
+        <div class="vd-range-head" id="vd-range-head"></div>
+        <input type="range" id="vd-r-start" min="0" max="1000" step="1" value="0" aria-label="Điểm bắt đầu" />
+        <input type="range" id="vd-r-end" min="0" max="1000" step="1" value="1000" aria-label="Điểm kết thúc" />
+      </div>
+      <div class="vd-trim-row">
+        <div class="vd-trim-pt">
+          <span>Bắt đầu</span><input type="text" id="vd-t-start" inputmode="decimal" />
+          <button type="button" class="qp-btn qp-btn-sm qp-btn-ghost" id="vd-set-start" title="Lấy vị trí đang xem làm điểm bắt đầu ( [ )"><i class="fa-solid fa-arrow-right-to-bracket"></i> Đầu tại đây</button>
+        </div>
+        <button type="button" class="qp-btn qp-btn-sm qp-btn-ghost" id="vd-split" title="Tách đoạn này làm 2 tại vị trí đang xem (để bỏ khúc giữa)"><i class="fa-solid fa-scissors"></i> Tách đôi tại đây</button>
+        <div class="vd-trim-pt">
+          <button type="button" class="qp-btn qp-btn-sm qp-btn-ghost" id="vd-set-end" title="Lấy vị trí đang xem làm điểm kết thúc ( ] )">Cuối tại đây <i class="fa-solid fa-arrow-right-from-bracket"></i></button>
+          <input type="text" id="vd-t-end" inputmode="decimal" /><span>Kết thúc</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Các đoạn đã đưa vào dự án -->
+    <div class="vd-seq-wrap">
+      <div class="vd-seq-head">
+        <b><i class="fa-solid fa-layer-group"></i> Các đoạn (ghép theo thứ tự)</b>
+        <span class="vd-muted" id="vd-seq-total"></span>
+        <span class="vd-spacer"></span>
+        <button type="button" class="vd-link danger" id="vd-clear">Làm dự án mới</button>
+      </div>
+      <div class="vd-seq" id="vd-seq"></div>
+    </div>
+  </section>
+
+  <!-- ============ CỘT PHẢI: CÀI ĐẶT + XUẤT ============ -->
+  <aside class="vd-side">
+    <div class="vd-side-scroll">
+      <div class="vd-box">
+        <div class="vd-box-title"><i class="fa-solid fa-crop-simple"></i> Khung hình</div>
+        <div class="vd-seg" id="vd-aspect">
+          <button type="button" data-v="9:16" title="TikTok, Reels, Shorts"><span class="ar ar-916"></span>9:16<small>TikTok/Reels</small></button>
+          <button type="button" data-v="16:9" title="Facebook, YouTube"><span class="ar ar-169"></span>16:9<small>FB/YouTube</small></button>
+          <button type="button" data-v="1:1"><span class="ar ar-11"></span>1:1<small>Vuông</small></button>
+          <button type="button" data-v="4:5"><span class="ar ar-45"></span>4:5<small>Bài FB</small></button>
+          <button type="button" data-v="source"><span class="ar ar-src"></span>Gốc<small>Như video</small></button>
+        </div>
+        <label class="vd-field">Phần thừa khi video khác khung
+          <select id="vd-fit">
+            <option value="blur">Nền mờ (đẹp nhất)</option>
+            <option value="pad">Viền đen</option>
+            <option value="crop">Cắt bớt cho đầy khung</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="vd-box">
+        <div class="vd-box-title"><i class="fa-solid fa-font"></i> Chữ trên video
+          <span class="vd-spacer"></span>
+          <button type="button" class="qp-btn qp-btn-sm qp-btn-soft" id="vd-add-text"><i class="fa-solid fa-plus"></i> Thêm chữ</button>
+        </div>
+        <div class="vd-texts" id="vd-texts"></div>
+      </div>
+
+      <div class="vd-box">
+        <div class="vd-box-title"><i class="fa-solid fa-copyright"></i> Logo cửa hàng
+          <span class="vd-spacer"></span>
+          <label class="vd-switch"><input type="checkbox" id="vd-logo-on" /><span></span></label>
+        </div>
+        <div class="vd-row" id="vd-logo-opts">
+          <label class="vd-field">Góc
+            <select id="vd-logo-corner">
+              <option value="tr">Phải trên</option>
+              <option value="tl">Trái trên</option>
+              <option value="br">Phải dưới</option>
+              <option value="bl">Trái dưới</option>
+            </select>
+          </label>
+          <label class="vd-field">Cỡ
+            <select id="vd-logo-size">
+              <option value="9">Nhỏ</option>
+              <option value="12">Vừa</option>
+              <option value="16">Lớn</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="vd-box">
+        <div class="vd-box-title"><i class="fa-solid fa-volume-high"></i> Âm thanh</div>
+        <label class="vd-check"><input type="checkbox" id="vd-keep" /> Giữ tiếng gốc của video</label>
+        <label class="vd-field vd-vol" id="vd-orig-wrap">Âm lượng tiếng gốc <b id="vd-orig-v">100%</b>
+          <input type="range" id="vd-orig" min="0" max="200" step="5" />
+        </label>
+        <label class="vd-field">Nhạc nền
+          <select id="vd-music"><option value="">— Không có nhạc —</option></select>
+        </label>
+        <label class="vd-field vd-vol" id="vd-mvol-wrap">Âm lượng nhạc <b id="vd-mvol-v">35%</b>
+          <input type="range" id="vd-mvol" min="0" max="200" step="5" />
+        </label>
+        <div class="vd-hint">Thêm nhạc ở thẻ <b>Nhạc</b> bên trái (mp3, m4a, wav…). Nhạc ngắn hơn video sẽ tự lặp lại.</div>
+      </div>
+
+      <div class="vd-box">
+        <div class="vd-box-title"><i class="fa-solid fa-sliders"></i> Khác</div>
+        <div class="vd-row">
+          <label class="vd-field">Tốc độ
+            <select id="vd-speed">
+              <option value="0.5">Chậm 0.5x</option>
+              <option value="0.75">0.75x</option>
+              <option value="1">Bình thường</option>
+              <option value="1.25">1.25x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">Nhanh 2x</option>
+            </select>
+          </label>
+          <label class="vd-field">Chất lượng
+            <select id="vd-quality">
+              <option value="1080">Full HD 1080p</option>
+              <option value="720">HD 720p (nhẹ, nhanh)</option>
+            </select>
+          </label>
+        </div>
+        <label class="vd-check"><input type="checkbox" id="vd-fade" /> Hiện dần lúc đầu, tối dần lúc cuối</label>
+      </div>
+    </div>
+
+    <div class="vd-export">
+      <label class="vd-field">Tên video
+        <input type="text" id="vd-name" maxlength="80" placeholder="vd: PC Gaming i5 12400F" />
+      </label>
+      <div class="vd-job" id="vd-job" hidden>
+        <div class="vd-job-text"><span id="vd-job-text">Đang xuất…</span><b id="vd-job-pct">0%</b></div>
+        <div class="vd-bar"><span id="vd-job-bar"></span></div>
+      </div>
+      <div class="vd-export-btns">
+        <button type="button" class="qp-btn qp-btn-ghost" id="vd-cancel" hidden><i class="fa-solid fa-xmark"></i> Hủy</button>
+        <button type="button" class="qp-btn qp-btn-primary" id="vd-render"><i class="fa-solid fa-file-export"></i> Xuất video MP4</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Xem video đã xuất -->
+<div class="vd-modal" id="vd-modal" aria-hidden="true">
+  <div class="vd-modal-box">
+    <div class="vd-modal-head">
+      <b id="vd-modal-title"></b>
+      <span class="vd-spacer"></span>
+      <a class="qp-btn qp-btn-sm qp-btn-primary" id="vd-modal-dl" download><i class="fa-solid fa-download"></i> Tải về máy</a>
+      <button type="button" class="vd-x" id="vd-modal-close" title="Đóng (Esc)"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <video id="vd-modal-video" controls playsinline></video>
+  </div>
+</div>

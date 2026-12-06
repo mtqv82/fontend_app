@@ -8,6 +8,7 @@ import { refreshQuotePage } from "./quote.js";
 import { refreshAiPage } from "./ai.js";
 import { refreshNewsPage } from "./news.js";
 import { refreshPosPage } from "./pos.js";
+import { refreshVideoPage } from "./video.js";
 
 // Trang đang mở lưu trong phiên (sessionStorage): F5 / Ctrl+R mở lại đúng trang đó.
 // Tắt hẳn app rồi mở lại thì về trang mặc định (Tổng quan).
@@ -37,6 +38,7 @@ async function refreshPage(targetId) {
   else if (targetId === "page-ai") refreshAiPage();
   else if (targetId === "page-news") refreshNewsPage();
   else if (targetId === "page-pos") refreshPosPage();
+  else if (targetId === "page-video") refreshVideoPage();
 }
 
 export function initMenuNavigation() {
@@ -77,7 +79,7 @@ export function reopenSavedPage() {
 // ================== PHÍM TẮT: Alt + 1..9 theo thứ tự menu ==================
 // Giữ Alt một chút -> hiện số trên menu. Đang mở hộp thoại / màn hình khóa thì không chuyển trang.
 // Chỉ nhận hàng số trên bàn phím (Alt + số bên phải là gõ ký tự đặc biệt của Windows).
-const DIALOG_SEL = "#app-lock, .modal-overlay, .qp-modal, .po-modal, .wv-modal, #wr-lightbox, [aria-modal='true']";
+const DIALOG_SEL = "#app-lock, .modal-overlay, .qp-modal, .po-modal, .wv-modal, #wr-lightbox, .vd-modal, [aria-modal='true']";
 
 function isShown(el) {
   if (!el.getClientRects().length) return false;
