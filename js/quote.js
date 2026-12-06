@@ -12,7 +12,7 @@ import { escapeHtml, fmtMoney, parseMoney, moneyToWords } from "./utils/utils.js
 import { showCustomAlert, showConfirm } from "./alert.js";
 import { SLOTS, slotOf, slotForCategory, slotHasCategory, canonCategory, detectSpec, specLabel, checkBuild, norm, incompatReason } from "./quote/compat.js";
 import { openPicker } from "./quote/quote-picker.js";
-import { printQuote } from "./quote/quote-print.js";
+import { printQuote, downloadQuoteImage } from "./quote/quote-print.js";
 import { cart, addToCart, renderCart, COND_WARRANTY } from "./pos/pos-cart.js";
 
 const e = escapeHtml;
@@ -104,6 +104,19 @@ function totals() {
 }
 
 /** Dữ liệu gọn để in / lưu */
+// Tải ảnh PNG báo giá về máy
+async function saveImage(q, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const name = await downloadQuoteImage(q);
+    showCustomAlert(`Đã lưu ảnh ${name} (thư mục Tải về / Downloads)`, "success");
+  } catch (err) {
+    showCustomAlert(err.message || "Không tạo được ảnh báo giá", "error");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 function snapshot() {
   const t = totals();
   return {
@@ -524,6 +537,7 @@ function renderSaved() {
         <td><div class="qt-row-act">
           <button type="button" class="qp-icon-btn" data-dup="${q.id}" title="Nhân bản thành báo giá mới"><i class="fa-regular fa-copy"></i></button>
           <button type="button" class="qp-icon-btn" data-print-saved="${q.id}" title="In"><i class="fa-solid fa-print"></i></button>
+          <button type="button" class="qp-icon-btn" data-img-saved="${q.id}" title="Tải ảnh PNG"><i class="fa-solid fa-image"></i></button>
           <button type="button" class="qp-icon-btn" data-open-btn="${q.id}" title="Mở để sửa"><i class="fa-solid fa-pen"></i></button>
           <button type="button" class="qp-icon-btn" data-del-saved="${q.id}" title="Xóa"><i class="fa-solid fa-trash"></i></button>
         </div></td>
@@ -665,6 +679,11 @@ function bindEvents() {
       if (!snap.items.length) return showCustomAlert("Báo giá chưa có món nào", "warning");
       return printQuote(snap);
     }
+    if (t.closest("#qt-btn-image")) {
+      const snap = snapshot();
+      if (!snap.items.length) return showCustomAlert("Báo giá chưa có món nào", "warning");
+      return saveImage(snap, t.closest("#qt-btn-image"));
+    }
     if (t.closest("#qt-btn-to-pos")) return toPos();
 
     // --- Danh sách đã lưu
@@ -674,6 +693,12 @@ function bindEvents() {
     if (ps) {
       const q = await getQuotation(ps.dataset.printSaved).catch(() => null);
       if (q) printQuote({ ...q, vat_amount: Math.round(((q.subtotal - q.discount) * q.vat_percent) / 100) });
+      return;
+    }
+    const is = t.closest("[data-img-saved]");
+    if (is) {
+      const q = await getQuotation(is.dataset.imgSaved).catch(() => null);
+      if (q) saveImage({ ...q, vat_amount: Math.round(((q.subtotal - q.discount) * q.vat_percent) / 100) }, is);
       return;
     }
     const ds = t.closest("[data-del-saved]");
