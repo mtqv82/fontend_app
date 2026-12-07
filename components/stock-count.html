@@ -1,0 +1,196 @@
+<!-- KIỂM KÊ KHO (js/stock-count.js): so số đếm thực tế với số trên app, báo cáo hàng lệch. Không sửa tồn kho. -->
+<div class="kk-page">
+  <!-- ================= DANH SÁCH PHIẾU ================= -->
+  <section class="kk-view" id="kk-list-view">
+    <div class="kk-hero">
+      <span class="kk-hero-ico"><i class="fa-solid fa-clipboard-check"></i></span>
+      <div class="kk-hero-text">
+        <h2>Kiểm kê kho</h2>
+        <p>So số hàng đếm thực tế với số trên app, xem mã nào thiếu / thừa. App chỉ báo cáo, không tự sửa tồn kho.</p>
+      </div>
+      <button type="button" class="qp-btn qp-btn-primary" id="kk-new"><i class="fa-solid fa-plus"></i> Lập phiếu kiểm kê</button>
+    </div>
+
+    <ol class="kk-steps">
+      <li><b><span>1</span> Lập phiếu</b><small>App ghi lại số tồn trên app lúc đó. Lập ngay trước khi đếm.</small></li>
+      <li><b><span>2</span> In phiếu / Xuất Excel</b><small>Đếm hàng trong kho, ghi số đếm được vào cột Thực tế.</small></li>
+      <li><b><span>3</span> Nhập số thực tế</b><small>Gõ lại vào app hoặc nhập file Excel đã điền.</small></li>
+      <li><b><span>4</span> Xem lệch, chốt phiếu</b><small>Lọc mã thiếu / thừa, in báo cáo lệch, chốt để lưu lại.</small></li>
+    </ol>
+
+    <div class="kk-card">
+      <div class="kk-card-head">
+        <h3>Các phiếu kiểm kê</h3>
+        <span class="kk-muted" id="kk-list-count"></span>
+      </div>
+      <div class="kk-table-wrap">
+        <table class="kk-table kk-counts">
+          <thead>
+            <tr>
+              <th>Mã phiếu</th>
+              <th>Tên phiếu</th>
+              <th>Số trên app lấy lúc</th>
+              <th>Trạng thái</th>
+              <th>Đã đếm</th>
+              <th class="num">Khớp</th>
+              <th class="num">Thiếu</th>
+              <th class="num">Thừa</th>
+            </tr>
+          </thead>
+          <tbody id="kk-counts"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 1 PHIẾU ================= -->
+  <section class="kk-view" id="kk-detail-view" hidden>
+    <div class="kk-dhead">
+      <div class="kk-dhead-main">
+        <button type="button" class="kk-back" id="kk-back"><i class="fa-solid fa-arrow-left"></i> Các phiếu</button>
+        <div class="kk-dtitle">
+          <h2 id="kk-d-title"></h2>
+          <input type="text" id="kk-d-title-input" class="kk-title-input" maxlength="255" hidden />
+          <button type="button" class="kk-icon" id="kk-d-rename" title="Đổi tên phiếu"><i class="fa-solid fa-pen"></i></button>
+          <span class="kk-badge" id="kk-d-badge"></span>
+        </div>
+        <p class="kk-dmeta" id="kk-d-meta"></p>
+      </div>
+      <div class="kk-dhead-actions">
+        <div class="kk-more">
+          <button type="button" class="qp-icon-btn" id="kk-more" title="Thêm" aria-haspopup="menu" aria-expanded="false"><i class="fa-solid fa-ellipsis"></i></button>
+          <div class="kk-menu" id="kk-menu" role="menu" hidden>
+            <button type="button" role="menuitem" id="kk-resnap"><i class="fa-solid fa-rotate"></i> Lấy lại số trên app</button>
+            <button type="button" role="menuitem" id="kk-delete" class="danger"><i class="fa-solid fa-trash-can"></i> Xóa phiếu</button>
+          </div>
+        </div>
+        <button type="button" class="qp-btn qp-btn-primary" id="kk-finish"><i class="fa-solid fa-flag-checkered"></i> Chốt phiếu</button>
+        <button type="button" class="qp-btn qp-btn-soft" id="kk-reopen" hidden><i class="fa-solid fa-lock-open"></i> Mở lại phiếu</button>
+      </div>
+    </div>
+
+    <div class="kk-bar">
+      <div class="kk-bar-group">
+        <span class="kk-bar-label">Đếm</span>
+        <button type="button" class="qp-btn qp-btn-ghost qp-btn-sm" id="kk-print" title="In phiếu kiểm kê để đi đếm (cột Thực tế để trống)"><i class="fa-solid fa-print"></i> In phiếu</button>
+        <button type="button" class="qp-btn qp-btn-ghost qp-btn-sm" id="kk-export"><i class="fa-solid fa-file-export"></i> Xuất Excel</button>
+        <label class="kk-check kk-check-sm" title="Bỏ tích để người đếm không thấy số trên app (đếm khách quan hơn)">
+          <input type="checkbox" id="kk-with-app" /> Kèm số trên app
+        </label>
+      </div>
+      <div class="kk-bar-group">
+        <span class="kk-bar-label">Nhập số</span>
+        <button type="button" class="qp-btn qp-btn-ghost qp-btn-sm" id="kk-import"><i class="fa-solid fa-file-import"></i> Nhập Excel đã điền</button>
+        <input type="file" id="kk-import-file" accept=".xlsx,.xls" hidden />
+      </div>
+      <div class="kk-bar-group">
+        <span class="kk-bar-label">Báo cáo</span>
+        <button type="button" class="qp-btn qp-btn-ghost qp-btn-sm" id="kk-report-print"><i class="fa-solid fa-print"></i> In báo cáo lệch</button>
+        <button type="button" class="qp-btn qp-btn-ghost qp-btn-sm" id="kk-report-xlsx"><i class="fa-solid fa-file-excel"></i> Excel báo cáo</button>
+      </div>
+    </div>
+
+    <div class="kk-tiles" id="kk-tiles"></div>
+    <div class="kk-note" id="kk-later" hidden></div>
+
+    <div class="kk-card">
+      <div class="kk-filters">
+        <div class="kk-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="kk-q" placeholder="Tìm tên, mã SKU..." autocomplete="off" spellcheck="false" />
+        </div>
+        <select id="kk-cat" class="kk-select"><option value="">Tất cả loại</option></select>
+        <div class="kk-seg" id="kk-seg" role="tablist"></div>
+        <div class="kk-add" id="kk-add-wrap">
+          <i class="fa-solid fa-plus"></i>
+          <input type="text" id="kk-add" placeholder="Thêm mã chưa có trong phiếu..." autocomplete="off" spellcheck="false" />
+          <ul class="kk-suggest" id="kk-add-list" hidden></ul>
+        </div>
+      </div>
+      <div class="kk-table-wrap kk-items-wrap">
+        <table class="kk-table kk-items">
+          <thead>
+            <tr>
+              <th class="kk-c-no">#</th>
+              <th class="kk-c-sku">Mã SKU</th>
+              <th>Tên sản phẩm</th>
+              <th class="num kk-c-app">Trên app</th>
+              <th class="num kk-c-real">Thực tế</th>
+              <th class="num kk-c-diff">Lệch</th>
+              <th class="num kk-c-val">Giá trị lệch</th>
+              <th class="kk-c-note">Ghi chú</th>
+              <th class="kk-c-x"></th>
+            </tr>
+          </thead>
+          <tbody id="kk-items"></tbody>
+        </table>
+      </div>
+      <p class="kk-foot" id="kk-foot"></p>
+    </div>
+  </section>
+
+  <!-- ================= LẬP PHIẾU ================= -->
+  <div class="kk-modal" id="kk-new-modal" hidden>
+    <form class="kk-modal-box" id="kk-new-form" role="dialog" aria-modal="true" aria-labelledby="kk-new-h" autocomplete="off">
+      <header class="kk-modal-head">
+        <h3 id="kk-new-h"><i class="fa-solid fa-clipboard-list"></i> Lập phiếu kiểm kê</h3>
+        <button type="button" class="qp-x" data-kk-close aria-label="Đóng">&times;</button>
+      </header>
+      <div class="kk-modal-body">
+        <label class="kk-field">
+          <span>Tên phiếu</span>
+          <input type="text" id="kk-new-title" maxlength="255" />
+        </label>
+        <div class="kk-field">
+          <span>
+            Loại hàng cần kiểm
+            <span class="kk-field-tools">
+              <button type="button" data-kk-cats="all">Chọn tất cả</button>
+              <button type="button" data-kk-cats="none">Bỏ chọn</button>
+            </span>
+          </span>
+          <div class="kk-cats" id="kk-new-cats"><span class="kk-muted">Đang tải...</span></div>
+        </div>
+        <label class="kk-check">
+          <input type="checkbox" id="kk-new-instock" checked />
+          Chỉ lấy hàng đang có tồn trên app (bỏ qua mã tồn 0)
+        </label>
+        <p class="kk-new-sum" id="kk-new-sum"></p>
+        <div class="kk-note kk-note-warn" id="kk-new-open" hidden></div>
+        <p class="kk-hint"><i class="fa-solid fa-circle-info"></i> App ghi lại số tồn trên app ngay lúc lập phiếu. Nên lập ngay trước khi bắt đầu đếm, và đếm lúc không bán hàng.</p>
+        <div class="kk-err" id="kk-new-err" role="alert"></div>
+      </div>
+      <footer class="kk-modal-foot">
+        <button type="button" class="qp-btn qp-btn-ghost" data-kk-close>Hủy</button>
+        <button type="submit" class="qp-btn qp-btn-primary" id="kk-new-ok"><i class="fa-solid fa-check"></i> Lập phiếu</button>
+      </footer>
+    </form>
+  </div>
+
+  <!-- ================= NHẬP EXCEL: XEM TRƯỚC ================= -->
+  <div class="kk-modal" id="kk-imp-modal" hidden>
+    <div class="kk-modal-box" role="dialog" aria-modal="true" aria-labelledby="kk-imp-h">
+      <header class="kk-modal-head">
+        <h3 id="kk-imp-h"><i class="fa-solid fa-file-import"></i> Nhập số thực tế từ Excel</h3>
+        <button type="button" class="qp-x" data-kk-close aria-label="Đóng">&times;</button>
+      </header>
+      <div class="kk-modal-body" id="kk-imp-body"></div>
+      <footer class="kk-modal-foot">
+        <button type="button" class="qp-btn qp-btn-ghost" data-kk-close>Hủy</button>
+        <button type="button" class="qp-btn qp-btn-primary" id="kk-imp-ok"><i class="fa-solid fa-check"></i> Nhập</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ================= CHỌN (3 nút) ================= -->
+  <div class="kk-modal" id="kk-choice" hidden>
+    <div class="kk-modal-box kk-choice-box" role="dialog" aria-modal="true" aria-labelledby="kk-choice-h">
+      <header class="kk-modal-head">
+        <h3 id="kk-choice-h"></h3>
+        <button type="button" class="qp-x" data-kk-close aria-label="Đóng">&times;</button>
+      </header>
+      <div class="kk-modal-body"><p class="kk-choice-msg" id="kk-choice-msg"></p></div>
+      <footer class="kk-modal-foot" id="kk-choice-btns"></footer>
+    </div>
+  </div>
+</div>

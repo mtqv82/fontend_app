@@ -24,6 +24,9 @@
     <link rel="stylesheet" href="./css/video.css" />
     <link rel="stylesheet" href="./css/purchase.css" />
     <link rel="stylesheet" href="./css/inventory.css" />
+    <link rel="stylesheet" href="./css/stock-count.css" />
+    <link rel="stylesheet" href="./css/services.css" />
+    <link rel="stylesheet" href="./css/cashbook.css" />
     <link rel="stylesheet" href="./css/dashboard.css" />
     <link rel="stylesheet" href="./css/settings.css" />
     <link rel="stylesheet" href="./vendor/fontawesome/css/all.min.css" />
@@ -88,6 +91,9 @@
             <a href="#" class="menu-item active" data-target="page-dashboard">
               <i class="fa-solid fa-chart-pie"></i> Tổng quan (Dashboard)
             </a>
+            <a href="#" class="menu-item" data-target="page-cashbook" data-no-key>
+              <i class="fa-solid fa-wallet"></i> Sổ quỹ thu chi
+            </a>
             <a href="#" class="menu-item" data-target="page-ai">
               <i class="fa-solid fa-wand-magic-sparkles"></i> Trợ lý AI
             </a>
@@ -104,6 +110,9 @@
             <a href="#" class="menu-item" data-target="page-purchases">
               <i class="fa-solid fa-truck-ramp-box"></i> Nhập hàng & Thu mua
             </a>
+            <a href="#" class="menu-item" data-target="page-stockcount" data-no-key>
+              <i class="fa-solid fa-clipboard-check"></i> Kiểm kê kho
+            </a>
           </div>
 
           <div class="menu-group">
@@ -119,6 +128,9 @@
             </a>
             <a href="#" class="menu-item" data-target="page-warranties">
               <i class="fa-solid fa-screwdriver-wrench"></i> Bảo hành
+            </a>
+            <a href="#" class="menu-item" data-target="page-services" data-no-key>
+              <i class="fa-solid fa-laptop-medical"></i> Sửa chữa &amp; Dịch vụ
             </a>
           </div>
 
@@ -216,14 +228,17 @@
 
         <div class="content-wrapper">
           <div id="page-dashboard" class="page-section active"></div>
+          <div id="page-cashbook" class="page-section"></div>
           <div id="page-ai" class="page-section"></div>
           <div id="page-news" class="page-section"></div>
           <div id="page-inventory" class="page-section"></div>
           <div id="page-purchases" class="page-section"></div>
+          <div id="page-stockcount" class="page-section"></div>
           <div id="page-pos" class="page-section"></div>
           <div id="page-quotes" class="page-section"></div>
           <div id="page-customers" class="page-section"></div>
           <div id="page-warranties" class="page-section"></div>
+          <div id="page-services" class="page-section"></div>
           <div id="page-video" class="page-section"></div>
           <div id="page-settings" class="page-section"></div>
         </div>

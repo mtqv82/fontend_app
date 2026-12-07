@@ -1,0 +1,216 @@
+<!-- SỬA CHỮA & DỊCH VỤ (js/services.js): phiếu nhận máy sửa, danh sách dịch vụ, doanh thu dịch vụ.
+     Tiền dịch vụ tính ở Bán hàng (chung hóa đơn với linh kiện), không trừ kho. -->
+<div class="sv-page">
+  <div class="sv-hero">
+    <span class="sv-hero-ico"><i class="fa-solid fa-screwdriver-wrench"></i></span>
+    <div class="sv-hero-text">
+      <h2>Sửa chữa &amp; Dịch vụ</h2>
+      <p>Nhận máy khách gửi sửa, in biên nhận, theo dõi tới lúc trả máy. Tiền dịch vụ (sửa, vệ sinh, cài Win...) tính ở Bán hàng, chung hóa đơn với linh kiện, không trừ kho.</p>
+    </div>
+    <button type="button" class="qp-btn qp-btn-primary sv-btn-teal" id="sv-new-repair"><i class="fa-solid fa-plus"></i> Nhận máy sửa</button>
+  </div>
+
+  <div class="sv-tabs" role="tablist" aria-label="Sửa chữa & Dịch vụ">
+    <button type="button" role="tab" class="active" data-sv-tab="repairs" aria-selected="true">
+      <i class="fa-solid fa-laptop-medical"></i> Phiếu sửa chữa <span class="sv-tab-n" id="sv-tab-open"></span>
+    </button>
+    <button type="button" role="tab" data-sv-tab="services" aria-selected="false">
+      <i class="fa-solid fa-list-check"></i> Danh sách dịch vụ <span class="sv-tab-n muted" id="sv-tab-svc"></span>
+    </button>
+    <button type="button" role="tab" data-sv-tab="report" aria-selected="false">
+      <i class="fa-solid fa-chart-column"></i> Doanh thu dịch vụ
+    </button>
+  </div>
+
+  <!-- ================= PHIẾU SỬA CHỮA ================= -->
+  <section class="sv-view" id="sv-view-repairs" role="tabpanel">
+    <div class="sv-bar">
+      <div class="sv-chips" id="sv-status-chips" role="group" aria-label="Lọc theo trạng thái"></div>
+      <div class="qp-search qp-search-sm sv-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="sv-repair-q" placeholder="Tìm mã phiếu, tên khách, SĐT, máy, serial..." autocomplete="off" />
+        <button type="button" class="qp-search-clear" id="sv-repair-q-clear" hidden>&times;</button>
+      </div>
+    </div>
+    <div class="sv-card">
+      <div class="sv-table-wrap">
+        <table class="sv-table sv-repairs">
+          <thead>
+            <tr>
+              <th>Mã phiếu</th>
+              <th>Khách hàng</th>
+              <th>Máy / lỗi khách báo</th>
+              <th>Nhận lúc</th>
+              <th>Hẹn trả</th>
+              <th>Trạng thái</th>
+              <th class="num">Báo giá / Đã thu</th>
+            </tr>
+          </thead>
+          <tbody id="sv-repairs"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="sv-foot"><i class="fa-solid fa-circle-info"></i> Sửa xong bấm vào phiếu → <b>Tính tiền &amp; trả máy</b>: app mở Bán hàng với sẵn tên khách, chọn dịch vụ / linh kiện đã thay rồi thanh toán, phiếu tự chuyển "Đã trả máy".</p>
+  </section>
+
+  <!-- ================= DANH SÁCH DỊCH VỤ ================= -->
+  <section class="sv-view" id="sv-view-services" role="tabpanel" hidden>
+    <div class="sv-bar">
+      <div class="qp-search qp-search-sm sv-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="sv-svc-q" placeholder="Tìm dịch vụ..." autocomplete="off" />
+      </div>
+      <label class="sv-check"><input type="checkbox" id="sv-svc-all" /> Hiện cả dịch vụ đã ngừng làm</label>
+      <button type="button" class="qp-btn qp-btn-primary sv-btn-teal sv-bar-end" id="sv-new-service"><i class="fa-solid fa-plus"></i> Thêm dịch vụ</button>
+    </div>
+    <div class="sv-card">
+      <div class="sv-table-wrap">
+        <table class="sv-table sv-services">
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Tên dịch vụ</th>
+              <th class="num">Giá lẻ</th>
+              <th class="num">Giá thợ</th>
+              <th class="num">Chi phí</th>
+              <th>Bảo hành</th>
+              <th class="num">Đã làm</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="sv-services"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="sv-foot"><i class="fa-solid fa-circle-info"></i> Bán ở <b>Bán hàng</b> → chip <b>Dịch vụ</b> (hoặc gõ tên dịch vụ vào ô tìm). <b>Chi phí</b> là tiền bỏ ra mỗi lần làm (keo tản nhiệt, vật tư...) để tính lãi; để 0 nếu không có. Dịch vụ chưa có trong danh sách thì ở Bán hàng bấm "Dịch vụ khác" để tự nhập.</p>
+  </section>
+
+  <!-- ================= DOANH THU DỊCH VỤ ================= -->
+  <section class="sv-view" id="sv-view-report" role="tabpanel" hidden>
+    <div class="sv-bar">
+      <div class="sv-chips" id="sv-rp-presets" role="group" aria-label="Khoảng thời gian">
+        <button type="button" data-sv-preset="today">Hôm nay</button>
+        <button type="button" data-sv-preset="7d">7 ngày</button>
+        <button type="button" data-sv-preset="month" class="active">Tháng này</button>
+        <button type="button" data-sv-preset="lastmonth">Tháng trước</button>
+        <button type="button" data-sv-preset="year">Năm nay</button>
+      </div>
+      <div class="sv-dates">
+        <input type="date" id="sv-rp-from" aria-label="Từ ngày" />
+        <span>→</span>
+        <input type="date" id="sv-rp-to" aria-label="Đến ngày" />
+      </div>
+    </div>
+    <div class="sv-tiles" id="sv-rp-tiles"></div>
+    <div class="sv-grid2">
+      <div class="sv-card">
+        <div class="sv-card-head"><h3>Theo dịch vụ</h3><span class="sv-muted" id="sv-rp-by-n"></span></div>
+        <div class="sv-table-wrap">
+          <table class="sv-table">
+            <thead>
+              <tr><th>Dịch vụ</th><th class="num">Lượt</th><th class="num">Doanh thu</th><th class="num">Lãi</th><th class="sv-c-bar"></th></tr>
+            </thead>
+            <tbody id="sv-rp-by"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="sv-card">
+        <div class="sv-card-head"><h3>Các lần làm dịch vụ</h3><span class="sv-muted" id="sv-rp-recent-n"></span></div>
+        <div class="sv-table-wrap sv-scroll">
+          <table class="sv-table">
+            <thead>
+              <tr><th>Lúc</th><th>Hóa đơn</th><th>Khách</th><th>Dịch vụ</th><th class="num">Thành tiền</th></tr>
+            </thead>
+            <tbody id="sv-rp-recent"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <p class="sv-foot"><i class="fa-solid fa-circle-info"></i> Doanh thu dịch vụ = giá × số lượng các dòng dịch vụ trên hóa đơn (đã trừ phần khách trả lại, chưa trừ giảm giá chung của cả hóa đơn). Ở Tổng quan, dịch vụ nằm trong nhóm "Dịch vụ".</p>
+  </section>
+
+  <!-- ================= HỘP THOẠI: PHIẾU SỬA ================= -->
+  <div class="sv-modal" id="sv-repair-modal" hidden>
+    <form class="sv-modal-box sv-repair-box" role="dialog" aria-modal="true" aria-labelledby="sv-rm-title" autocomplete="off" novalidate>
+      <div class="sv-modal-head">
+        <h3 id="sv-rm-title"><i class="fa-solid fa-laptop-medical"></i> <span>Nhận máy sửa</span></h3>
+        <span id="sv-rm-badge"></span>
+        <button type="button" class="qp-x" data-sv-close aria-label="Đóng">&times;</button>
+      </div>
+      <div class="sv-modal-body">
+        <div class="sv-rm-state" id="sv-rm-state"></div>
+
+        <fieldset class="sv-fs">
+          <legend>Khách hàng</legend>
+          <div class="sv-frow">
+            <label class="sv-field sv-grow"><span>Tên khách <em>*</em></span><input type="text" name="customer_name" maxlength="255" placeholder="vd: Anh Tuấn" /></label>
+            <label class="sv-field sv-w-phone">Số điện thoại<input type="text" name="customer_phone" maxlength="50" inputmode="tel" list="sv-cus-list" placeholder="09..." /></label>
+          </div>
+          <datalist id="sv-cus-list"></datalist>
+        </fieldset>
+
+        <fieldset class="sv-fs">
+          <legend>Máy nhận</legend>
+          <div class="sv-frow">
+            <label class="sv-field sv-grow"><span>Máy / thiết bị <em>*</em></span><input type="text" name="device" maxlength="255" placeholder="vd: Laptop Dell Latitude 5490" /></label>
+            <label class="sv-field sv-w-serial">Serial / Service tag<input type="text" name="device_serial" maxlength="100" /></label>
+          </div>
+          <div class="sv-frow">
+            <label class="sv-field sv-grow">Phụ kiện kèm theo<input type="text" name="accessories" maxlength="255" placeholder="vd: sạc, túi chống sốc" /></label>
+            <label class="sv-field sv-grow">Tình trạng lúc nhận<input type="text" name="condition_note" maxlength="500" placeholder="vd: trầy vỏ, nứt góc màn, thiếu 1 ốc" /></label>
+          </div>
+          <label class="sv-field"><span>Lỗi khách báo / yêu cầu <em>*</em></span><textarea name="issue" rows="2" maxlength="5000" placeholder="vd: máy nóng, tự tắt; vệ sinh + tra keo, cài lại Win 11"></textarea></label>
+          <div class="sv-chips sv-quick" id="sv-rm-quick" aria-label="Thêm nhanh vào lỗi khách báo"></div>
+        </fieldset>
+
+        <fieldset class="sv-fs">
+          <legend>Hẹn khách</legend>
+          <div class="sv-frow">
+            <label class="sv-field sv-w-money">Báo giá dự kiến (₫)<input type="text" name="estimate" class="sv-money" inputmode="numeric" placeholder="0" /></label>
+            <label class="sv-field sv-w-date">Hẹn trả<input type="date" name="promised_at" /></label>
+            <label class="sv-field sv-grow">Kỹ thuật nhận / sửa<input type="text" name="technician" maxlength="100" /></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="sv-fs" id="sv-rm-work">
+          <legend>Sửa chữa</legend>
+          <div class="sv-steps" id="sv-rm-steps" role="group" aria-label="Trạng thái sửa"></div>
+          <label class="sv-field">Đã làm gì / thay gì<textarea name="work_note" rows="2" maxlength="5000" placeholder="vd: thay keo MX4, vệ sinh quạt; cài Win 11 Pro + Office"></textarea></label>
+        </fieldset>
+
+        <div class="sv-err" id="sv-rm-err" role="alert"></div>
+      </div>
+      <div class="sv-modal-foot" id="sv-rm-foot"></div>
+    </form>
+  </div>
+
+  <!-- ================= HỘP THOẠI: DỊCH VỤ ================= -->
+  <div class="sv-modal" id="sv-service-modal" hidden>
+    <form class="sv-modal-box sv-service-box" role="dialog" aria-modal="true" aria-labelledby="sv-sm-title" autocomplete="off" novalidate>
+      <div class="sv-modal-head">
+        <h3 id="sv-sm-title"><i class="fa-solid fa-list-check"></i> <span>Thêm dịch vụ</span></h3>
+        <button type="button" class="qp-x" data-sv-close aria-label="Đóng">&times;</button>
+      </div>
+      <div class="sv-modal-body">
+        <label class="sv-field"><span>Tên dịch vụ <em>*</em></span><input type="text" name="name" maxlength="255" placeholder="vd: Vệ sinh laptop + tra keo tản nhiệt" /></label>
+        <div class="sv-chips sv-quick" id="sv-sm-quick" aria-label="Gợi ý tên dịch vụ"></div>
+        <div class="sv-frow">
+          <label class="sv-field sv-grow">Giá lẻ (₫)<input type="text" name="retail_price" class="sv-money" inputmode="numeric" placeholder="0" /></label>
+          <label class="sv-field sv-grow">Giá thợ (₫)<input type="text" name="dealer_price" class="sv-money" inputmode="numeric" placeholder="= giá lẻ" /></label>
+          <label class="sv-field sv-grow">Chi phí mỗi lần (₫)<input type="text" name="cost_price" class="sv-money" inputmode="numeric" placeholder="0" /></label>
+        </div>
+        <div class="sv-frow">
+          <label class="sv-field sv-w-serial">Bảo hành<input type="text" name="warranty" maxlength="100" placeholder="vd: 1 Tháng" /></label>
+          <label class="sv-field sv-grow">Ghi chú<input type="text" name="note" maxlength="255" placeholder="vd: chưa gồm keo cao cấp" /></label>
+        </div>
+        <label class="sv-check" id="sv-sm-active-row"><input type="checkbox" name="active" checked /> Đang làm (hiện ở Bán hàng)</label>
+        <div class="sv-err" id="sv-sm-err" role="alert"></div>
+      </div>
+      <div class="sv-modal-foot">
+        <button type="button" class="qp-btn qp-btn-ghost sv-foot-left sv-del" id="sv-sm-delete" hidden><i class="fa-solid fa-trash-can"></i> Xóa</button>
+        <button type="button" class="qp-btn qp-btn-ghost" data-sv-close>Hủy</button>
+        <button type="submit" class="qp-btn qp-btn-primary sv-btn-teal" id="sv-sm-save"><i class="fa-solid fa-check"></i> Lưu</button>
+      </div>
+    </form>
+  </div>
+</div>

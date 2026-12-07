@@ -135,7 +135,7 @@ export async function openInvoiceModal(o) {
     .map(
       (it, i) => `<tr>
         <td style="${B} padding: 6px 4px; text-align: center;">${i + 1}</td>
-        <td style="${B} padding: 6px;">${escapeHtml(it.name)}${it.serial_note ? `<br><i style="font-size: 11px;">S/N: ${escapeHtml(it.serial_note)}</i>` : ""}</td>
+        <td style="${B} padding: 6px;">${escapeHtml(it.name)}${it.serial_note ? `<br><i style="font-size: 11px;">${it.is_service ? "" : "S/N: "}${escapeHtml(it.serial_note)}</i>` : ""}</td>
         <td style="${B} padding: 6px; text-align: center;">${Number(it.qty)}</td>
         <td style="${B} padding: 6px; text-align: right;">${fmtMoney(it.price)}</td>
         <td style="${B} padding: 6px; text-align: right;">${fmtMoney(it.price * it.qty)}</td>
@@ -264,7 +264,7 @@ export async function reprintInvoice(invoiceId) {
   const h = rows[0];
   const items = rows
     .filter((r) => r.detail_id && Number(r.qty) > 0)
-    .map((r) => ({ name: r.product_name, serial_note: r.serials || "", qty: Number(r.qty), price: Number(r.price), warranty: r.warranty || "" }));
+    .map((r) => ({ name: r.product_name, serial_note: r.serials || "", qty: Number(r.qty), price: Number(r.price), warranty: r.warranty || "", is_service: !!r.is_service }));
   const debt = Number(h.debt_amount) || 0;
   const walkIn = h.customer_code === "KH-LE";
   return openInvoiceModal({

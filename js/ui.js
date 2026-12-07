@@ -9,11 +9,17 @@ import { refreshAiPage } from "./ai.js";
 import { refreshNewsPage } from "./news.js";
 import { refreshPosPage } from "./pos.js";
 import { refreshVideoPage } from "./video.js";
+import { refreshStockCountPage } from "./stock-count.js";
+import { refreshServicesPage } from "./services.js";
+import { refreshCashbookPage } from "./cashbook.js";
 
 // Trang đang mở lưu trong phiên (sessionStorage): F5 / Ctrl+R mở lại đúng trang đó.
 // Tắt hẳn app rồi mở lại thì về trang mặc định (Tổng quan).
 const PAGE_KEY = "qv_page";
 const menuItems = () => [...document.querySelectorAll(".sidebar .menu-item[data-target]")];
+// Mục có phím tắt Alt + số: theo thứ tự menu, bỏ qua mục ít dùng có data-no-key (vd. Kiểm kê kho, tháng 1 lần)
+// để thêm mục đó không làm đổi phím quen tay của các mục khác.
+const keyItems = () => menuItems().filter((i) => !i.hasAttribute("data-no-key"));
 const itemFor = (targetId) => menuItems().find((i) => i.dataset.target === targetId) || null;
 
 /** Hiện trang (chưa nạp số liệu) */
@@ -39,12 +45,17 @@ async function refreshPage(targetId) {
   else if (targetId === "page-news") refreshNewsPage();
   else if (targetId === "page-pos") refreshPosPage();
   else if (targetId === "page-video") refreshVideoPage();
+  else if (targetId === "page-stockcount") refreshStockCountPage();
+  else if (targetId === "page-services") refreshServicesPage();
+  else if (targetId === "page-cashbook") refreshCashbookPage();
 }
 
 export function initMenuNavigation() {
-  menuItems().forEach((item, i) => {
+  const keyed = keyItems();
+  menuItems().forEach((item) => {
     item.dataset.label = item.textContent.trim();
-    if (i < 10) {
+    const i = keyed.indexOf(item);
+    if (i >= 0 && i < 10) {
       const key = (i + 1) % 10; // mục thứ 10 -> Alt+0
       item.title = `${item.dataset.label} (Alt+${key})`;
       item.insertAdjacentHTML("beforeend", `<kbd class="menu-key" aria-hidden="true">${key}</kbd>`);
@@ -107,7 +118,7 @@ function initShortcuts() {
     const m = /^Digit([0-9])$/.exec(e.code || "");
     if (!m || !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return hideKeys();
     const d = Number(m[1]);
-    const item = menuItems()[d === 0 ? 9 : d - 1]; // Alt+0 = mục thứ 10
+    const item = keyItems()[d === 0 ? 9 : d - 1]; // Alt+0 = mục thứ 10
     if (!item || dialogOpen()) return;
     e.preventDefault();
     if (!item.classList.contains("active")) item.click();

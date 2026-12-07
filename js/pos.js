@@ -6,6 +6,10 @@ import { initPosDebt } from "./pos/pos-debt.js";
 import { initPosTabs } from "./pos/pos-ui.js";
 import { initCartEvents, renderCart, cart, addToCart, refreshCartPrices } from "./pos/pos-cart.js";
 import { initCustomerSuggest } from "./pos/pos-customer.js";
+import {
+  SVC_CAT, CUSTOM_CODE, loadServices, getServices, servicePrice, serviceCardHtml, customCardHtml,
+  addServiceToCart, askCustomService, startRepairCheckout, initRepairBar,
+} from "./pos/pos-service.js";
 
 let allPosProducts = [];
 export let currentPriceType = "retail";
@@ -47,13 +51,15 @@ export async function initPosPage() {
       },
     );
     initCustomerSuggest(await fetchCustomers());
+    initRepairBar();
     renderCart();
   }
   await loadPosProducts();
 }
 
 async function loadPosProducts({ keepPage = false } = {}) {
-  allPosProducts = (await fetchProducts()) || [];
+  const [prods] = await Promise.all([fetchProducts(), loadServices()]);
+  allPosProducts = prods || [];
   renderCategoryChips();
   applyFilters({ resetPage: !keepPage });
 }
@@ -80,16 +86,32 @@ function renderCategoryChips() {
     counts.set(c, (counts.get(c) || 0) + 1);
   }
   const cats = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  if (currentCat !== "all" && !counts.has(currentCat)) currentCat = "all";
-  const chip = (v, label, n) =>
-    `<button data-cat="${escapeHtml(v)}" class="${v === currentCat ? "active" : ""}">${escapeHtml(label)} <span>${n}</span></button>`;
-  box.innerHTML = chip("all", "Tất cả", inStock().length) + cats.map(([c, n]) => chip(c, c, n)).join("");
+  if (currentCat !== "all" && currentCat !== SVC_CAT && !counts.has(currentCat)) currentCat = "all";
+  const chip = (v, label, n, cls = "") =>
+    `<button data-cat="${escapeHtml(v)}" class="${v === currentCat ? "active" : ""} ${cls}">${label} <span>${n}</span></button>`;
+  box.innerHTML =
+    chip("all", "Tất cả", inStock().length) +
+    chip(SVC_CAT, `<i class="fa-solid fa-screwdriver-wrench"></i> Dịch vụ`, getServices().length, "qp-chip-svc") +
+    cats.map(([c, n]) => chip(c, escapeHtml(c), n)).join("");
+}
+
+/** Mở chip "Dịch vụ" (tính tiền phiếu sửa) */
+function showServices() {
+  currentCat = SVC_CAT;
+  renderCategoryChips();
+  applyFilters();
 }
 
 function applyFilters({ resetPage = true } = {}) {
   if (resetPage) shown = PAGE;
   const words = norm(document.getElementById("pos-search")?.value).split(/\s+/).filter(Boolean);
   const cond = document.getElementById("pos-cond-filter")?.value || "";
+  // Dịch vụ: hiện ở chip "Dịch vụ", hoặc khi gõ tìm ở "Tất cả" (đứng trước hàng hóa)
+  const svcs = () =>
+    getServices()
+      .filter((s) => !words.length || words.every((w) => norm(`${s.name} ${s.code} ${s.note || ""}`).includes(w)))
+      .map((s) => ({ ...s, _svc: true }));
+  if (currentCat === SVC_CAT) return renderPosProducts(svcs());
   const list = inStock().filter((p) => {
     if (currentCat !== "all" && (p.category || "Khác") !== currentCat) return false;
     if (cond && p.item_condition !== cond) return false;
@@ -99,7 +121,7 @@ function applyFilters({ resetPage = true } = {}) {
     }
     return true;
   });
-  renderPosProducts(list);
+  renderPosProducts(words.length && currentCat === "all" ? [...svcs(), ...list] : list);
 }
 
 export function getPrice(p, type = currentPriceType) {
@@ -114,15 +136,30 @@ export function renderPosProducts(data) {
   if (!grid) return;
   lastList = data;
   const foot = document.getElementById("pos-product-foot");
+  const svcView = currentCat === SVC_CAT;
+  if (svcView) {
+    // Chip "Dịch vụ": thẻ dịch vụ + thẻ "Dịch vụ khác" (tự nhập)
+    const inCartSvc = new Map(cart.filter((i) => i.is_service).map((i) => [i.sku, i.qty]));
+    grid.innerHTML =
+      data.map((s) => serviceCardHtml(s, servicePrice(s, currentPriceType), inCartSvc.get(s.code))).join("") + customCardHtml();
+    if (foot) {
+      foot.innerHTML = getServices().length
+        ? `${data.length} dịch vụ · sửa danh sách, giá ở mục <b>Sửa chữa & Dịch vụ</b>`
+        : `Chưa có dịch vụ nào trong danh sách: thêm ở mục <b>Sửa chữa & Dịch vụ</b> (hoặc bấm "Dịch vụ khác" để tự nhập)`;
+    }
+    return;
+  }
   if (!data.length) {
     grid.innerHTML = `<div class="qp-empty"><i class="fa-solid fa-box-open"></i><p>Không có sản phẩm phù hợp (chỉ hiện hàng còn tồn)</p></div>`;
     if (foot) foot.textContent = "";
     return;
   }
-  const inCart = new Map(cart.map((i) => [i.sku, i.qty]));
+  const inCart = new Map(cart.filter((i) => !i.is_service).map((i) => [i.sku, i.qty]));
+  const inCartSvc = new Map(cart.filter((i) => i.is_service).map((i) => [i.sku, i.qty]));
   grid.innerHTML = data
     .slice(0, shown)
     .map((p) => {
+      if (p._svc) return serviceCardHtml(p, servicePrice(p, currentPriceType), inCartSvc.get(p.code));
       const price = getPrice(p);
       const [condCls, condLabel] = COND[p.item_condition] || ["", ""];
       const stock = Number(p.stock) || 0;
@@ -166,10 +203,11 @@ function initFilters() {
     clearTimeout(t);
     applyFilters();
     const q = norm(search.value);
-    const exact = lastList.find((p) => norm(p.sku) === q || norm(p.serial_numbers).split(/[\s,;]+/).includes(q));
+    const exact = lastList.find((p) => (p._svc ? norm(p.code) === q : norm(p.sku) === q || norm(p.serial_numbers).split(/[\s,;]+/).includes(q)));
     const pick = exact || (lastList.length === 1 ? lastList[0] : null);
     if (pick) {
-      addToCart(pick, getPrice(pick));
+      if (pick._svc) addServiceToCart(pick, servicePrice(pick, currentPriceType));
+      else addToCart(pick, getPrice(pick));
       search.select();
     }
   });
@@ -190,7 +228,18 @@ function initFilters() {
   });
 
   const grid = document.getElementById("pos-product-list");
-  grid?.addEventListener("click", (e) => {
+  grid?.addEventListener("click", async (e) => {
+    const sv = e.target.closest("[data-svc]");
+    if (sv) {
+      if (sv.dataset.svc === CUSTOM_CODE) {
+        const c = await askCustomService();
+        if (c) addServiceToCart(null, c.price, { name: c.name, custom: true });
+        return;
+      }
+      const s = getServices().find((x) => x.code === sv.dataset.svc);
+      if (s) addServiceToCart(s, servicePrice(s, currentPriceType));
+      return;
+    }
     const card = e.target.closest(".qp-prod");
     if (!card) return;
     const p = allPosProducts.find((x) => x.sku === card.dataset.sku);
@@ -216,7 +265,11 @@ function initFilters() {
     currentPriceType = type;
     btnRetail?.classList.toggle("active", type === "retail");
     btnDealer?.classList.toggle("active", type === "dealer");
-    refreshCartPrices((sku) => {
+    refreshCartPrices((sku, item) => {
+      if (item?.is_service) {
+        const s = getServices().find((x) => x.code === sku); // dịch vụ tự nhập: giữ giá đã gõ
+        return s ? servicePrice(s, type) : null;
+      }
       const p = allPosProducts.find((x) => x.sku === sku);
       return p ? getPrice(p, type) : null;
     });
@@ -250,4 +303,19 @@ export function setCurrentPriceType(type) {
 
 window.addEventListener("refreshPosProducts", () => {
   if (document.getElementById("pos-product-list")) loadPosProducts();
+});
+
+// Danh sách dịch vụ đổi (trang Sửa chữa & Dịch vụ / máy khác) -> nạp lại thẻ dịch vụ
+window.addEventListener("refreshPosServices", async () => {
+  if (!document.getElementById("pos-product-list")?.dataset.bound) return;
+  await loadServices();
+  renderCategoryChips();
+  applyFilters({ resetPage: false });
+});
+
+// Trang Sửa chữa bấm "Tính tiền" (detail = phiếu sửa): đơn mới cho khách của phiếu, mở chip Dịch vụ
+window.addEventListener("posStartRepair", async (ev) => {
+  if (!document.getElementById("pos-sell-view")) return;
+  document.getElementById("tab-pos-sell")?.click();
+  if (await startRepairCheckout(ev.detail, { openServices: showServices })) document.getElementById("pos-search")?.focus();
 });

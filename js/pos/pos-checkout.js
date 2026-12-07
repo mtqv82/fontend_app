@@ -5,6 +5,7 @@ import { openInvoiceModal } from "../invoice.js";
 import { fmtMoney, parseMoney } from "../utils/utils.js";
 import { getCartTotals, resetOrderForm } from "./pos-cart.js";
 import { getSelectedCustomer } from "./pos-customer.js";
+import { getLinkedRepair } from "./pos-service.js";
 import { bindMoneyInput } from "./pos-debt-pay.js";
 
 const val = (id) => document.getElementById(id)?.value?.trim() || "";
@@ -135,6 +136,7 @@ async function startCheckout(getCart, clearCart) {
     note: val("cart-note"),
   };
   const items = cart.map((i) => ({ ...i }));
+  const repair = getLinkedRepair(); // đơn tính tiền cho phiếu nhận máy sửa
   let saved = false;
 
   await openInvoiceModal({
@@ -154,16 +156,19 @@ async function startCheckout(getCart, clearCart) {
           qty: i.qty,
           warranty: i.warranty || "",
           serial_note: i.serial_note || "",
+          is_service: !!i.is_service, // dịch vụ: không trừ kho
         })),
+        repair_ticket_id: repair?.id || null,
       });
       if (!result?.success) throw new Error(result?.error || "Lưu đơn thất bại");
       saved = true;
       // Đơn đã lưu: làm mới quầy ngay (modal vẫn mở để in)
       clearCart();
       resetOrderForm();
-      ["refreshInvoiceHistory", "refreshCustomers", "refreshPosProducts", "refreshDebts"].forEach((ev) => window.dispatchEvent(new Event(ev)));
+      ["refreshInvoiceHistory", "refreshCustomers", "refreshPosProducts", "refreshDebts", "refreshRepairs"].forEach((ev) => window.dispatchEvent(new Event(ev)));
       showCustomAlert(
-        result.debtAmount > 0 ? `Đã lưu HĐ #${result.invoiceId} — ghi nợ ${fmtMoney(result.debtAmount)} ₫` : `Đã lưu HĐ #${result.invoiceId}`,
+        (result.debtAmount > 0 ? `Đã lưu HĐ #${result.invoiceId} — ghi nợ ${fmtMoney(result.debtAmount)} ₫` : `Đã lưu HĐ #${result.invoiceId}`) +
+          (result.repairCode ? `. Phiếu sửa ${result.repairCode}: đã trả máy.` : ""),
         "success",
       );
       return result;

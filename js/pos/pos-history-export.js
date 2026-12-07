@@ -42,7 +42,7 @@ export function exportInvoicesToCsv(rows) {
       const remaining = Math.max(lineTotal - discount, 0);
       const profit = (price - cost) * qty - discount;
       const itemDesc = r.serials
-        ? `${r.product_name} (S/N: ${r.serials})`
+        ? `${r.product_name} (${r.is_service ? "" : "S/N: "}${r.serials})`
         : r.product_name;
 
       return [

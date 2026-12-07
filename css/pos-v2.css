@@ -274,6 +274,39 @@
 .qp-btn-checkout.is-debt { background: #ea580c; box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3); }
 .qp-btn-checkout.is-debt:hover:not(:disabled) { background: #c2410c; }
 
+/* Dịch vụ (sửa máy, cài Win...) bán chung đơn: màu xanh ngọc để phân biệt với hàng hóa */
+.qp-chips > button.qp-chip-svc { border-color: #99f6e4; color: #0f766e; }
+.qp-chips > button.qp-chip-svc:hover { border-color: #2dd4bf; color: #0f766e; }
+.qp-chips > button.qp-chip-svc.active { background: #0d9488; border-color: #0d9488; color: #fff; }
+.qp-chips > button.qp-chip-svc.active span { color: #ccfbf1; }
+.qp-svc-tag {
+  display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 10.5px; font-weight: 700;
+  background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; padding: 0 6px; border-radius: 4px; vertical-align: 1px;
+}
+.qp-svc-tag i { font-size: 9.5px; }
+.qp-prod.qp-svc { box-shadow: inset 3px 0 0 #5eead4; }
+.qp-prod.qp-svc:hover { border-color: #5eead4; background: #f8fffe; box-shadow: inset 3px 0 0 #14b8a6, 0 2px 10px rgba(13, 148, 136, 0.12); }
+.qp-prod.qp-svc.in-cart { border-color: #14b8a6; background: #f0fdfa; box-shadow: inset 3px 0 0 #0d9488; }
+.qp-prod.qp-svc .qp-price { margin-left: 70px; color: #0f766e; } /* thẳng cột giá với hàng hóa (không có cột Tồn) */
+.qp-prod.qp-svc .qp-incart { background: #0d9488; }
+.qp-prod.qp-svc .qp-add { background: #f0fdfa; color: #0d9488; }
+.qp-prod.qp-svc:hover .qp-add { background: #0d9488; color: #fff; }
+.qp-prod.qp-svc-custom { border-style: dashed; box-shadow: none; background: #fcfcfd; }
+.qp-prod.qp-svc-custom .qp-prod-name { color: #0f766e; }
+.qp-prod.qp-svc-custom .qp-prod-name i { margin-right: 4px; }
+.qp-ci.is-svc { border-color: #99f6e4; box-shadow: inset 3px 0 0 #2dd4bf; }
+
+/* Đơn tính tiền cho phiếu nhận máy sửa */
+.qp-repair-link {
+  display: flex; align-items: center; gap: 10px; padding: 9px 14px; background: #f0fdfa;
+  border-bottom: 1px solid #99f6e4; color: #134e4a; font-size: 13px;
+}
+.qp-repair-link > i { color: #0d9488; font-size: 16px; }
+.qp-repair-link > div { flex: 1; min-width: 0; }
+.qp-repair-link b { display: block; }
+.qp-repair-link small { display: block; color: #0f766e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qp-repair-link .qp-x { font-size: 22px; }
+
 /* =================== HÓA ĐƠN =================== */
 .qv-pos .qp-history.active-view { flex-direction: column; }
 .qp-hist-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; }
@@ -317,6 +350,7 @@
 .qp-li-sn { font-size: 11.5px; font-weight: 500; color: #2563eb; background: #eff6ff; padding: 1px 6px; border-radius: 4px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qp-li-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--qp-muted); margin-top: 2px; }
 .qp-li-cat .cell-content { background: #f1f5f9; padding: 0 6px; border-radius: 4px; }
+.qp-li-cat.is-svc { background: #f0fdfa; color: #0f766e; padding: 0 6px; border-radius: 4px; font-weight: 600; }
 .qp-li-calc { color: #334155; font-weight: 600; }
 .qp-li-cost { color: #94a3b8; }
 .qp-li.gone .qp-li-name > .editable-cell { text-decoration: line-through; color: #94a3b8; }
@@ -415,6 +449,18 @@
 .qp-pay-words { font-size: 12.5px; color: var(--qp-muted); font-style: italic; margin-top: 4px; min-height: 18px; }
 .qp-pay-after { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px; padding: 10px 12px; border-radius: 10px; background: var(--qp-red-50); color: #991b1b; }
 .qp-pay-after b { font-size: 18px; }
+
+/* Hộp "Dịch vụ khác" (tự nhập tên, giá) */
+.qp-svc-box { width: 420px; }
+.qp-svc-form { gap: 10px; }
+.qp-svc-form label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600; color: #334155; }
+.qp-svc-form input[type="text"] {
+  height: 38px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; font-size: 14px; outline: none; font-weight: 500;
+}
+.qp-svc-form input:focus { border-color: var(--qp-primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15); }
+.qp-svc-form .qp-money-input { font-weight: 700; font-size: 16px; }
+.qp-svc-form small { font-size: 12px; line-height: 1.45; }
+.qp-svc-err { color: var(--qp-red); font-size: 13px; font-weight: 600; min-height: 18px; }
 
 /* =================== HÓA ĐƠN (modal in) =================== */
 .qp-invoice-modal.active {

@@ -98,7 +98,7 @@ const splitSerials = (s) =>
     .filter(Boolean);
 
 export function addToCart(product, salePrice) {
-  const existing = cart.find((i) => i.sku === product.sku);
+  const existing = cart.find((i) => !i.is_service && i.sku === product.sku);
   if (existing) {
     if (existing.qty < Number(product.stock)) existing.qty += 1;
     else return showCustomAlert(`"${product.name}" chỉ còn ${product.stock} trong kho!`);
@@ -120,7 +120,7 @@ export function addToCart(product, salePrice) {
   }
   renderCart();
   // Cuộn tới món vừa thêm
-  const idx = cart.findIndex((i) => i.sku === product.sku);
+  const idx = cart.findIndex((i) => !i.is_service && i.sku === product.sku);
   const el = document.querySelector(`#pos-cart-body .qp-ci[data-idx="${idx}"]`);
   el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   el?.classList.add("flash");
@@ -130,7 +130,7 @@ export function addToCart(product, salePrice) {
 export function refreshCartPrices(getPriceForSku) {
   let any = false;
   cart.forEach((i) => {
-    const p = getPriceForSku(i.sku);
+    const p = getPriceForSku(i.sku, i);
     if (p !== null && p !== undefined) {
       i.price = p;
       any = true;
@@ -182,23 +182,24 @@ export function renderCart() {
             .join("")}</div>`
         : "";
       const needSn = serials.length && picked.length < item.qty;
-      return `<div class="qp-ci" data-idx="${idx}">
+      const svc = !!item.is_service; // dịch vụ: không giới hạn theo tồn kho, không serial
+      return `<div class="qp-ci${svc ? " is-svc" : ""}" data-idx="${idx}">
         <div class="qp-ci-top">
           <span class="qp-ci-no">${idx + 1}</span>
-          <span class="qp-ci-name">${escapeHtml(item.name)}</span>
+          <span class="qp-ci-name">${svc ? `<span class="qp-svc-tag" title="Dịch vụ: không trừ kho"><i class="fa-solid fa-screwdriver-wrench"></i> DV</span> ` : ""}${escapeHtml(item.name)}</span>
           <button class="qp-ci-remove" title="Bỏ khỏi đơn"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="qp-ci-mid">
           <input class="qp-ci-price" value="${fmtMoney(item.price)}" inputmode="numeric" title="Sửa giá bán" />
           <div class="qp-qty">
             <button class="qp-minus" type="button">−</button>
-            <input type="number" class="qp-ci-qty" value="${item.qty}" min="1" max="${item.stock}" />
+            <input type="number" class="qp-ci-qty" value="${item.qty}" min="1"${svc ? "" : ` max="${item.stock}"`} />
             <button class="qp-plus" type="button">+</button>
           </div>
           <b class="qp-ci-total">${fmtMoney(item.price * item.qty)} ₫</b>
         </div>
         <div class="qp-ci-bot">
-          <input class="qp-ci-sn ${needSn ? "need" : ""}" value="${escapeHtml(item.serial_note)}" placeholder="${serials.length ? `Serial (chọn bên dưới, cần ${item.qty})` : "Serial / ghi chú"}" />
+          <input class="qp-ci-sn ${needSn ? "need" : ""}" value="${escapeHtml(item.serial_note)}" placeholder="${svc ? "Ghi chú (vd: Win 11 Pro, thay keo MX4)" : serials.length ? `Serial (chọn bên dưới, cần ${item.qty})` : "Serial / ghi chú"}" />
           <input class="qp-ci-warranty" value="${escapeHtml(item.warranty)}" placeholder="BH" title="Bảo hành" />
         </div>
         ${snChips}

@@ -211,7 +211,8 @@ function returnSelection(card, inv) {
     const item = inv.raw_items[Number(row.dataset.idx)];
     const qty = Math.min(Math.max(parseInt(row.querySelector(".cx-rq").value) || 1, 1), Number(item.qty));
     const serials = [...row.querySelectorAll(".cx-rsn-chk:checked")].map((c) => c.value);
-    out.push({ sku: item.sku, name: item.name, qty, price: item.price, serials });
+    // detail_id: trả đúng dòng (1 hóa đơn có thể có nhiều dòng "Dịch vụ khác" cùng mã)
+    out.push({ detail_id: item.detail_id, sku: item.sku, name: item.name, qty, price: item.price, serials, is_service: !!item.is_service });
   });
   return out;
 }
@@ -278,7 +279,9 @@ async function onClick(e) {
     const value = items.reduce((s, x) => s + x.qty * Number(x.price), 0);
     const ok = await showConfirm({
       title: "Xác nhận trả hàng?",
-      message: `Nhận lại ${items.reduce((s, x) => s + x.qty, 0)} sản phẩm (${fmtMoney(value)} ₫) của HĐ #${inv.id}. Hàng sẽ cộng lại vào kho.`,
+      message: `Nhận lại ${items.reduce((s, x) => s + x.qty, 0)} sản phẩm (${fmtMoney(value)} ₫) của HĐ #${inv.id}.${
+        items.some((x) => !x.is_service) ? " Hàng sẽ cộng lại vào kho." : " Dịch vụ chỉ hoàn tiền, không cộng kho."
+      }`,
       confirmText: "Trả hàng",
       type: "warning",
     });

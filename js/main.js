@@ -25,6 +25,9 @@ import { loadQuoteHTML } from "./quote.js";
 import { loadAiHTML } from "./ai.js";
 import { loadNewsHTML } from "./news.js";
 import { loadVideoHTML } from "./video.js";
+import { loadStockCountHTML } from "./stock-count.js";
+import { loadServicesHTML } from "./services.js";
+import { loadCashbookHTML } from "./cashbook.js";
 import { initBackup } from "./backup.js";
 
 // Máy chủ từ chối vì thiếu/sai mã kết nối -> nhắc 1 lần
@@ -58,6 +61,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     loadAiHTML(),
     loadNewsHTML(),
     loadVideoHTML(),
+    loadStockCountHTML(),
+    loadServicesHTML(),
+    loadCashbookHTML(),
   ]);
   initBackup(); // thẻ Sao lưu trong Cài đặt + báo lỗi sao lưu lúc mở phần mềm
 

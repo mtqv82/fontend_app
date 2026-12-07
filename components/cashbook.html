@@ -1,0 +1,242 @@
+<!-- SỔ QUỸ THU CHI (js/cashbook.js): tiền mặt / ngân hàng vào ra, phiếu thu chi, chuyển quỹ, kiểm quỹ, lãi lỗ.
+     Bán hàng, thu nợ, hoàn tiền trả hàng, nhập hàng phần mềm tự ghi (backend/controllers/cashbook.ctrl.js). -->
+<div class="cb-page">
+  <div class="cb-hero">
+    <span class="cb-hero-ico"><i class="fa-solid fa-wallet"></i></span>
+    <div class="cb-hero-text">
+      <h2>Sổ quỹ thu chi</h2>
+      <p>Tiền mặt và tài khoản ngân hàng vào ra mỗi ngày. Bán hàng, thu nợ, hoàn tiền trả hàng, trả tiền nhập hàng phần mềm tự ghi; tiền điện, mặt bằng, lương... nhập bằng phiếu chi để ra lãi ròng thật.</p>
+    </div>
+    <div class="cb-hero-act">
+      <button type="button" class="qp-btn cb-btn-in" id="cb-new-in"><i class="fa-solid fa-plus"></i> Phiếu thu</button>
+      <button type="button" class="qp-btn cb-btn-out" id="cb-new-out"><i class="fa-solid fa-minus"></i> Phiếu chi</button>
+      <button type="button" class="qp-btn qp-btn-ghost" id="cb-new-transfer"><i class="fa-solid fa-right-left"></i> Chuyển quỹ</button>
+    </div>
+  </div>
+
+  <!-- Số dư hiện tại của từng quỹ -->
+  <div class="cb-funds" id="cb-funds">
+    <div class="cb-fund cash">
+      <i class="fa-solid fa-money-bill-wave"></i>
+      <div class="cb-fund-main">
+        <small>Tiền mặt (két)</small>
+        <b id="cb-bal-cash">—</b>
+        <em id="cb-last-cash"></em>
+      </div>
+      <button type="button" class="qp-btn qp-btn-ghost qp-btn-sm" data-cb-count="CASH"><i class="fa-solid fa-scale-balanced"></i> Kiểm quỹ</button>
+    </div>
+    <div class="cb-fund bank">
+      <i class="fa-solid fa-building-columns"></i>
+      <div class="cb-fund-main">
+        <small>Ngân hàng (chuyển khoản, QR)</small>
+        <b id="cb-bal-bank">—</b>
+        <em id="cb-last-bank"></em>
+      </div>
+      <button type="button" class="qp-btn qp-btn-ghost qp-btn-sm" data-cb-count="BANK"><i class="fa-solid fa-scale-balanced"></i> Kiểm quỹ</button>
+    </div>
+    <div class="cb-fund total">
+      <i class="fa-solid fa-sack-dollar"></i>
+      <div class="cb-fund-main">
+        <small>Tổng tiền đang có</small>
+        <b id="cb-bal-total">—</b>
+        <em>tiền mặt + ngân hàng</em>
+      </div>
+    </div>
+  </div>
+
+  <div class="cb-tabs" role="tablist" aria-label="Sổ quỹ">
+    <button type="button" role="tab" class="active" data-cb-tab="book" aria-selected="true"><i class="fa-solid fa-book"></i> Sổ thu chi</button>
+    <button type="button" role="tab" data-cb-tab="pnl" aria-selected="false"><i class="fa-solid fa-chart-line"></i> Lãi lỗ</button>
+  </div>
+
+  <!-- Khoảng ngày (mỗi tab nhớ khoảng riêng) -->
+  <div class="cb-bar">
+    <div class="cb-chips" id="cb-presets" role="group" aria-label="Khoảng thời gian">
+      <button type="button" data-cb-preset="today">Hôm nay</button>
+      <button type="button" data-cb-preset="yesterday">Hôm qua</button>
+      <button type="button" data-cb-preset="7d">7 ngày</button>
+      <button type="button" data-cb-preset="month">Tháng này</button>
+      <button type="button" data-cb-preset="lastmonth">Tháng trước</button>
+      <button type="button" data-cb-preset="year">Năm nay</button>
+    </div>
+    <div class="cb-dates">
+      <input type="date" id="cb-from" aria-label="Từ ngày" />
+      <span>→</span>
+      <input type="date" id="cb-to" aria-label="Đến ngày" />
+    </div>
+  </div>
+
+  <!-- ================= SỔ THU CHI ================= -->
+  <section class="cb-view" id="cb-view-book" role="tabpanel">
+    <div class="cb-bar">
+      <div class="cb-chips" id="cb-fund-chips" role="group" aria-label="Quỹ">
+        <button type="button" data-cb-fund="ALL" class="active">Cả 2 quỹ</button>
+        <button type="button" data-cb-fund="CASH"><i class="fa-solid fa-money-bill-wave"></i> Tiền mặt</button>
+        <button type="button" data-cb-fund="BANK"><i class="fa-solid fa-building-columns"></i> Ngân hàng</button>
+      </div>
+      <div class="cb-chips" id="cb-dir-chips" role="group" aria-label="Thu / chi">
+        <button type="button" data-cb-dir="ALL" class="active">Thu &amp; chi</button>
+        <button type="button" data-cb-dir="IN">Chỉ thu</button>
+        <button type="button" data-cb-dir="OUT">Chỉ chi</button>
+      </div>
+      <div class="qp-search qp-search-sm cb-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="cb-q" placeholder="Tìm mã phiếu, loại, người nộp / nhận, ghi chú, số hóa đơn..." autocomplete="off" />
+        <button type="button" class="qp-search-clear" id="cb-q-clear" hidden>&times;</button>
+      </div>
+      <button type="button" class="qp-btn qp-btn-ghost qp-btn-sm cb-bar-end" id="cb-export"><i class="fa-solid fa-file-excel"></i> Xuất Excel</button>
+    </div>
+
+    <div class="cb-tiles" id="cb-period"></div>
+
+    <div class="cb-card">
+      <div class="cb-table-wrap cb-scroll">
+        <table class="cb-table">
+          <thead>
+            <tr>
+              <th>Thời gian</th>
+              <th>Mã phiếu</th>
+              <th>Loại</th>
+              <th>Nội dung</th>
+              <th>Quỹ</th>
+              <th class="num">Thu</th>
+              <th class="num">Chi</th>
+              <th class="num" title="Số dư của quỹ đang xem sau dòng này">Tồn quỹ</th>
+            </tr>
+          </thead>
+          <tbody id="cb-rows"></tbody>
+        </table>
+      </div>
+      <div class="cb-table-foot" id="cb-rows-foot"></div>
+    </div>
+    <p class="cb-foot"><i class="fa-solid fa-circle-info"></i> Bán hàng ghi số tiền khách trả ngay (phần ghi nợ vào sổ lúc thu nợ). Bấm vào dòng để xem / sửa. Dòng phần mềm tự ghi chỉ đổi được quỹ và ghi chú; muốn đổi số tiền thì sửa hóa đơn / phiếu gốc. Mới dùng sổ quỹ: bấm <b>Kiểm quỹ</b> ở từng quỹ, nhập số tiền đang có làm số dư đầu.</p>
+  </section>
+
+  <!-- ================= LÃI LỖ ================= -->
+  <section class="cb-view" id="cb-view-pnl" role="tabpanel" hidden>
+    <div class="cb-grid2">
+      <div class="cb-card">
+        <div class="cb-card-head"><h3>Kết quả kinh doanh</h3><span class="cb-muted" id="cb-pnl-range"></span></div>
+        <div class="cb-pnl" id="cb-pnl"></div>
+      </div>
+      <div class="cb-card">
+        <div class="cb-card-head"><h3>Chi phí theo loại</h3><span class="cb-muted" id="cb-exp-n"></span></div>
+        <div class="cb-table-wrap">
+          <table class="cb-table">
+            <thead><tr><th>Loại chi phí</th><th class="num">Số phiếu</th><th class="num">Số tiền</th><th class="cb-c-bar"></th></tr></thead>
+            <tbody id="cb-exp"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="cb-grid2 cb-mt">
+      <div class="cb-card">
+        <div class="cb-card-head"><h3>Tiền vào theo loại</h3><span class="cb-muted" id="cb-in-n"></span></div>
+        <div class="cb-table-wrap">
+          <table class="cb-table">
+            <thead><tr><th>Loại</th><th class="num">Số phiếu</th><th class="num">Số tiền</th></tr></thead>
+            <tbody id="cb-flow-in"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="cb-card">
+        <div class="cb-card-head"><h3>Tiền ra theo loại</h3><span class="cb-muted" id="cb-out-n"></span></div>
+        <div class="cb-table-wrap">
+          <table class="cb-table">
+            <thead><tr><th>Loại</th><th class="num">Số phiếu</th><th class="num">Số tiền</th></tr></thead>
+            <tbody id="cb-flow-out"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <p class="cb-foot"><i class="fa-solid fa-circle-info"></i> Lãi gộp = doanh thu hóa đơn lập trong kỳ − hàng khách trả lại (tính vào <b>ngày trả</b>) − VAT − giá vốn. Lãi ròng = lãi gộp − phiếu chi có tích "Tính vào lãi lỗ" + phiếu thu khác có tích. Tiền nhập hàng không phải chi phí (đã tính qua giá vốn lúc bán); chủ góp vốn / rút tiền, chuyển quỹ, kiểm quỹ không tính.</p>
+  </section>
+
+  <!-- ================= HỘP THOẠI: PHIẾU THU / CHI ================= -->
+  <div class="cb-modal" id="cb-entry-modal" hidden>
+    <form class="cb-modal-box" role="dialog" aria-modal="true" aria-labelledby="cb-em-title" autocomplete="off" novalidate>
+      <div class="cb-modal-head">
+        <h3 id="cb-em-title"><i class="fa-solid fa-file-invoice"></i> <span>Phiếu chi</span></h3>
+        <span class="cb-code" id="cb-em-code"></span>
+        <button type="button" class="qp-x" data-cb-close aria-label="Đóng">&times;</button>
+      </div>
+      <div class="cb-modal-body">
+        <div class="cb-auto-note" id="cb-em-auto" hidden></div>
+        <div class="cb-frow">
+          <label class="cb-field cb-w-money"><span>Số tiền (₫) <em>*</em></span><input type="text" name="amount" class="cb-money" inputmode="numeric" placeholder="0" /></label>
+          <div class="cb-field">
+            <span>Quỹ</span>
+            <div class="cb-seg" id="cb-em-fund" role="radiogroup" aria-label="Quỹ">
+              <button type="button" data-fund="CASH" role="radio"><i class="fa-solid fa-money-bill-wave"></i> Tiền mặt</button>
+              <button type="button" data-fund="BANK" role="radio"><i class="fa-solid fa-building-columns"></i> Ngân hàng</button>
+            </div>
+          </div>
+          <label class="cb-field cb-w-date">Ngày<input type="date" name="date" /></label>
+        </div>
+        <label class="cb-field" id="cb-em-cat-row"><span id="cb-em-cat-label">Loại chi <em>*</em></span><input type="text" name="category" maxlength="100" list="cb-cat-list" placeholder="vd: Tiền điện" /></label>
+        <datalist id="cb-cat-list"></datalist>
+        <div class="cb-chips cb-quick" id="cb-em-quick" aria-label="Chọn nhanh loại"></div>
+        <label class="cb-check" id="cb-em-pnl-row"><input type="checkbox" name="pnl" checked /> <span id="cb-em-pnl-text">Tính vào lãi lỗ (chi phí của cửa hàng)</span></label>
+        <div class="cb-frow">
+          <label class="cb-field cb-grow"><span id="cb-em-partner-label">Người nhận</span><input type="text" name="partner" maxlength="255" placeholder="vd: Điện lực, chủ nhà, tên nhân viên" /></label>
+        </div>
+        <label class="cb-field">Ghi chú<textarea name="note" rows="2" maxlength="500" placeholder="vd: tiền điện tháng 11"></textarea></label>
+        <div class="cb-err" id="cb-em-err" role="alert"></div>
+      </div>
+      <div class="cb-modal-foot">
+        <div class="cb-foot-left"><button type="button" class="qp-btn qp-btn-ghost cb-del" id="cb-em-delete" hidden><i class="fa-solid fa-trash-can"></i> Xóa phiếu</button></div>
+        <button type="button" class="qp-btn qp-btn-ghost" data-cb-close>Hủy</button>
+        <button type="submit" class="qp-btn qp-btn-primary" id="cb-em-save"><i class="fa-solid fa-check"></i> Lưu</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ================= HỘP THOẠI: CHUYỂN QUỸ ================= -->
+  <div class="cb-modal" id="cb-transfer-modal" hidden>
+    <form class="cb-modal-box cb-box-sm" role="dialog" aria-modal="true" aria-labelledby="cb-tm-title" autocomplete="off" novalidate>
+      <div class="cb-modal-head">
+        <h3 id="cb-tm-title"><i class="fa-solid fa-right-left"></i> <span>Chuyển quỹ</span></h3>
+        <button type="button" class="qp-x" data-cb-close aria-label="Đóng">&times;</button>
+      </div>
+      <div class="cb-modal-body">
+        <div class="cb-seg cb-seg-wide" id="cb-tm-dir" role="radiogroup" aria-label="Chiều chuyển">
+          <button type="button" data-from="CASH" role="radio">Tiền mặt <i class="fa-solid fa-arrow-right"></i> Ngân hàng<small>nộp tiền vào tài khoản</small></button>
+          <button type="button" data-from="BANK" role="radio">Ngân hàng <i class="fa-solid fa-arrow-right"></i> Tiền mặt<small>rút tiền về két</small></button>
+        </div>
+        <div class="cb-frow">
+          <label class="cb-field cb-grow"><span>Số tiền (₫) <em>*</em></span><input type="text" name="amount" class="cb-money" inputmode="numeric" placeholder="0" /></label>
+          <label class="cb-field cb-w-date">Ngày<input type="date" name="date" /></label>
+        </div>
+        <div class="cb-hint" id="cb-tm-hint"></div>
+        <label class="cb-field">Ghi chú<input type="text" name="note" maxlength="300" placeholder="vd: nộp tiền cuối ngày" /></label>
+        <div class="cb-err" id="cb-tm-err" role="alert"></div>
+      </div>
+      <div class="cb-modal-foot">
+        <button type="button" class="qp-btn qp-btn-ghost" data-cb-close>Hủy</button>
+        <button type="submit" class="qp-btn qp-btn-primary" id="cb-tm-save"><i class="fa-solid fa-check"></i> Chuyển</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ================= HỘP THOẠI: KIỂM QUỸ ================= -->
+  <div class="cb-modal" id="cb-count-modal" hidden>
+    <form class="cb-modal-box cb-box-sm" role="dialog" aria-modal="true" aria-labelledby="cb-cm-title" autocomplete="off" novalidate>
+      <div class="cb-modal-head">
+        <h3 id="cb-cm-title"><i class="fa-solid fa-scale-balanced"></i> <span>Kiểm quỹ tiền mặt</span></h3>
+        <button type="button" class="qp-x" data-cb-close aria-label="Đóng">&times;</button>
+      </div>
+      <div class="cb-modal-body">
+        <div class="cb-count-book">Sổ đang ghi: <b id="cb-cm-book">—</b></div>
+        <label class="cb-field"><span id="cb-cm-label">Tiền đếm được thực tế (₫) <em>*</em></span><input type="text" name="actual" class="cb-money cb-money-lg" inputmode="numeric" placeholder="Nhập số tiền, không có thì nhập 0" /></label>
+        <div class="cb-count-diff" id="cb-cm-diff"></div>
+        <label class="cb-field">Ghi chú<input type="text" name="note" maxlength="300" placeholder="vd: kiểm cuối ngày" /></label>
+        <p class="cb-hint">Phần mềm ghi phần chênh lệch (thừa / thiếu) để sổ khớp tiền thật. Mới dùng sổ quỹ: nhập số tiền đang có làm số dư đầu.</p>
+        <div class="cb-err" id="cb-cm-err" role="alert"></div>
+      </div>
+      <div class="cb-modal-foot">
+        <button type="button" class="qp-btn qp-btn-ghost" data-cb-close>Hủy</button>
+        <button type="submit" class="qp-btn qp-btn-primary" id="cb-cm-save"><i class="fa-solid fa-check"></i> Xác nhận</button>
+      </div>
+    </form>
+  </div>
+</div>

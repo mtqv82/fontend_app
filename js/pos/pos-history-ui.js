@@ -47,6 +47,7 @@ export function groupInvoices(rows) {
         warranty: r.warranty || "",
         serials: r.serials || "",
         category: r.category || "",
+        is_service: !!r.is_service,
       };
       inv.items.push(it);
       inv.cost += it.cost * it.qty;
@@ -97,10 +98,10 @@ function rowHtml(inv) {
         <div class="qp-li-name">
           ${ed(it.detail_id, "product_name", it.name, escapeHtml(it.name))}
           ${it.returned_qty ? `<span class="qp-pill ret">Trả ${it.returned_qty}</span>` : ""}
-          ${it.serials ? `<span class="qp-li-sn" title="${escapeHtml(it.serials)}"><i class="fa-solid fa-barcode"></i> ${escapeHtml(it.serials)}</span>` : ""}
+          ${it.serials ? `<span class="qp-li-sn" title="${it.is_service ? "Ghi chú: " : ""}${escapeHtml(it.serials)}"><i class="fa-solid ${it.is_service ? "fa-note-sticky" : "fa-barcode"}"></i> ${escapeHtml(it.serials)}</span>` : ""}
         </div>
         <div class="qp-li-meta">
-          ${ed(it.detail_id, "category", it.category, escapeHtml(it.category || "—"), "qp-li-cat")}
+          ${it.is_service ? `<span class="qp-li-cat is-svc" title="Dịch vụ (không trừ kho)"><i class="fa-solid fa-screwdriver-wrench"></i> Dịch vụ</span>` : ed(it.detail_id, "category", it.category, escapeHtml(it.category || "—"), "qp-li-cat")}
           <span class="qp-li-calc">${ed(it.detail_id, "qty", it.qty, it.qty)} × ${ed(it.detail_id, "price", it.price, fmtMoney(it.price))}</span>
           <span class="qp-li-wty" title="Bảo hành"><i class="fa-solid fa-shield-halved"></i> ${ed(it.detail_id, "warranty", it.warranty, escapeHtml(it.warranty) || "—")}</span>
           <span class="qp-li-cost" title="Giá vốn / 1 sp">vốn ${ed(it.detail_id, "cost_price", it.cost, fmtMoney(it.cost))}</span>
