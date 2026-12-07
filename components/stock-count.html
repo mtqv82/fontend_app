@@ -1,4 +1,5 @@
-<!-- KIỂM KÊ KHO (js/stock-count.js): so số đếm thực tế với số trên app, báo cáo hàng lệch. Không sửa tồn kho. -->
+<!-- KIỂM KÊ KHO (js/stock-count.js): so số đếm thực tế với số trên app, báo cáo hàng lệch.
+     Chỉ sửa tồn kho khi bấm "Cân bằng kho" trên phiếu đã chốt (hoàn tác được). -->
 <div class="kk-page">
   <!-- ================= DANH SÁCH PHIẾU ================= -->
   <section class="kk-view" id="kk-list-view">
@@ -6,7 +7,7 @@
       <span class="kk-hero-ico"><i class="fa-solid fa-clipboard-check"></i></span>
       <div class="kk-hero-text">
         <h2>Kiểm kê kho</h2>
-        <p>So số hàng đếm thực tế với số trên app, xem mã nào thiếu / thừa. App chỉ báo cáo, không tự sửa tồn kho.</p>
+        <p>So số hàng đếm thực tế với số trên app, xem mã nào thiếu / thừa. Tồn kho chỉ đổi khi bấm "Cân bằng kho" sau khi chốt phiếu (hoàn tác được).</p>
       </div>
       <button type="button" class="qp-btn qp-btn-primary" id="kk-new"><i class="fa-solid fa-plus"></i> Lập phiếu kiểm kê</button>
     </div>
@@ -14,8 +15,8 @@
     <ol class="kk-steps">
       <li><b><span>1</span> Lập phiếu</b><small>App ghi lại số tồn trên app lúc đó. Lập ngay trước khi đếm.</small></li>
       <li><b><span>2</span> In phiếu / Xuất Excel</b><small>Đếm hàng trong kho, ghi số đếm được vào cột Thực tế.</small></li>
-      <li><b><span>3</span> Nhập số thực tế</b><small>Gõ lại vào app hoặc nhập file Excel đã điền.</small></li>
-      <li><b><span>4</span> Xem lệch, chốt phiếu</b><small>Lọc mã thiếu / thừa, in báo cáo lệch, chốt để lưu lại.</small></li>
+      <li><b><span>3</span> Nhập số thực tế</b><small>Gõ lại vào app, nhập file Excel đã điền, hoặc quét serial.</small></li>
+      <li><b><span>4</span> Xem lệch, chốt phiếu</b><small>Lọc mã thiếu / thừa, in báo cáo lệch, chốt để lưu lại. Cần thì bấm Cân bằng kho.</small></li>
     </ol>
 
     <div class="kk-card">
@@ -61,11 +62,14 @@
           <button type="button" class="qp-icon-btn" id="kk-more" title="Thêm" aria-haspopup="menu" aria-expanded="false"><i class="fa-solid fa-ellipsis"></i></button>
           <div class="kk-menu" id="kk-menu" role="menu" hidden>
             <button type="button" role="menuitem" id="kk-resnap"><i class="fa-solid fa-rotate"></i> Lấy lại số trên app</button>
+            <button type="button" role="menuitem" id="kk-unbalance" hidden><i class="fa-solid fa-rotate-left"></i> Hoàn tác cân bằng kho</button>
             <button type="button" role="menuitem" id="kk-delete" class="danger"><i class="fa-solid fa-trash-can"></i> Xóa phiếu</button>
           </div>
         </div>
         <button type="button" class="qp-btn qp-btn-primary" id="kk-finish"><i class="fa-solid fa-flag-checkered"></i> Chốt phiếu</button>
         <button type="button" class="qp-btn qp-btn-soft" id="kk-reopen" hidden><i class="fa-solid fa-lock-open"></i> Mở lại phiếu</button>
+        <button type="button" class="qp-btn qp-btn-primary" id="kk-balance" hidden
+          title="Sửa tồn kho trên app theo số đếm (hoàn tác được)"><i class="fa-solid fa-scale-balanced"></i> Cân bằng kho</button>
       </div>
     </div>
 
@@ -82,6 +86,7 @@
         <span class="kk-bar-label">Nhập số</span>
         <button type="button" class="qp-btn qp-btn-ghost qp-btn-sm" id="kk-import"><i class="fa-solid fa-file-import"></i> Nhập Excel đã điền</button>
         <input type="file" id="kk-import-file" accept=".xlsx,.xls" hidden />
+        <button type="button" class="qp-btn qp-btn-ghost qp-btn-sm" id="kk-scan" title="Quét serial bằng máy quét: app tự tìm mã hàng và cộng vào cột Thực tế"><i class="fa-solid fa-barcode"></i> Quét serial</button>
       </div>
       <div class="kk-bar-group">
         <span class="kk-bar-label">Báo cáo</span>
@@ -178,6 +183,72 @@
       <footer class="kk-modal-foot">
         <button type="button" class="qp-btn qp-btn-ghost" data-kk-close>Hủy</button>
         <button type="button" class="qp-btn qp-btn-primary" id="kk-imp-ok"><i class="fa-solid fa-check"></i> Nhập</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ================= SERIAL CỦA 1 MÃ ================= -->
+  <div class="kk-modal" id="kk-sn-modal" hidden>
+    <div class="kk-modal-box kk-sn-box" role="dialog" aria-modal="true" aria-labelledby="kk-sn-h">
+      <header class="kk-modal-head">
+        <h3 id="kk-sn-h"><i class="fa-solid fa-barcode"></i> <span id="kk-sn-title">Serial</span></h3>
+        <button type="button" class="qp-x" data-kk-close aria-label="Đóng">&times;</button>
+      </header>
+      <div class="kk-modal-body">
+        <p class="kk-sn-sub" id="kk-sn-sub"></p>
+        <div class="kk-sn-scan" id="kk-sn-scan-wrap">
+          <i class="fa-solid fa-barcode"></i>
+          <input type="text" id="kk-sn-input" maxlength="100" placeholder="Quét hoặc gõ serial rồi Enter..." autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="kk-sn-msg" id="kk-sn-msg" role="status"></div>
+        <ul class="kk-sn-list" id="kk-sn-list"></ul>
+        <p class="kk-hint" id="kk-sn-hint"></p>
+      </div>
+      <footer class="kk-modal-foot">
+        <button type="button" class="qp-btn qp-btn-primary" data-kk-close>Xong</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ================= QUÉT SERIAL (cả phiếu) ================= -->
+  <div class="kk-modal" id="kk-scan-modal" hidden>
+    <div class="kk-modal-box kk-sn-box" role="dialog" aria-modal="true" aria-labelledby="kk-scan-h">
+      <header class="kk-modal-head">
+        <h3 id="kk-scan-h"><i class="fa-solid fa-barcode"></i> Quét serial</h3>
+        <button type="button" class="qp-x" data-kk-close aria-label="Đóng">&times;</button>
+      </header>
+      <div class="kk-modal-body">
+        <p class="kk-hint"><i class="fa-solid fa-circle-info"></i> Quét từng serial (máy quét tự Enter) hoặc dán nhiều serial. App tự tìm mã hàng của serial, đánh dấu đã thấy và cộng vào cột Thực tế.</p>
+        <div class="kk-sn-scan">
+          <i class="fa-solid fa-barcode"></i>
+          <input type="text" id="kk-scan-input" maxlength="100" placeholder="Quét serial..." autocomplete="off" spellcheck="false" />
+        </div>
+        <details class="kk-scan-paste">
+          <summary>Dán nhiều serial (mỗi dòng 1 serial)</summary>
+          <textarea id="kk-scan-text" rows="5" spellcheck="false"></textarea>
+          <button type="button" class="qp-btn qp-btn-soft qp-btn-sm" id="kk-scan-paste-ok"><i class="fa-solid fa-check"></i> Đánh dấu đã thấy</button>
+        </details>
+        <p class="kk-scan-sum" id="kk-scan-sum"></p>
+        <ul class="kk-scan-log" id="kk-scan-log"></ul>
+        <datalist id="kk-sku-list"></datalist>
+      </div>
+      <footer class="kk-modal-foot">
+        <button type="button" class="qp-btn qp-btn-primary" data-kk-close>Xong</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ================= CÂN BẰNG KHO ================= -->
+  <div class="kk-modal" id="kk-bal-modal" hidden>
+    <div class="kk-modal-box kk-bal-box" role="dialog" aria-modal="true" aria-labelledby="kk-bal-h">
+      <header class="kk-modal-head">
+        <h3 id="kk-bal-h"><i class="fa-solid fa-scale-balanced"></i> Cân bằng kho theo số đếm</h3>
+        <button type="button" class="qp-x" data-kk-close aria-label="Đóng">&times;</button>
+      </header>
+      <div class="kk-modal-body" id="kk-bal-body"></div>
+      <footer class="kk-modal-foot">
+        <button type="button" class="qp-btn qp-btn-ghost" data-kk-close>Hủy</button>
+        <button type="button" class="qp-btn qp-btn-primary" id="kk-bal-ok"><i class="fa-solid fa-scale-balanced"></i> Cân bằng</button>
       </footer>
     </div>
   </div>

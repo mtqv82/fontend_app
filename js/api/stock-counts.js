@@ -42,3 +42,9 @@ export const resnapshot = (id) => request(`/${id}/resnapshot`, { method: "POST" 
 /** uncounted: "zero" = dòng chưa nhập số coi là 0, "keep" = để chưa đếm */
 export const finishCount = (id, uncounted) => request(`/${id}/finish`, { method: "POST", body: { uncounted } });
 export const reopenCount = (id) => request(`/${id}/reopen`, { method: "POST" });
+/** Đánh dấu serial đã thấy (found = false: bỏ đánh dấu). itemId: dòng đang xem, serial lạ tính thừa cho dòng này */
+export const scanSerials = (id, serials, { itemId = null, found = true } = {}) =>
+  request(`/${id}/serials`, { method: "POST", body: { serials, item_id: itemId, found } });
+/** Cân bằng kho (phiếu đã chốt): sửa tồn kho + serial theo số đếm của các dòng này */
+export const balanceCount = (id, itemIds) => request(`/${id}/balance`, { method: "POST", body: { item_ids: itemIds } });
+export const unbalanceCount = (id) => request(`/${id}/unbalance`, { method: "POST" });

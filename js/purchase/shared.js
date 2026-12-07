@@ -18,6 +18,7 @@ export const MOVEMENT_LABELS = {
   INVOICE_EDIT: "Sửa hóa đơn",
   ADJUST: "Điều chỉnh tay",
   IMPORT: "Nhập Excel",
+  STOCKTAKE: "Kiểm kê",
 };
 
 export const money = (n) => `${fmtMoney(n)} đ`;

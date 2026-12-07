@@ -1,6 +1,6 @@
-// Trang "Kiểm kê kho": lập phiếu kiểm kê -> in phiếu / xuất Excel để đếm -> nhập số thực tế (gõ tay hoặc
-// nhập file Excel đã điền) -> xem mã thiếu / thừa, in báo cáo lệch -> chốt phiếu.
-// App chỉ so sánh và báo cáo, KHÔNG sửa tồn kho. Máy chủ: backend/controllers/stock-count.ctrl.js
+// Trang "Kiểm kê kho": lập phiếu kiểm kê -> in phiếu / xuất Excel để đếm -> nhập số thực tế (gõ tay, nhập file
+// Excel đã điền, hoặc quét serial) -> xem mã thiếu / thừa, in báo cáo lệch -> chốt phiếu -> (tùy chọn) cân bằng kho.
+// Chỉ "Cân bằng kho" (phiếu đã chốt) mới sửa tồn kho, hoàn tác được. Máy chủ: backend/controllers/stock-count.ctrl.js
 import * as api from "./api/stock-counts.js";
 import { CLIENT_ID } from "./api/stock-counts.js";
 import { onSocketEvents } from "./api/socket.js";
@@ -37,6 +37,7 @@ const S = {
   cat: "",
   status: "all",
   pending: new Map(), // itemId -> { busy, patch } (đang lưu)
+  snByItem: new Map(), // itemId -> serial của dòng (S.count.serials)
   openId: null, // phiếu cần mở khi vào trang (F5)
   products: null,
   modal: null,
@@ -124,6 +125,56 @@ const laterTitle = (it) =>
   `Nếu đếm mã này sau lúc đó thì số đúng để so là ${fmtNum(it.system_qty + it.later_change)}.`;
 const settleText = (it) => `đã bù đơn ${signed(adjOf(it))}`;
 
+// ---------------- Serial ----------------
+// S.count.serials: [{ item_id, serial, state: found | wait | missing, on_app, applied, app_status, app_sku }]
+const APP_ST = { SOLD: "đã bán", LOST: "đã đánh dấu mất", DEFECTIVE: "hàng lỗi", IN_STOCK: "trong kho" };
+function indexSerials() {
+  S.snByItem = new Map();
+  for (const s of S.count?.serials || []) {
+    if (!S.snByItem.has(s.item_id)) S.snByItem.set(s.item_id, []);
+    S.snByItem.get(s.item_id).push(s);
+  }
+}
+const snList = (it) => S.snByItem.get(it.id) || [];
+/** ok: thấy + đúng mã trong kho; extra: thấy nhưng lạ; wait: chưa thấy; missing: không thấy (ghi lúc chốt) */
+function snStat(it) {
+  const s = { ok: 0, extra: 0, wait: 0, missing: 0 };
+  for (const x of snList(it)) {
+    if (x.state === "found") x.on_app ? s.ok++ : s.extra++;
+    else if (x.state === "missing") s.missing++;
+    else s.wait++;
+  }
+  s.total = s.ok + s.wait + s.missing; // serial trong kho trên app
+  s.checked = s.ok + s.extra > 0; // đã quét serial cho mã này
+  return s;
+}
+/** Serial lạ: ghi rõ tình trạng trên app */
+function appText(x, it) {
+  if (!x.app_status) return "chưa có trên app";
+  const st = APP_ST[x.app_status] || x.app_status;
+  return x.app_sku && it && x.app_sku.toLowerCase() !== String(it.sku).toLowerCase() ? `${st}, mã ${x.app_sku}` : st;
+}
+const appliedText = (x) => (x.applied === "LOST" ? "đã đánh dấu mất khi cân bằng kho" : x.applied === "ADDED" ? "đã thêm vào kho khi cân bằng kho" : "");
+
+// ---------------- Cân bằng kho ----------------
+/** Dòng này cân bằng thì đổi gì: lệch, serial mất / thêm / giữ nguyên, tồn hiện tại -> tồn mới */
+function balInfo(it) {
+  const list = snList(it).filter((x) => !x.applied);
+  const lost = list.filter((x) => x.state === "missing").map((x) => x.serial);
+  const add = list.filter((x) => x.state === "found" && !x.on_app && !x.app_status).map((x) => x.serial);
+  const keep = list.filter((x) => x.state === "found" && !x.on_app && x.app_status).map((x) => x.serial);
+  const diff = uncounted(it) ? 0 : diffOf(it);
+  const now = it.current_stock ?? 0;
+  return { diff, lost, add, keep, now, next: now + diff };
+}
+const balanceable = (it) => {
+  if (it.deleted || it.adjusted_qty !== null || uncounted(it)) return false;
+  const b = balInfo(it);
+  return !!(b.diff || b.lost.length || b.add.length);
+};
+const isBalanced = () => !!S.count?.balanced_at;
+const adjustedText = (it) => (it.adjusted_qty ? `đã cân bằng kho ${signed(it.adjusted_qty)}` : "đã cân bằng serial");
+
 // ================= KHUNG TRANG =================
 export async function loadStockCountHTML() {
   try {
@@ -197,7 +248,7 @@ function renderList() {
         <td><b class="kk-code">${e(c.code)}</b></td>
         <td class="kk-count-title">${e(c.title)}</td>
         <td>${fmtTime(c.snapshot_at)}</td>
-        <td>${badge(c.status)}</td>
+        <td>${badge(c.status)}${c.balanced_at ? `<small class="kk-bal-tag" title="Đã cân bằng kho lúc ${fmtTime(c.balanced_at)}"><i class="fa-solid fa-scale-balanced"></i> đã cân bằng kho</small>` : ""}</td>
         <td><div class="kk-mini"><div class="kk-prog"><span style="width:${pct}%"></span></div><small>${fmtNum(c.counted)}/${fmtNum(c.total)}</small></div></td>
         <td class="num">${c.matched || c.settled_n
           ? `<span class="kk-t-match">${fmtNum(c.matched)}</span>${c.settled_n ? ` <small class="kk-t-settled" title="Khớp sau khi bù đơn">+${fmtNum(c.settled_n)} bù đơn</small>` : ""}`
@@ -304,6 +355,7 @@ function setCount(c) {
   if (S.count?.id !== c.id) resetFilters();
   S.count = c;
   S.byId = new Map(c.items.map((it) => [it.id, it]));
+  indexSerials();
 }
 
 async function openCount(id, { soft = false } = {}) {
@@ -349,15 +401,25 @@ function renderHead() {
     `Số trên app lấy lúc <b>${fmtTime(c.snapshot_at)}</b>`,
     e(scopeText(c)),
     c.done_at ? `Chốt lúc ${fmtTime(c.done_at)}` : "",
+    c.balanced_at ? `<span class="kk-bal-tag"><i class="fa-solid fa-scale-balanced"></i> Cân bằng kho lúc ${fmtTime(c.balanced_at)}</span>` : "",
   ]
     .filter(Boolean)
     .join(" · ");
+  const bal = isBalanced();
+  const canBal = !open && c.items.some(balanceable);
   $("kk-finish").hidden = !open;
-  $("kk-reopen").hidden = open;
+  $("kk-reopen").hidden = open || bal;
+  $("kk-balance").hidden = !canBal;
+  $("kk-balance").innerHTML = `<i class="fa-solid fa-scale-balanced"></i> ${bal ? "Cân bằng thêm" : "Cân bằng kho"}`;
+  $("kk-unbalance").hidden = !bal;
+  $("kk-delete").disabled = bal;
+  $("kk-delete").title = bal ? "Phiếu đã cân bằng kho: hoàn tác cân bằng kho trước rồi mới xóa được" : "";
   $("kk-import").disabled = !open;
+  $("kk-scan").disabled = !open;
   $("kk-resnap").disabled = !open;
   $("kk-add-wrap").hidden = !open;
   $("kk-detail-view").classList.toggle("is-done", !open);
+  renderFoot();
 }
 
 function renderTiles() {
@@ -439,12 +501,17 @@ function visibleItems() {
     if (S.cat && (it.category || NO_CAT) !== S.cat) return false;
     const st = statusOf(it);
     if (S.status === "diff" ? st !== "short" && st !== "over" : S.status !== "all" && st !== S.status) return false;
-    if (q && !fold(`${it.sku} ${it.name} ${it.brand}`).includes(q)) return false;
+    if (q && !fold(`${it.sku} ${it.name} ${it.brand}`).includes(q) && !snList(it).some((x) => fold(x.serial).includes(q))) return false;
     return true;
   });
 }
 
 function diffHtml(it) {
+  const base = diffCore(it);
+  if (it.adjusted_qty === null || it.adjusted_qty === undefined) return base;
+  return `${base}<small class="kk-adj-note" title="Tồn kho trên app đã sửa theo số đếm (thẻ kho ghi Kiểm kê)"><i class="fa-solid fa-scale-balanced"></i> ${e(adjustedText(it))}</small>`;
+}
+function diffCore(it) {
   const st = statusOf(it);
   if (st === "none") return `<span class="kk-dash">—</span>`;
   if (st === "match") return `<span class="kk-pill match"><i class="fa-solid fa-check"></i> Khớp</span>`;
@@ -476,14 +543,35 @@ const valHtml = (it) => {
   return d ? `<span class="qv-cost">${signedMoney(d * it.cost_price)}</span>` : "";
 };
 
+/** Nút S/N của dòng: đã thấy / serial trong kho, lạ, không thấy. Bấm -> hộp serial */
+function snChip(it) {
+  const list = snList(it);
+  if (!list.length) return "";
+  const s = snStat(it);
+  // Mã không có serial trong kho trên app (chỉ có serial lạ): "S/N +1 lạ" thay vì "S/N 0/0 · +1 lạ"
+  const parts = s.total ? [`S/N ${fmtNum(s.ok)}/${fmtNum(s.total)}`] : [`S/N +${fmtNum(s.extra)} lạ`];
+  if (s.extra && s.total) parts.push(`+${fmtNum(s.extra)} lạ`);
+  if (s.missing) parts.push(`${fmtNum(s.missing)} không thấy`);
+  const cls = s.extra || s.missing ? "bad" : s.checked && !s.wait ? "ok" : s.checked ? "warn" : "";
+  const title = s.checked
+    ? `Serial: đã thấy ${s.ok}${s.wait ? `, chưa thấy ${s.wait}` : ""}${s.missing ? `, không thấy ${s.missing}` : ""}${s.extra ? `, lạ ${s.extra}` : ""}. Bấm để xem.`
+    : `Mã có ${s.total} serial trong kho trên app. Bấm để tích / quét serial.`;
+  return `<button type="button" class="kk-sn ${cls}" data-kk-sn="${it.id}" tabindex="-1" title="${e(title)}"><i class="fa-solid fa-barcode"></i> ${parts.join(" · ")}</button>`;
+}
+function nameHtml(it) {
+  const sub = [it.brand, it.deleted ? "đã xóa khỏi app" : ""].filter(Boolean).map(e);
+  if (it.auto_zero) sub.push(`<span class="kk-auto0" title="Chưa nhập số, lúc chốt chọn &quot;Coi là 0&quot;. Mở lại phiếu thì trả về chưa đếm.">coi là 0 lúc chốt</span>`);
+  const chip = snChip(it);
+  return `<div class="kk-name">${e(it.name)}</div>${sub.length || chip ? `<small>${sub.join(" · ")}${chip ? ` ${chip}` : ""}</small>` : ""}`;
+}
+
 function rowHtml(it, no) {
   const st = statusOf(it);
   const ro = !isOpen();
-  const sub = [it.brand, it.deleted ? "đã xóa khỏi app" : ""].filter(Boolean).join(" · ");
   return `<tr class="kk-row st-${st}${it.deleted ? " is-deleted" : ""}" data-id="${it.id}">
     <td class="kk-c-no">${no}</td>
     <td class="kk-c-sku"><span class="kk-sku">${e(it.sku)}</span></td>
-    <td class="kk-c-name"><div class="kk-name">${e(it.name)}</div>${sub ? `<small>${e(sub)}</small>` : ""}</td>
+    <td class="kk-c-name">${nameHtml(it)}</td>
     <td class="num kk-c-app">${appHtml(it)}</td>
     <td class="num kk-c-real"><input class="kk-qty" data-id="${it.id}" type="text" inputmode="numeric" maxlength="7" autocomplete="off"
       value="${it.counted_qty ?? ""}" placeholder="${ro ? "" : "—"}" aria-label="Thực tế ${e(it.sku)}"${ro ? " readonly tabindex=\"-1\"" : ""} /></td>
@@ -515,9 +603,17 @@ function renderTable() {
     });
     tb.innerHTML = html;
   }
+}
+
+/** Dòng ghi chú cuối bảng: theo trạng thái phiếu (đang kiểm / đã chốt / đã cân bằng kho) */
+function renderFoot() {
   $("kk-foot").innerHTML = isOpen()
-    ? `<i class="fa-solid fa-keyboard"></i> Gõ số đếm được vào cột <b>Thực tế</b>, Enter để xuống dòng dưới (↑ ↓ di chuyển, Esc trả lại số cũ). Để trống = chưa đếm. App tự lưu từng dòng.`
-    : `<i class="fa-solid fa-lock"></i> Phiếu đã chốt lúc ${fmtTime(S.count.done_at)}. Bấm "Mở lại phiếu" nếu cần sửa số.`;
+    ? `<i class="fa-solid fa-keyboard"></i> Gõ số đếm được vào cột <b>Thực tế</b>, Enter để xuống dòng dưới (↑ ↓ di chuyển, Esc trả lại số cũ). Để trống = chưa đếm. App tự lưu từng dòng.
+      Mã có serial: bấm nút <b>S/N</b> ở tên hàng để tích / quét serial.`
+    : isBalanced()
+      ? `<i class="fa-solid fa-lock"></i> Phiếu đã chốt lúc ${fmtTime(S.count.done_at)}, cân bằng kho lúc ${fmtTime(S.count.balanced_at)}.
+        Muốn sửa số: menu <b>⋯</b> &gt; "Hoàn tác cân bằng kho" rồi "Mở lại phiếu".`
+      : `<i class="fa-solid fa-lock"></i> Phiếu đã chốt lúc ${fmtTime(S.count.done_at)}. Bấm "Cân bằng kho" để sửa tồn kho trên app theo số đếm, hoặc "Mở lại phiếu" nếu cần sửa số.`;
 }
 
 /** Cập nhật số liệu tổng (ô thống kê, nút lọc, ghi chú) - không vẽ lại bảng */
@@ -541,6 +637,7 @@ function updateRow(it, { inputs = false } = {}) {
   const st = statusOf(it);
   tr.classList.remove("st-none", "st-match", "st-settled", "st-short", "st-over");
   tr.classList.add(`st-${st}`);
+  tr.querySelector(".kk-c-name").innerHTML = nameHtml(it);
   tr.querySelector(".kk-c-app").innerHTML = appHtml(it);
   tr.querySelector(".kk-c-diff").innerHTML = diffHtml(it);
   tr.querySelector(".kk-c-val").innerHTML = valHtml(it);
@@ -736,7 +833,9 @@ async function removeRow(id) {
   try {
     await api.removeItem(S.count.id, id);
     S.count.items = S.count.items.filter((x) => x.id !== id);
+    S.count.serials = (S.count.serials || []).filter((x) => x.item_id !== id);
     S.byId.delete(id);
+    indexSerials();
     renderSummary();
     renderCats();
     renderTable();
@@ -784,14 +883,23 @@ async function settle(id, on) {
 async function finish() {
   if (!(await drainPending())) return showCustomAlert("Còn dòng chưa lưu xong, thử lại sau ít giây.", "warning");
   const s = summarize(S.count.items);
+  // Mã đã quét serial mà còn serial chưa thấy: lúc chốt ghi là "không thấy"
+  let snWait = 0;
+  for (const it of S.count.items) {
+    const st = snStat(it);
+    if (st.checked) snWait += st.wait;
+  }
+  const after =
+    (snWait ? `${fmtNum(snWait)} serial chưa thấy (của các mã đã quét serial) sẽ ghi là "không thấy".\n` : "") +
+    `Sau khi chốt không sửa số được nữa (bấm "Mở lại phiếu" nếu cần). Tồn kho chưa đổi: chốt xong bấm "Cân bằng kho" nếu muốn sửa tồn theo số đếm.`;
   let uncounted = "keep";
   if (s.none) {
     const v = await choose({
       title: "Chốt phiếu kiểm kê",
       message:
         `Còn ${fmtNum(s.none)} mã chưa nhập số thực tế. Các mã này tính thế nào?\n` +
-        `• Coi là 0: không thấy hàng, báo cáo ghi là thiếu.\n• Để "Chưa đếm": báo cáo ghi riêng là chưa đếm.\n` +
-        `Sau khi chốt không sửa số được nữa (bấm "Mở lại phiếu" nếu cần). App không sửa tồn kho.`,
+        `• Coi là 0: không thấy hàng, báo cáo ghi là thiếu (mở lại phiếu thì các mã này trở về chưa đếm).\n• Để "Chưa đếm": báo cáo ghi riêng là chưa đếm.\n` +
+        after,
       buttons: [
         { value: null, label: "Quay lại", kind: "ghost" },
         { value: "keep", label: "Để \"Chưa đếm\"", kind: "soft" },
@@ -806,7 +914,7 @@ async function finish() {
       message:
         `Đã đếm đủ ${fmtNum(s.total)} mã: ${fmtNum(s.match)} khớp${s.settled ? `, ${fmtNum(s.settled)} đã bù đơn` : ""}, ` +
         `${fmtNum(s.short)} thiếu, ${fmtNum(s.over)} thừa.\n` +
-        `Sau khi chốt không sửa số được nữa (bấm "Mở lại phiếu" nếu cần). App không sửa tồn kho.`,
+        after,
       confirmText: "Chốt phiếu",
       cancelText: "Quay lại",
       type: "info",
@@ -816,7 +924,11 @@ async function finish() {
   try {
     await api.finishCount(S.count.id, uncounted);
     await openCount(S.count.id, { soft: true });
-    showCustomAlert("Đã chốt phiếu. Có thể in hoặc xuất Excel báo cáo lệch.", "success", "Đã chốt phiếu");
+    showCustomAlert(
+      `Đã chốt phiếu. Có thể in hoặc xuất Excel báo cáo lệch${S.count?.items.some(balanceable) ? `, bấm "Cân bằng kho" để sửa tồn kho theo số đếm` : ""}.`,
+      "success",
+      "Đã chốt phiếu",
+    );
   } catch (err) {
     showCustomAlert(err.message, "error", "Chưa chốt được");
     openCount(S.count.id, { soft: true });
@@ -825,10 +937,13 @@ async function finish() {
 
 async function reopen() {
   try {
+    const zero = S.count.items.filter((it) => it.auto_zero).length;
     await api.reopenCount(S.count.id);
     await openCount(S.count.id, { soft: true });
+    if (zero) showCustomAlert(`${fmtNum(zero)} mã lúc chốt "Coi là 0" đã trở về chưa đếm.`, "success", "Đã mở lại phiếu");
   } catch (err) {
     showCustomAlert(err.message, "error");
+    openCount(S.count.id, { soft: true });
   }
 }
 
@@ -858,6 +973,7 @@ async function resnap() {
 async function removeCount() {
   closeMenu();
   const c = S.count;
+  if (c.balanced_at) return showCustomAlert('Phiếu đã cân bằng kho. Bấm "Hoàn tác cân bằng kho" (menu ⋯) trước rồi mới xóa được.', "warning");
   const ok = await showConfirm({
     title: `Xóa phiếu ${c.code}?`,
     message: `${c.title}\nXóa cả số đếm đã nhập, không khôi phục được. Tồn kho trên app không bị ảnh hưởng.`,
@@ -901,6 +1017,373 @@ async function endRename(save) {
     renderHead();
   } catch (err) {
     showCustomAlert(err.message, "error");
+  }
+}
+
+// ================= SERIAL =================
+/** Gộp kết quả quét: máy chủ trả về các dòng bị đổi + serial của các dòng đó */
+async function applyScan(r) {
+  if (!S.count) return;
+  if ((r.items || []).some((it) => !S.byId.has(it.id))) {
+    await openCount(S.count.id, { soft: true }); // có mã vừa thêm vào phiếu: nạp lại cả phiếu
+    return;
+  }
+  const ids = new Set(r.item_ids || []);
+  S.count.serials = (S.count.serials || []).filter((x) => !ids.has(x.item_id)).concat(r.serials || []);
+  indexSerials();
+  for (const it of r.items || []) mergeItem(it, S.pending.has(it.id));
+  renderSnModal();
+}
+
+// Máy quét bắn liên tục: gửi lần lượt, lần trước xong mới gửi lần sau
+let scanChain = Promise.resolve();
+function runScan(serials, opts = {}) {
+  const p = scanChain.then(async () => {
+    if (!S.count || !isOpen()) throw new Error("Phiếu đã chốt, không quét được nữa.");
+    await drainPending();
+    const r = await api.scanSerials(S.count.id, serials, opts);
+    await applyScan(r);
+    return r;
+  });
+  scanChain = p.catch(() => {});
+  return p;
+}
+
+/** Chữ báo kết quả 1 serial: { cls: ok | warn | bad | muted, text } */
+function scanText(x) {
+  const it = S.byId.get(x.item_id);
+  const who = x.sku ? `${x.sku}${x.name ? ` · ${x.name}` : ""}` : it ? `${it.sku} · ${it.name}` : "";
+  const add = x.added ? " (vừa thêm mã vào phiếu)" : "";
+  switch (x.result) {
+    case "found":
+      return { cls: "ok", text: `${x.serial}: đã thấy, ${who}${add}` };
+    case "extra":
+      return { cls: "warn", text: `${x.serial}: serial lạ (${appText(x, it)}), tính thừa cho ${who}${add}` };
+    case "already":
+      return { cls: "muted", text: `${x.serial}: đã quét rồi (${who})` };
+    case "unknown":
+      return { cls: "bad", text: `${x.serial}: không có trên app` };
+    case "removed":
+      return { cls: "muted", text: `${x.serial}: đã bỏ đánh dấu` };
+    default:
+      return { cls: "muted", text: `${x.serial}: chưa đánh dấu` };
+  }
+}
+/** Số Thực tế đang khác số serial đã thấy (đã gõ tay): app không tự đổi */
+function manualNote(it) {
+  const s = snStat(it);
+  const n = s.ok + s.extra;
+  return !uncounted(it) && n && it.counted_qty !== n
+    ? `Cột Thực tế đang là ${fmtNum(it.counted_qty)} (gõ tay), khác số serial đã thấy (${fmtNum(n)}): app không tự đổi, sửa tay nếu cần.`
+    : "";
+}
+
+// ---------------- Hộp serial của 1 mã ----------------
+function openSn(id) {
+  if (!S.byId.has(id)) return;
+  S.snItem = id;
+  snMsg("", "");
+  $("kk-sn-input").value = "";
+  openModal($("kk-sn-modal"));
+  renderSnModal();
+  if (isOpen()) $("kk-sn-input").focus();
+}
+function snMsg(cls, text) {
+  const el = $("kk-sn-msg");
+  el.className = `kk-sn-msg${cls ? ` ${cls}` : ""}`;
+  el.textContent = text;
+}
+function renderSnModal() {
+  const m = $("kk-sn-modal");
+  if (m.hidden || !S.snItem) return;
+  const it = S.byId.get(S.snItem);
+  if (!it) return closeModal(m);
+  const open = isOpen();
+  const s = snStat(it);
+  $("kk-sn-title").textContent = `${it.sku} · ${it.name}`;
+  $("kk-sn-sub").innerHTML = [
+    `Trong kho trên app: <b>${fmtNum(s.total)}</b> serial`,
+    `Đã thấy: <b class="kk-green">${fmtNum(s.ok)}</b>`,
+    s.wait ? `Chưa thấy: <b>${fmtNum(s.wait)}</b>` : "",
+    s.missing ? `Không thấy: <b class="kk-red">${fmtNum(s.missing)}</b>` : "",
+    s.extra ? `Lạ: <b class="kk-orange">${fmtNum(s.extra)}</b>` : "",
+    `Thực tế: <b>${uncounted(it) ? "chưa đếm" : fmtNum(it.counted_qty)}</b>`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  $("kk-sn-scan-wrap").hidden = !open;
+  const rank = (x) => (x.state === "found" ? (x.on_app ? 3 : 0) : x.state === "missing" ? 1 : 2);
+  const list = [...snList(it)].sort((a, b) => rank(a) - rank(b));
+  $("kk-sn-list").innerHTML = list.length
+    ? list
+        .map((x) => {
+          const code = `<span class="kk-sn-code">${e(x.serial)}</span>`;
+          const done = appliedText(x);
+          if (x.state === "found" && !x.on_app) {
+            return `<li class="kk-sn-row extra"><i class="fa-solid fa-triangle-exclamation"></i>${code}
+              <small>lạ: ${e(appText(x, it))}${done ? ` · ${e(done)}` : ""}</small>
+              ${open ? `<button type="button" class="kk-x" data-kk-sn-untick="${e(x.serial)}" title="Bỏ (quét nhầm)"><i class="fa-solid fa-xmark"></i></button>` : ""}</li>`;
+          }
+          if (x.state === "missing") {
+            return `<li class="kk-sn-row missing"><i class="fa-solid fa-circle-xmark"></i>${code}<small>không thấy${done ? ` · ${e(done)}` : ""}</small></li>`;
+          }
+          const on = x.state === "found";
+          return `<li class="kk-sn-row ${on ? "ok" : "wait"}"><label><input type="checkbox" data-kk-sn-tick="${e(x.serial)}"${on ? " checked" : ""}${open ? "" : " disabled"} />
+            ${code}<small>${on ? "đã thấy" : "chưa thấy"}</small></label></li>`;
+        })
+        .join("")
+    : `<li class="kk-sn-empty">Mã này không có serial nào trong kho trên app.${open ? " Quét serial thấy được để thêm (tính là serial lạ)." : ""}</li>`;
+  const note = manualNote(it);
+  $("kk-sn-hint").innerHTML = open
+    ? `<i class="fa-solid fa-circle-info"></i> Tích serial thấy được, hoặc quét bằng máy quét. Cột Thực tế tự theo số serial đã thấy (nếu chưa gõ tay số khác).
+      Serial lạ (đã bán, của mã khác, chưa có trên app) tính thừa cho mã này. Lúc chốt, serial chưa thấy ghi là "không thấy".${note ? `<br><b class="kk-orange">${e(note)}</b>` : ""}`
+    : `<i class="fa-solid fa-lock"></i> Phiếu đã chốt. Cân bằng kho: serial không thấy đánh dấu mất, serial lạ chưa có trên app được thêm vào kho;
+      serial lạ đã có trên app (đã bán, mã khác) giữ nguyên, kiểm tra tay.`;
+}
+async function snScan(serials, found = true) {
+  const it = S.byId.get(S.snItem);
+  if (!it) return;
+  try {
+    const r = await runScan(serials, { itemId: it.id, found });
+    const x = r.results?.[0];
+    if (!x) return;
+    let { cls, text } = scanText(x);
+    if (x.result === "found" && x.item_id !== it.id) {
+      cls = "warn";
+      text = `${x.serial}: là serial của mã ${x.sku}, đã tính cho mã đó.`;
+    }
+    const now = S.byId.get(it.id);
+    const note = now ? manualNote(now) : "";
+    snMsg(cls, note && x.item_id === it.id ? `${text}. ${note}` : text);
+  } catch (err) {
+    snMsg("bad", err.message);
+    renderSnModal();
+  }
+}
+
+// ---------------- Quét serial cả phiếu ----------------
+const SCAN = { n: 0, found: 0, extra: 0, already: 0, unknown: 0 };
+async function openScan() {
+  if (!isOpen()) return;
+  Object.assign(SCAN, { n: 0, found: 0, extra: 0, already: 0, unknown: 0 });
+  $("kk-scan-log").innerHTML = "";
+  $("kk-scan-text").value = "";
+  renderScanSum();
+  openModal($("kk-scan-modal"));
+  $("kk-scan-input").value = "";
+  $("kk-scan-input").focus();
+  try {
+    const list = await productList();
+    $("kk-sku-list").innerHTML = list.map((p) => `<option value="${e(p.sku)}">${e(p.name)}</option>`).join("");
+  } catch {}
+}
+function renderScanSum() {
+  $("kk-scan-sum").innerHTML = SCAN.n
+    ? [
+        `Đã quét <b>${fmtNum(SCAN.n)}</b>`,
+        `thấy <b class="kk-green">${fmtNum(SCAN.found)}</b>`,
+        SCAN.extra ? `lạ <b class="kk-orange">${fmtNum(SCAN.extra)}</b>` : "",
+        SCAN.already ? `quét trùng ${fmtNum(SCAN.already)}` : "",
+        SCAN.unknown ? `không có trên app <b class="kk-red">${fmtNum(SCAN.unknown)}</b>` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+}
+const ICONS = { ok: "fa-circle-check", warn: "fa-triangle-exclamation", bad: "fa-circle-xmark", muted: "fa-minus" };
+function logScan(cls, text, unknownSerial = null) {
+  const ul = $("kk-scan-log");
+  const li = document.createElement("li");
+  li.className = cls;
+  li.innerHTML = `<i class="fa-solid ${ICONS[cls] || ICONS.muted}"></i><div><span>${e(text)}</span>${
+    unknownSerial
+      ? `<form class="kk-scan-assign" data-serial="${e(unknownSerial)}">
+          <input type="text" list="kk-sku-list" maxlength="100" placeholder="Mã SKU của hàng này..." autocomplete="off" spellcheck="false" />
+          <button type="submit" class="qp-btn qp-btn-soft qp-btn-sm">Tính thừa cho mã này</button></form>`
+      : ""
+  }</div>`;
+  ul.prepend(li);
+  while (ul.children.length > 200) ul.lastElementChild.remove();
+  return li;
+}
+async function scanGlobal(serials) {
+  try {
+    const r = await runScan(serials);
+    for (const x of r.results || []) {
+      SCAN.n++;
+      if (x.result === "found") SCAN.found++;
+      else if (x.result === "extra") SCAN.extra++;
+      else if (x.result === "already") SCAN.already++;
+      else if (x.result === "unknown") SCAN.unknown++;
+      const t = scanText(x);
+      logScan(t.cls, t.text, x.result === "unknown" ? x.serial : null);
+    }
+  } catch (err) {
+    logScan("bad", err.message);
+  }
+  renderScanSum();
+}
+async function pasteScan() {
+  const lines = [...new Set($("kk-scan-text").value.split(/[\r\n\t,;]+/).map((s) => s.trim()).filter(Boolean))];
+  if (!lines.length) return;
+  const btn = $("kk-scan-paste-ok");
+  btn.disabled = true;
+  try {
+    for (let i = 0; i < lines.length; i += 2000) await scanGlobal(lines.slice(i, i + 2000));
+    $("kk-scan-text").value = "";
+  } finally {
+    btn.disabled = false;
+    $("kk-scan-input").focus();
+  }
+}
+/** Serial không có trên app: người dùng chọn mã hàng -> tính là serial lạ (thừa) của mã đó */
+async function assignUnknown(form) {
+  const serial = form.dataset.serial;
+  const sku = form.querySelector("input").value.trim();
+  const btn = form.querySelector("button");
+  if (!sku || btn.disabled || !S.count) return;
+  btn.disabled = true;
+  try {
+    let it = S.count.items.find((x) => String(x.sku).toLowerCase() === sku.toLowerCase());
+    if (!it) {
+      const p = (await productList()).find((x) => String(x.sku).toLowerCase() === sku.toLowerCase());
+      if (!p) throw new Error(`Không có mã ${sku} trên app`);
+      let newId;
+      try {
+        newId = (await api.addItem(S.count.id, p.id)).item?.id;
+      } catch (err) {
+        if (!err.data?.item_id) throw err;
+        newId = err.data.item_id;
+      }
+      await openCount(S.count.id, { soft: true });
+      it = S.byId.get(newId);
+      if (!it) throw new Error("Không thêm được mã vào phiếu, tải lại phiếu.");
+    }
+    const r = await runScan([serial], { itemId: it.id });
+    const x = r.results?.[0];
+    if (x?.result === "extra" || x?.result === "found") SCAN.unknown = Math.max(0, SCAN.unknown - 1);
+    if (x?.result === "extra") SCAN.extra++;
+    if (x?.result === "found") SCAN.found++;
+    const t = x ? scanText(x) : { cls: "muted", text: serial };
+    const li = form.closest("li");
+    li.className = t.cls;
+    li.innerHTML = `<i class="fa-solid ${ICONS[t.cls] || ICONS.muted}"></i><div><span>${e(t.text)}</span></div>`;
+    renderScanSum();
+  } catch (err) {
+    showCustomAlert(err.message, "error");
+    btn.disabled = false;
+  }
+}
+
+// ================= CÂN BẰNG KHO =================
+async function openBalance() {
+  if (!S.count || isOpen()) return;
+  await openCount(S.count.id, { soft: true }); // lấy tồn kho mới nhất
+  if (!S.count || isOpen()) return;
+  const rows = S.count.items.filter(balanceable);
+  const done = S.count.items.filter((it) => it.adjusted_qty !== null).length;
+  if (!rows.length) {
+    return showCustomAlert(done ? "Các mã lệch đã cân bằng kho hết rồi." : "Không có mã nào lệch, không cần cân bằng kho.", "success");
+  }
+  const tr = rows
+    .map((it) => {
+      const b = balInfo(it);
+      const s = snStat(it);
+      const warns = [];
+      const bad = b.next < 0;
+      if (bad) warns.push(`<span class="kk-red">Tồn mới sẽ âm (đã bán / xuất sau lúc lấy số): sửa tay ở trang Sản phẩm.</span>`);
+      if (b.diff && !s.checked && it.serial_stock > 0) {
+        warns.push(`Mã có ${fmtNum(it.serial_stock)} serial trong kho nhưng chưa quét serial: tồn đổi, serial giữ nguyên (sửa serial tay).`);
+      }
+      if (s.checked) {
+        const snAfter = it.serial_stock - b.lost.length + b.add.length;
+        if (!bad && snAfter !== b.next) warns.push(`Sau khi cân bằng: tồn ${fmtNum(b.next)}, serial trong kho ${fmtNum(snAfter)} (lệch nhau, kiểm tra tay).`);
+      }
+      if (b.keep.length) warns.push(`Serial lạ đã có trên app giữ nguyên, kiểm tra tay: ${e(listShort(b.keep, 4))}`);
+      const sn = [
+        b.lost.length ? `<span class="kk-red" title="${e(b.lost.join(", "))}">mất ${fmtNum(b.lost.length)}</span>` : "",
+        b.add.length ? `<span class="kk-green" title="${e(b.add.join(", "))}">thêm ${fmtNum(b.add.length)}</span>` : "",
+        b.keep.length ? `<span title="${e(b.keep.join(", "))}">giữ ${fmtNum(b.keep.length)}</span>` : "",
+      ].filter(Boolean);
+      return `<tr class="${bad ? "is-bad" : ""}">
+        <td><input type="checkbox" data-kk-bal="${it.id}"${bad ? " disabled" : " checked"} aria-label="Cân bằng ${e(it.sku)}" /></td>
+        <td><span class="kk-sku">${e(it.sku)}</span></td>
+        <td><div class="kk-name">${e(it.name)}</div>${warns.map((w) => `<small class="kk-bal-warn">${w}</small>`).join("")}</td>
+        <td class="num">${b.diff ? `<span class="kk-pill ${b.diff < 0 ? "short" : "over"}">${signed(b.diff)}</span>` : `<span class="kk-dash">0</span>`}</td>
+        <td class="num">${fmtNum(b.now)} → <b class="${bad ? "kk-red" : ""}">${fmtNum(b.next)}</b></td>
+        <td>${sn.join(" · ") || `<span class="kk-dash">—</span>`}</td>
+      </tr>`;
+    })
+    .join("");
+  $("kk-bal-body").innerHTML = `
+    <p class="kk-hint"><i class="fa-solid fa-circle-info"></i> Tồn mới = tồn hiện tại trên app + lệch, nên hàng bán / nhập sau lúc lấy số vẫn giữ.
+      Thẻ kho ghi loại "Kiểm kê" kèm mã phiếu ${e(S.count.code)}. Hoàn tác được: menu <b>⋯</b> &gt; "Hoàn tác cân bằng kho".</p>
+    ${done ? `<p class="kk-muted">${fmtNum(done)} mã đã cân bằng trước đó.</p>` : ""}
+    <div class="kk-bal-wrap"><table class="kk-bal-table">
+      <thead><tr><th><input type="checkbox" id="kk-bal-all" checked aria-label="Chọn tất cả" /></th><th>Mã SKU</th><th>Tên sản phẩm</th>
+        <th class="num">Lệch</th><th class="num">Tồn trên app</th><th>Serial</th></tr></thead>
+      <tbody>${tr}</tbody></table></div>`;
+  updateBalOk();
+  openModal($("kk-bal-modal"));
+}
+function updateBalOk() {
+  const boxes = [...$("kk-bal-body").querySelectorAll("[data-kk-bal]:not(:disabled)")];
+  const n = boxes.filter((b) => b.checked).length;
+  const all = $("kk-bal-all");
+  if (all) {
+    all.checked = n > 0 && n === boxes.length;
+    all.indeterminate = n > 0 && n < boxes.length;
+    all.disabled = !boxes.length;
+  }
+  $("kk-bal-ok").disabled = !n;
+  $("kk-bal-ok").innerHTML = `<i class="fa-solid fa-scale-balanced"></i> Cân bằng ${fmtNum(n)} mã`;
+}
+async function confirmBalance() {
+  const btn = $("kk-bal-ok");
+  const ids = [...$("kk-bal-body").querySelectorAll("[data-kk-bal]:checked:not(:disabled)")].map((b) => Number(b.dataset.kkBal));
+  if (!ids.length || btn.disabled || !S.count) return;
+  btn.disabled = true;
+  try {
+    const r = await api.balanceCount(S.count.id, ids);
+    closeModal($("kk-bal-modal"));
+    await openCount(S.count.id, { soft: true });
+    const parts = [`Đã cân bằng kho ${fmtNum(r.balanced)} mã (sửa tồn ${fmtNum(r.stock_changed)} mã)`];
+    if (r.serial_lost) parts.push(`${fmtNum(r.serial_lost)} serial đánh dấu mất`);
+    if (r.serial_added) parts.push(`thêm ${fmtNum(r.serial_added)} serial vào kho`);
+    if (r.serial_kept) parts.push(`${fmtNum(r.serial_kept)} serial giữ nguyên (kiểm tra tay)`);
+    showCustomAlert(`${parts.join(", ")}.`, "success", "Đã cân bằng kho");
+  } catch (err) {
+    showCustomAlert(err.message, "error", "Chưa cân bằng được");
+    btn.disabled = false;
+  }
+}
+async function unbalance() {
+  closeMenu();
+  const c = S.count;
+  if (!c?.balanced_at) return;
+  const n = c.items.filter((it) => it.adjusted_qty !== null).length;
+  const ok = await showConfirm({
+    title: "Hoàn tác cân bằng kho?",
+    message:
+      `${c.code} · ${c.title}\n` +
+      `Tồn kho của ${fmtNum(n)} mã trở về như trước khi cân bằng (thẻ kho ghi thêm dòng "Kiểm kê" ngược lại). ` +
+      `Serial đã đánh dấu mất trở về trong kho, serial đã thêm bị bỏ.\nHàng bán / nhập sau lúc cân bằng vẫn giữ.`,
+    confirmText: "Hoàn tác",
+    cancelText: "Thôi",
+    type: "warning",
+  });
+  if (!ok) return;
+  try {
+    const r = await api.unbalanceCount(c.id);
+    await openCount(c.id, { soft: true });
+    showCustomAlert(
+      `Đã hoàn tác cân bằng kho ${fmtNum(r.reverted)} mã${r.serial_kept ? `. ${fmtNum(r.serial_kept)} serial đã đổi sau đó (đã bán...) giữ nguyên` : ""}.`,
+      "success",
+      "Đã hoàn tác",
+    );
+  } catch (err) {
+    showCustomAlert(err.message, "error", "Chưa hoàn tác được");
+    openCount(c.id, { soft: true });
   }
 }
 
@@ -1006,11 +1489,48 @@ function laterNote(it) {
     .join(". ");
 }
 
+/** Ghi chú 1 dòng trong báo cáo: ghi chú tay, coi là 0, đơn bù / sau đó, đã cân bằng kho */
+const itemNote = (it) =>
+  [
+    it.note,
+    it.auto_zero ? "Chưa nhập số, lúc chốt coi là 0" : "",
+    laterNote(it),
+    it.adjusted_qty !== null && it.adjusted_qty !== undefined ? adjustedText(it).replace(/^đ/, "Đ") : "",
+  ]
+    .filter(Boolean)
+    .join(". ");
+
+/** Serial không thấy / serial lạ của cả phiếu: [{ it, x }] */
+function snIssues() {
+  const missing = [];
+  const extra = [];
+  for (const it of S.count.items) {
+    for (const x of snList(it)) {
+      if (x.state === "missing") missing.push({ it, x });
+      else if (x.state === "found" && !x.on_app) extra.push({ it, x });
+    }
+  }
+  return { missing, extra };
+}
+
 async function printReport() {
   const c = S.count;
   const s = summarize(c.items);
   const cost = costVisible();
   const st = await store();
+  const sn = snIssues();
+  const snTable = (title, desc, list, col, val) =>
+    list.length
+      ? `<h2>${title} (${fmtNum(list.length)})</h2><p class="muted">${desc}</p>
+        <table><thead><tr><th class="c">STT</th><th>Mã SKU</th><th>Tên sản phẩm</th><th>Serial</th><th>${col}</th></tr></thead><tbody>${list
+          .map(({ it, x }, i) => `<tr><td class="c">${i + 1}</td><td class="sku">${e(it.sku)}</td><td>${e(it.name)}</td><td class="sku">${e(x.serial)}</td><td>${e(val(it, x))}</td></tr>`)
+          .join("")}</tbody></table>`
+      : "";
+  const snHtml =
+    snTable("Serial không thấy", "Serial đang trong kho trên app mà lúc đếm không thấy (chỉ tính mã đã quét serial).", sn.missing, "Ghi chú", (it, x) => appliedText(x)) +
+    snTable("Serial lạ", "Serial quét thấy mà không nằm trong kho của mã đó trên app.", sn.extra, "Trên app", (it, x) =>
+      [appText(x, it), appliedText(x)].filter(Boolean).join(". "),
+    );
   const diffs = c.items.filter((it) => ["short", "over"].includes(statusOf(it)));
   const none = c.items.filter((it) => statusOf(it) === "none");
   const settled = c.items.filter((it) => statusOf(it) === "settled");
@@ -1024,7 +1544,7 @@ async function printReport() {
         ${cost ? `<th class="n">Giá trị lệch</th>` : ""}<th>Ghi chú</th></tr></thead><tbody>${diffs
         .map((it, i) => {
           const d = diffOf(it);
-          const note = [it.note, laterNote(it)].filter(Boolean).join(". ");
+          const note = itemNote(it);
           return `<tr><td class="c">${i + 1}</td><td class="sku">${e(it.sku)}</td><td>${e(it.name)}</td><td class="n">${fmtNum(it.system_qty)}</td>
             <td class="n">${fmtNum(it.counted_qty)}</td><td class="n ${d < 0 ? "short" : "over"}">${signed(d)}</td>
             ${cost ? `<td class="n">${signedMoney(d * it.cost_price)}</td>` : ""}<td>${e(note)}</td></tr>`;
@@ -1040,7 +1560,7 @@ async function printReport() {
           const d = rawDiff(it);
           return `<tr><td class="c">${i + 1}</td><td class="sku">${e(it.sku)}</td><td>${e(it.name)}</td><td class="n">${fmtNum(it.system_qty)}</td>
             <td class="n">${fmtNum(it.counted_qty)}</td><td class="n ${d < 0 ? "short" : "over"}">${signed(d)}</td><td class="n">${signed(adjOf(it))}</td>
-            <td>${e([it.note, laterNote(it)].filter(Boolean).join(". "))}</td></tr>`;
+            <td>${e(itemNote(it))}</td></tr>`;
         })
         .join("")}</tbody></table>`
     : "";
@@ -1049,11 +1569,14 @@ async function printReport() {
         <tbody>${none.map((it, i) => `<tr><td class="c">${i + 1}</td><td class="sku">${e(it.sku)}</td><td>${e(it.name)}</td><td class="n">${fmtNum(it.system_qty)}</td><td>${e(it.note)}</td></tr>`).join("")}</tbody></table>`
     : "";
   const html = `${headHtml(st, "BÁO CÁO KIỂM KÊ KHO", c)}
-    ${c.status === "OPEN" ? `<div class="warn">Phiếu chưa chốt: số liệu có thể còn thay đổi.</div>` : `<div class="sub">Chốt lúc ${fmtTime(c.done_at)}</div>`}
+    ${c.status === "OPEN"
+      ? `<div class="warn">Phiếu chưa chốt: số liệu có thể còn thay đổi.</div>`
+      : `<div class="sub">Chốt lúc ${fmtTime(c.done_at)}${c.balanced_at ? ` · Đã cân bằng kho lúc ${fmtTime(c.balanced_at)}` : " · Chưa cân bằng kho (tồn kho trên app chưa sửa)"}</div>`}
     ${sumRow}
     <h2>Hàng lệch (${fmtNum(diffs.length)} mã)</h2>${diffTable}
     ${settledTable}
     ${noneTable}
+    ${snHtml}
     ${signHtml("Người kiểm kê", "Người duyệt")}`;
   printHtml(`Báo cáo kiểm kê ${c.code}`, html, { size: "A4 portrait", css: PRINT_CSS });
 }
@@ -1106,7 +1629,11 @@ function exportReport() {
   const settled = c.items.filter((it) => statusOf(it) === "settled");
   const rows = [
     [`BÁO CÁO KIỂM KÊ KHO: ${c.title}`],
-    [`Mã phiếu: ${c.code}`, null, `Số trên app lấy lúc: ${fmtTime(c.snapshot_at)}`, null, c.status === "DONE" ? `Chốt lúc: ${fmtTime(c.done_at)}` : "Phiếu chưa chốt"],
+    [
+      `Mã phiếu: ${c.code}`, null, `Số trên app lấy lúc: ${fmtTime(c.snapshot_at)}`, null,
+      c.status === "DONE" ? `Chốt lúc: ${fmtTime(c.done_at)}` : "Phiếu chưa chốt",
+      ...(c.balanced_at ? [null, `Cân bằng kho lúc: ${fmtTime(c.balanced_at)}`] : []),
+    ],
     [],
     ["Tổng số mã", s.total],
     ["Đã đếm", s.counted],
@@ -1125,7 +1652,7 @@ function exportReport() {
     const d = diffOf(it);
     rows.push([
       i + 1, it.sku, it.name, catName(it.category), it.system_qty, it.counted_qty, d,
-      ...(cost ? [d * it.cost_price] : []), [it.note, laterNote(it)].filter(Boolean).join(". ") || null,
+      ...(cost ? [d * it.cost_price] : []), itemNote(it) || null,
     ]);
   });
   if (!diffs.length) rows.push(["Không có mã nào lệch"]);
@@ -1134,12 +1661,21 @@ function exportReport() {
       ["STT", "Mã SKU", "Tên sản phẩm", "Loại", "Trên app", "Thực tế", "Lệch lúc đếm", "Đơn bù", "Ghi chú"]);
     settled.forEach((it, i) => rows.push([
       i + 1, it.sku, it.name, catName(it.category), it.system_qty, it.counted_qty, rawDiff(it), adjOf(it),
-      [it.note, laterNote(it)].filter(Boolean).join(". ") || null,
+      itemNote(it) || null,
     ]));
   }
   if (none.length) {
     rows.push([], [`CHƯA ĐẾM (${none.length} mã)`], ["STT", "Mã SKU", "Tên sản phẩm", "Loại", "Trên app", null, null, ...(cost ? [null] : []), "Ghi chú"]);
     none.forEach((it, i) => rows.push([i + 1, it.sku, it.name, catName(it.category), it.system_qty, null, null, ...(cost ? [null] : []), it.note || null]));
+  }
+  const sn = snIssues();
+  if (sn.missing.length) {
+    rows.push([], [`SERIAL KHÔNG THẤY (${sn.missing.length}): đang trong kho trên app mà lúc đếm không thấy`], ["STT", "Mã SKU", "Tên sản phẩm", "Serial", "Ghi chú"]);
+    sn.missing.forEach(({ it, x }, i) => rows.push([i + 1, it.sku, it.name, x.serial, appliedText(x) || null]));
+  }
+  if (sn.extra.length) {
+    rows.push([], [`SERIAL LẠ (${sn.extra.length}): quét thấy mà không nằm trong kho của mã đó trên app`], ["STT", "Mã SKU", "Tên sản phẩm", "Serial", "Trên app"]);
+    sn.extra.forEach(({ it, x }, i) => rows.push([i + 1, it.sku, it.name, x.serial, [appText(x, it), appliedText(x)].filter(Boolean).join(". ")]));
   }
   try {
     saveWorkbook(rows, "BaoCao", `Bao_cao_kiem_ke_${c.code}.xlsx`, [8, 18, 50, 16, 10, 10, 8, ...(cost ? [14] : []), 50], [{ col: 1, from: headRow + 1 }]);
@@ -1345,7 +1881,10 @@ function applyRemote(c) {
     }
     S.count = c;
     S.byId = new Map(c.items.map((it) => [it.id, it]));
+    indexSerials();
     renderDetail();
+    renderSnModal();
+    if (statusChanged && c.status !== "OPEN") closeModal($("kk-scan-modal"));
     if (focus && !statusChanged) {
       const el = $("kk-items").querySelector(`.${focus.cls}[data-id="${focus.id}"]`);
       if (el) {
@@ -1356,6 +1895,7 @@ function applyRemote(c) {
     return;
   }
   Object.assign(S.count, { ...c, items: S.count.items });
+  indexSerials();
   for (const srv of c.items) {
     const it = S.byId.get(srv.id);
     const keep = S.pending.has(srv.id);
@@ -1364,6 +1904,7 @@ function applyRemote(c) {
   }
   renderHead();
   renderSummary();
+  renderSnModal();
 }
 
 let remoteTimer = null;
@@ -1476,6 +2017,55 @@ function bind() {
   });
   $("kk-resnap").addEventListener("click", resnap);
   $("kk-delete").addEventListener("click", removeCount);
+  $("kk-unbalance").addEventListener("click", unbalance);
+
+  // Cân bằng kho
+  $("kk-balance").addEventListener("click", openBalance);
+  $("kk-bal-ok").addEventListener("click", confirmBalance);
+  $("kk-bal-body").addEventListener("change", (ev) => {
+    if (ev.target.id === "kk-bal-all") {
+      $("kk-bal-body").querySelectorAll("[data-kk-bal]:not(:disabled)").forEach((b) => (b.checked = ev.target.checked));
+    }
+    updateBalOk();
+  });
+
+  // Serial: hộp của 1 mã
+  $("kk-sn-list").addEventListener("change", (ev) => {
+    const b = ev.target.closest("[data-kk-sn-tick]");
+    if (!b || !isOpen()) return;
+    b.disabled = true;
+    snScan([b.dataset.kkSnTick], b.checked);
+  });
+  $("kk-sn-list").addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-kk-sn-untick]");
+    if (!b || !isOpen()) return;
+    b.disabled = true;
+    snScan([b.dataset.kkSnUntick], false);
+  });
+  $("kk-sn-input").addEventListener("keydown", (ev) => {
+    if (ev.key !== "Enter") return;
+    ev.preventDefault();
+    const v = ev.target.value.trim();
+    ev.target.value = "";
+    if (v) snScan([v]);
+  });
+
+  // Serial: quét cả phiếu
+  $("kk-scan").addEventListener("click", openScan);
+  $("kk-scan-input").addEventListener("keydown", (ev) => {
+    if (ev.key !== "Enter") return;
+    ev.preventDefault();
+    const v = ev.target.value.trim();
+    ev.target.value = "";
+    if (v) scanGlobal([v]);
+  });
+  $("kk-scan-paste-ok").addEventListener("click", pasteScan);
+  $("kk-scan-log").addEventListener("submit", (ev) => {
+    const f = ev.target.closest(".kk-scan-assign");
+    if (!f) return;
+    ev.preventDefault();
+    assignUnknown(f);
+  });
 
   // Lọc
   $("kk-tiles").addEventListener("click", (ev) => {
@@ -1562,6 +2152,8 @@ function bind() {
     if (s) settle(Number(s.dataset.kkSettle), true);
     const u = ev.target.closest("[data-kk-unsettle]");
     if (u) settle(Number(u.dataset.kkUnsettle), false);
+    const sn = ev.target.closest("[data-kk-sn]");
+    if (sn) openSn(Number(sn.dataset.kkSn));
   });
 
   // Thêm mã
