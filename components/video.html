@@ -1,4 +1,13 @@
-<div class="vd-page">
+<!-- Dựng tay (cắt ghép tự do) | Mẫu video | Làm theo mẫu (src/js/video-auto.js) -->
+<div class="vd-tabs" id="vd-tabs" role="tablist">
+  <button type="button" data-tab="tay" class="active"><i class="fa-solid fa-scissors"></i> Dựng tay</button>
+  <button type="button" data-tab="mau"><i class="fa-solid fa-swatchbook"></i> Mẫu video</button>
+  <button type="button" data-tab="duan"><i class="fa-solid fa-wand-magic-sparkles"></i> Làm theo mẫu</button>
+  <span class="vd-spacer"></span>
+  <span class="vd-tabs-hint" id="vd-tabs-hint"></span>
+</div>
+
+<div class="vd-page" data-pane="tay">
   <div class="vd-missing" id="vd-missing" hidden>
     <i class="fa-solid fa-triangle-exclamation"></i>
     <div><b>Máy chủ chưa có FFmpeg (công cụ dựng video).</b> Trên máy chủ, mở PowerShell trong thư mục phần mềm và chạy
@@ -200,6 +209,176 @@
     </div>
   </aside>
 </div>
+
+<!-- ============ MẪU VIDEO: danh sách cảnh cần quay, chữ, khung hình ============ -->
+<div class="vda" data-pane="mau" hidden>
+  <aside class="vda-list">
+    <div class="vda-list-head">
+      <b><i class="fa-solid fa-swatchbook"></i> Mẫu video</b>
+      <span class="vd-spacer"></span>
+      <button type="button" class="qp-btn qp-btn-sm qp-btn-primary" id="vt-new"><i class="fa-solid fa-plus"></i> Mẫu mới</button>
+    </div>
+    <button type="button" class="vt-ai-btn" id="vt-ai" title="Đưa video của đơn vị khác lên, AI xem và tự chia thành các cảnh cần quay">
+      <i class="fa-solid fa-wand-magic-sparkles"></i><span><b>AI dựng mẫu từ video mẫu</b><small>Đưa video của đơn vị khác lên, AI chia cảnh giúp</small></span>
+    </button>
+    <button type="button" class="vt-ai-job" id="vt-ai-job" hidden></button>
+    <div class="vda-items" id="vt-items"></div>
+  </aside>
+  <section class="vda-main">
+    <div class="vda-empty" id="vt-empty">
+      <i class="fa-solid fa-swatchbook"></i>
+      <p><b>Mẫu</b> = danh sách các cảnh cần quay (nội dung, góc máy, dài bao lâu, chữ gì).<br />
+        Tạo 1 lần, lần sau chỉ cần chọn mẫu rồi đưa clip lên từng cảnh.</p>
+      <div class="vda-empty-act">
+        <button type="button" class="qp-btn qp-btn-primary" id="vt-ai2"><i class="fa-solid fa-wand-magic-sparkles"></i> AI dựng mẫu từ video mẫu</button>
+        <button type="button" class="qp-btn qp-btn-ghost" id="vt-new2"><i class="fa-solid fa-plus"></i> Tự tạo mẫu</button>
+      </div>
+    </div>
+    <div class="vt-editor" id="vt-editor" hidden>
+      <div class="vda-head">
+        <input type="text" class="vda-title" id="vt-name" maxlength="150" placeholder="Tên mẫu, vd: Review chuột kiểu kênh X" />
+        <span class="vda-dirty" id="vt-dirty" hidden>Chưa lưu</span>
+        <span class="vd-spacer"></span>
+        <button type="button" class="qp-btn qp-btn-sm qp-btn-ghost" id="vt-script" title="Danh sách cảnh cần quay, in ra mang theo khi quay"><i class="fa-solid fa-list-check"></i> Kịch bản quay</button>
+        <button type="button" class="vd-ib" id="vt-copy" title="Nhân bản mẫu"><i class="fa-regular fa-copy"></i></button>
+        <button type="button" class="vd-ib danger" id="vt-del" title="Xóa mẫu"><i class="fa-regular fa-trash-can"></i></button>
+        <button type="button" class="qp-btn qp-btn-sm qp-btn-soft" id="vt-use"><i class="fa-solid fa-wand-magic-sparkles"></i> Làm video theo mẫu</button>
+        <button type="button" class="qp-btn qp-btn-sm qp-btn-primary" id="vt-save"><i class="fa-solid fa-floppy-disk"></i> Lưu mẫu</button>
+      </div>
+      <div class="vda-body">
+        <div class="vt-sample" id="vt-sample" hidden></div>
+        <div class="vt-meta">
+          <label class="vd-field vt-note">Ghi chú (mẫu lấy theo video của ai, dùng khi nào)
+            <input type="text" id="vt-note" maxlength="500" placeholder="vd: Theo video review của kênh X, dùng cho chuột / bàn phím" />
+          </label>
+          <div class="vt-set">
+            <div class="vd-field">Khung hình
+              <div class="vda-seg" id="vt-aspect">
+                <button type="button" data-v="9:16">9:16</button><button type="button" data-v="16:9">16:9</button>
+                <button type="button" data-v="1:1">1:1</button><button type="button" data-v="4:5">4:5</button>
+              </div>
+            </div>
+            <label class="vd-field">Clip khác khung
+              <select id="vt-fit"><option value="blur">Nền mờ</option><option value="pad">Viền đen</option><option value="crop">Cắt cho đầy</option></select>
+            </label>
+            <label class="vd-field">Logo
+              <select id="vt-logo"><option value="">Không</option><option value="tr">Phải trên</option><option value="tl">Trái trên</option><option value="br">Phải dưới</option><option value="bl">Trái dưới</option></select>
+            </label>
+            <label class="vd-field">Nhạc nền
+              <select id="vt-music"><option value="">— Không —</option></select>
+            </label>
+            <label class="vd-field">Kiểu nhạc (ghi nhớ)
+              <input type="text" id="vt-mood" maxlength="200" placeholder="vd: sôi động, nhịp nhanh" />
+            </label>
+            <label class="vd-field">Chất lượng
+              <select id="vt-quality"><option value="1080">1080p</option><option value="720">720p</option></select>
+            </label>
+            <label class="vd-field">Chuyển cảnh
+              <span class="vda-pair"><select id="vt-trans"></select><select id="vt-trans-dur" title="Tốc độ chuyển cảnh"></select></span>
+            </label>
+            <div class="vd-field">Xuất thêm khung <span class="vda-more" id="vt-more"></span></div>
+            <label class="vd-check vt-fade"><input type="checkbox" id="vt-fade" /> Hiện dần / tối dần</label>
+          </div>
+        </div>
+        <div class="vt-vars" id="vt-vars"></div>
+        <div class="vt-slots" id="vt-slots"></div>
+        <button type="button" class="vda-add" id="vt-add-slot"><i class="fa-solid fa-plus"></i> Thêm cảnh</button>
+      </div>
+      <div class="vda-foot" id="vt-foot"></div>
+    </div>
+  </section>
+</div>
+
+<!-- ============ LÀM THEO MẪU: dự án = mẫu + clip của từng cảnh ============ -->
+<div class="vda" data-pane="duan" hidden>
+  <aside class="vda-list">
+    <div class="vda-list-head">
+      <b><i class="fa-solid fa-wand-magic-sparkles"></i> Dự án</b>
+      <span class="vd-spacer"></span>
+      <button type="button" class="qp-btn qp-btn-sm qp-btn-primary" id="vp-new"><i class="fa-solid fa-plus"></i> Dự án mới</button>
+    </div>
+    <div class="vda-items" id="vp-items"></div>
+  </aside>
+  <section class="vda-main">
+    <div class="vda-empty" id="vp-empty">
+      <i class="fa-solid fa-wand-magic-sparkles"></i>
+      <p>Chọn mẫu → đưa clip lên từng cảnh → xem từng cảnh, cảnh nào chưa ưng thì sửa riêng cảnh đó → xuất video.</p>
+      <button type="button" class="qp-btn qp-btn-primary" id="vp-new2"><i class="fa-solid fa-plus"></i> Làm video mới theo mẫu</button>
+    </div>
+    <div class="vp-view" id="vp-view" hidden>
+      <div class="vda-head">
+        <input type="text" class="vda-title" id="vp-name" maxlength="150" />
+        <span class="vda-sub" id="vp-sub"></span>
+        <span class="vd-spacer"></span>
+        <button type="button" class="vd-ib danger" id="vp-del" title="Xóa dự án (giữ video đã xuất)"><i class="fa-regular fa-trash-can"></i></button>
+        <button type="button" class="qp-btn qp-btn-sm vp-ai-btn" id="vp-ai" title="Đưa các clip đã quay lên, AI chọn đoạn đẹp xếp vào từng cảnh"><i class="fa-solid fa-wand-magic-sparkles"></i> AI xếp clip</button>
+        <button type="button" class="qp-btn qp-btn-sm qp-btn-soft" id="vp-draft" title="Nối các bản xem trước thành 1 video để xem cả mạch (vài giây)"><i class="fa-solid fa-play"></i> Xem nháp cả video</button>
+        <button type="button" class="qp-btn qp-btn-sm qp-btn-primary" id="vp-export"><i class="fa-solid fa-file-export"></i> Xuất bản cuối</button>
+      </div>
+      <div class="vp-bar" id="vp-bar" hidden></div>
+      <button type="button" class="vt-ai-job vp-ai-job" id="vp-ai-job" hidden></button>
+      <div class="vda-body">
+        <div class="vp-top">
+          <div class="vp-vars" id="vp-vars"></div>
+          <details class="vp-settings" id="vp-settings">
+            <summary><i class="fa-solid fa-sliders"></i> Khung hình, chuyển cảnh, logo, nhạc nền… <span class="vda-sub" id="vp-set-sum"></span></summary>
+            <div class="vt-set">
+              <div class="vd-field">Khung hình
+                <div class="vda-seg" id="vp-aspect">
+                  <button type="button" data-v="9:16">9:16</button><button type="button" data-v="16:9">16:9</button>
+                  <button type="button" data-v="1:1">1:1</button><button type="button" data-v="4:5">4:5</button>
+                </div>
+              </div>
+              <label class="vd-field">Clip khác khung
+                <select id="vp-fit"><option value="blur">Nền mờ</option><option value="pad">Viền đen</option><option value="crop">Cắt cho đầy</option></select>
+              </label>
+              <label class="vd-field">Logo
+                <select id="vp-logo"><option value="">Không</option><option value="tr">Phải trên</option><option value="tl">Trái trên</option><option value="br">Phải dưới</option><option value="bl">Trái dưới</option></select>
+              </label>
+              <label class="vd-field">Nhạc nền
+                <select id="vp-music"><option value="">— Không —</option></select>
+              </label>
+              <label class="vd-field vd-vol">Âm lượng nhạc <b id="vp-mvol-v">35%</b>
+                <input type="range" id="vp-mvol" min="0" max="200" step="5" />
+              </label>
+              <label class="vd-field">Chất lượng
+                <select id="vp-quality"><option value="1080">1080p</option><option value="720">720p</option></select>
+              </label>
+              <label class="vd-field">Chuyển cảnh
+                <span class="vda-pair"><select id="vp-trans"></select><select id="vp-trans-dur" title="Tốc độ chuyển cảnh"></select></span>
+              </label>
+              <div class="vd-field">Xuất thêm khung <span class="vda-more" id="vp-more"></span></div>
+              <label class="vd-check"><input type="checkbox" id="vp-keep" /> Giữ tiếng gốc</label>
+              <label class="vd-check"><input type="checkbox" id="vp-fade" /> Hiện dần / tối dần</label>
+            </div>
+          </details>
+        </div>
+        <div class="vp-slots" id="vp-slots"></div>
+        <button type="button" class="vda-add" id="vp-add-slot"><i class="fa-solid fa-plus"></i> Thêm cảnh</button>
+      </div>
+    </div>
+  </section>
+  <input type="file" id="vp-file" accept="video/*,.mkv,.mts,.m2ts" hidden />
+</div>
+
+<!-- Hộp thoại chung của Mẫu / Làm theo mẫu -->
+<div class="vda-modal" id="vda-modal" aria-hidden="true">
+  <div class="vda-modal-box" id="vda-modal-box">
+    <div class="vd-modal-head">
+      <b id="vda-modal-title"></b>
+      <span class="vd-spacer"></span>
+      <span id="vda-modal-tools"></span>
+      <button type="button" class="vd-x" id="vda-modal-close" title="Đóng (Esc)"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="vda-modal-body" id="vda-modal-body"></div>
+    <div class="vda-modal-foot" id="vda-modal-foot"></div>
+  </div>
+</div>
+
+<datalist id="vt-shots">
+  <option value="Cận"></option><option value="Cận tay cầm"></option><option value="Trung"></option><option value="Toàn"></option>
+  <option value="Từ trên xuống"></option><option value="Góc thấp"></option><option value="Quay màn hình"></option><option value="Mặt người nói"></option>
+</datalist>
 
 <!-- Xem video đã xuất -->
 <div class="vd-modal" id="vd-modal" aria-hidden="true">

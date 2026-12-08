@@ -15,6 +15,7 @@ import {
   uploadVideoFiles,
   videoUrl,
 } from "./api/video.js";
+import { initVideoAuto, refreshVideoAuto } from "./video-auto.js";
 
 const $ = (id) => document.getElementById(id);
 const LS_KEY = "qv_video_project";
@@ -897,6 +898,7 @@ function bind() {
 
   document.addEventListener("keydown", (e) => {
     if (!$("page-video")?.classList.contains("active")) return;
+    if (document.querySelector(".vd-page")?.hidden) return; // đang ở thẻ Mẫu / Làm theo mẫu
     if (e.key === "Escape") return closeViewer();
     if (e.target.closest("input, textarea, select, [contenteditable]") || e.ctrlKey || e.altKey || e.metaKey) return;
     if (e.code === "Space") {
@@ -921,11 +923,13 @@ export async function loadVideoHTML() {
   renderSettings();
   renderSeq();
   ready = true;
+  initVideoAuto();
 }
 
-/** Mở trang: kiểm tra máy chủ + nạp lại thư viện */
+/** Mở trang: kiểm tra máy chủ + nạp lại thư viện (cả 2 thẻ Mẫu video / Làm theo mẫu) */
 export async function refreshVideoPage() {
   if (!ready) return;
+  refreshVideoAuto();
   if (!(await refreshStatus())) return;
   await loadLib();
   renderSettings();
