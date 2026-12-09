@@ -385,7 +385,7 @@ i.vp-pick-tick { display: none; position: absolute; top: 4px; right: 4px; color:
 /* hiệu ứng: chuyển cảnh, xuất thêm khung, chuyển động của cảnh */
 .vda-pair { display: flex; gap: 6px; }
 .vda-pair select:first-child { flex: 1; min-width: 0; }
-.vda-pair select:last-child { width: 84px; flex: none; }
+.vda-pair select:last-child { width: 76px; flex: none; }
 .vda-pair select:disabled { opacity: .5; }
 .vda-more { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 6px 0 2px; }
 .vda-more .vd-check { padding-bottom: 0; font-weight: 500; }

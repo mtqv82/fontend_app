@@ -26,7 +26,7 @@ const BG = [["brand", "Nền xanh"], ["dark", "Nền tối"], ["light", "Nền t
 // Hiệu ứng: chữ hiện, chuyển động chậm của cảnh, chuyển cảnh (máy chủ dựng bằng FFmpeg)
 const ANIM = [["", "Hiện ngay"], ["fade", "Hiện dần"], ["up", "Trượt lên"]];
 const MOTION = [["", "Đứng yên"], ["in", "Zoom vào chậm"], ["out", "Zoom ra chậm"], ["left", "Lia sang trái"], ["right", "Lia sang phải"]];
-const TRANS = [["none", "Cắt thẳng"], ["fade", "Mờ chồng"], ["black", "Qua đen"], ["white", "Chớp trắng"], ["slide", "Lướt ngang"], ["up", "Lướt lên"], ["zoom", "Phóng to"], ["mix", "Đổi nhiều kiểu"]];
+const TRANS = [["none", "Cắt thẳng"], ["fade", "Mờ chồng"], ["black", "Qua đen"], ["white", "Chớp trắng"], ["slide", "Lướt ngang"], ["up", "Lướt lên"], ["zoom", "Phóng to"], ["mix", "Nhiều kiểu"]];
 const TRANS_DUR = [["0.25", "Nhanh"], ["0.4", "Vừa"], ["0.7", "Chậm"]];
 const COLORS = ["#ffffff", "#ffd400", "#111827", "#ef4444", "#22c55e", "#38bdf8"];
 const CORNERS = { tr: "phải trên", tl: "trái trên", br: "phải dưới", bl: "trái dưới" };
