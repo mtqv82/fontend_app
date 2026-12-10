@@ -6,6 +6,11 @@ const fmtDT = (d) => {
   const dt = new Date(d);
   return isNaN(dt) ? "" : `${p2(dt.getDate())}/${p2(dt.getMonth() + 1)}/${dt.getFullYear()} ${p2(dt.getHours())}:${p2(dt.getMinutes())}`;
 };
+// Giá trị cho ô chọn ngày giờ (datetime-local): "YYYY-MM-DDTHH:mm" theo giờ máy
+const isoLocal = (d) => {
+  const dt = new Date(d);
+  return isNaN(dt) ? "" : `${dt.getFullYear()}-${p2(dt.getMonth() + 1)}-${p2(dt.getDate())}T${p2(dt.getHours())}:${p2(dt.getMinutes())}`;
+};
 
 /** Gộp các dòng (mỗi dòng = 1 món) thành danh sách hóa đơn */
 export function groupInvoices(rows) {
@@ -119,7 +124,7 @@ function rowHtml(inv) {
   return `<tr data-inv="${inv.id}" class="${inv.debt > 0 ? "has-debt" : ""}">
     <td>
       <div class="qp-inv-no">#${inv.id}</div>
-      <div class="qp-inv-date">${fmtDT(inv.created_at)}</div>
+      <div class="qp-inv-date" title="Nhấp đúp để sửa ngày">${ed(inv.id, "created_at", isoLocal(inv.created_at), fmtDT(inv.created_at))}</div>
       ${methodBadge(inv)}
     </td>
     <td class="qp-cus-cell">

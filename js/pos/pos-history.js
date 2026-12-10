@@ -118,13 +118,21 @@ export function initPosHistory() {
     if (!cell || cell.querySelector(".edit-input-inline")) return;
     const old = cell.dataset.val || "";
     const display = cell.querySelector(".cell-content");
+    const isDate = cell.dataset.field === "created_at";
     const input = document.createElement("input");
+    if (isDate) {
+      // Ô chọn ngày giờ, không cho chọn ngày tương lai
+      input.type = "datetime-local";
+      const n = new Date();
+      const p = (x) => String(x).padStart(2, "0");
+      input.max = `${n.getFullYear()}-${p(n.getMonth() + 1)}-${p(n.getDate())}T${p(n.getHours())}:${p(n.getMinutes())}`;
+    }
     input.value = old;
     input.className = "edit-input-inline qp-inline-input";
     display.style.display = "none";
     cell.appendChild(input);
     input.focus();
-    input.select();
+    if (!isDate) input.select();
 
     let done = false;
     const finish = async (save) => {
@@ -133,8 +141,8 @@ export function initPosHistory() {
       const v = input.value.trim();
       input.remove();
       display.style.display = "";
-      if (!save || v === old) return;
-      display.innerHTML = escapeHtml(v) || "—";
+      if (!save || v === old || (isDate && !v)) return;
+      if (!isDate) display.innerHTML = escapeHtml(v) || "—";
       const r = await updateInvoiceField(cell.dataset.id, cell.dataset.field, v);
       if (!r?.success) {
         showCustomAlert("Lỗi khi lưu: " + (r?.error || "không rõ"), "error");
