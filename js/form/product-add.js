@@ -114,6 +114,7 @@ function initAddProductModal() {
 
   if (btnSubmitAdd) {
     btnSubmitAdd.addEventListener("click", async () => {
+      if (btnSubmitAdd.disabled) return;
       const snRaw = document.getElementById("add-sn").value.trim();
       const snList = snRaw
         .split(/[\n,]+/)
@@ -148,7 +149,14 @@ function initAddProductModal() {
         return;
       }
 
-      const success = await addProductApi(newProduct);
+      // Khoá nút trong lúc chờ máy chủ: bấm 2 lần sẽ gửi trùng SKU -> lỗi Duplicate entry
+      btnSubmitAdd.disabled = true;
+      let success;
+      try {
+        success = await addProductApi(newProduct);
+      } finally {
+        btnSubmitAdd.disabled = false;
+      }
       if (success) {
         closeModal();
         loadAndRenderTable();
