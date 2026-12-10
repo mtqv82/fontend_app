@@ -196,7 +196,11 @@ export function applyInventoryFilters({ keepPage = false } = {}) {
     return true;
   });
   const target = norm(currentCategory);
-  const filtered = target === "all" ? base : base.filter((p) => norm(p.category) === target);
+  const filtered = target === "all" ? base.slice() : base.filter((p) => norm(p.category) === target);
+
+  // Hết hàng (tồn <= 0) xuống cuối, còn lại giữ thứ tự cũ (sort ổn định)
+  const isOut = (p) => ((Number(p.stock) || 0) <= 0 ? 1 : 0);
+  filtered.sort((a, b) => isOut(a) - isOut(b));
 
   updateCategoryCounts(base);
   const clearBtn = document.getElementById("inv-clear-filter");
