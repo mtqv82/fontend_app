@@ -326,6 +326,13 @@ select.st-input { cursor: pointer; padding-right: 8px; }
 .dv-legacy { margin-top: 10px; font-size: 13px; }
 .dv-legacy summary { cursor: pointer; color: var(--st-ink-2); font-weight: 600; }
 .dv-legacy-list { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; color: var(--st-muted); }
+.dv-https { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--st-line); border-radius: 10px; background: var(--st-soft); font-size: 13px; }
+.dv-https-head { display: flex; align-items: center; gap: 8px; color: var(--st-ink-2); }
+.dv-https-head .fa-lock { color: #059669; }
+.dv-https-info { margin-top: 4px; color: var(--st-muted); line-height: 1.6; word-break: break-all; }
+.dv-https-info code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+.dv-https-guide { line-height: 1.6; }
+.dv-code.dv-inline { display: inline-block; padding: 1px 6px; flex: none; user-select: all; }
 .dv-server { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--st-line); }
 .dv-code { font-family: ui-monospace, Consolas, monospace; font-size: 13px; background: var(--st-soft); border: 1px solid var(--st-line); border-radius: 6px; padding: 6px 10px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 760px) {

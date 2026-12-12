@@ -1,7 +1,7 @@
 // Một kết nối Socket.IO dùng chung cho cả trang.
 // Thư viện client được tải từ chính backend (/socket.io/socket.io.min.js)
 // nên luôn khớp phiên bản server và không cần Internet.
-import { BASE_URL, getAuthCredential, APP_VERSION } from "./config.js";
+import { BASE_URL, getAuthCredential, APP_VERSION, tryUpgradeHttps } from "./config.js";
 
 let socketPromise = null;
 
@@ -39,7 +39,14 @@ function loadSocketIoClient() {
 export function getSocket() {
   if (!socketPromise) {
     socketPromise = loadSocketIoClient()
-      .then((io) => io(BASE_URL, { auth: (cb) => cb({ key: getAuthCredential(), v: APP_VERSION }) }))
+      .then((io) => {
+        const socket = io(BASE_URL, { auth: (cb) => cb({ key: getAuthCredential(), v: APP_VERSION }) });
+        // Máy chủ bật "chỉ HTTPS" mà máy này còn http -> chuyển sang https
+        socket.on("connect_error", (err) => {
+          if (err?.message === "https_required") tryUpgradeHttps({ force: true });
+        });
+        return socket;
+      })
       .catch((err) => {
         console.error("[Socket]", err.message);
         socketPromise = null; // cho phép thử lại lần sau

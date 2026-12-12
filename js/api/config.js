@@ -50,6 +50,37 @@ export const BASE_URL = IS_SERVED_BY_BACKEND
 // 2. URL gọi dữ liệu
 export const API_URL = `${BASE_URL}/api`;
 
+// ================== HTTPS NỘI BỘ ==================
+// Máy chủ nghe cả http và https trên cùng cổng. App máy tính (file://) đang dùng http:// thì thử https://
+// cùng địa chỉ: được thì lưu lại + tải lại trang (từ đó mọi dữ liệu đi qua kênh mã hóa).
+// Chứng chỉ tự ký được main.js ghi nhớ lần đầu (giống SSH). Mỗi phiên thử tối đa 1 lần (trừ khi máy chủ đòi).
+export const IS_HTTPS = BASE_URL.startsWith("https://");
+const HTTPS_TRY_KEY = "qv_https_try";
+export async function tryUpgradeHttps({ force = false } = {}) {
+  if (IS_SERVED_BY_BACKEND || IS_HTTPS || window.location.protocol !== "file:") return false;
+  try {
+    const last = Number(sessionStorage.getItem(HTTPS_TRY_KEY) || 0);
+    if (last && (!force || Date.now() - last < 15000)) return false;
+    sessionStorage.setItem(HTTPS_TRY_KEY, String(Date.now()));
+  } catch { /* không có sessionStorage */ }
+  const target = BASE_URL.replace(/^http:/, "https:");
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 4000);
+  try {
+    const r = await fetch(`${target}/api/auth/info`, { signal: ctl.signal, cache: "no-store" });
+    // Có phản hồi (kể cả 403 vì máy này không phải máy chủ) = kênh https chạy được
+    if (r.status >= 500) return false;
+    saveServerUrl(target);
+    window.location.reload();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+if (!IS_HTTPS && window.location.protocol === "file:") setTimeout(() => tryUpgradeHttps(), 300);
+
 // ================== XÁC THỰC ==================
 // PC: mã kết nối (pc_key) nhập trong Cài đặt. Mobile: token nhận được sau khi nhập PIN.
 // Máy chủ (127.0.0.1) không cần mã.
@@ -136,7 +167,7 @@ async function askDuplicate(d) {
 
 // KHÔNG GHI ĐÈ ÂM THẦM (backend/middlewares/stale-guard.js): nhớ updated_at của từng đơn lúc tải về,
 // khi lưu (PUT /api/<loại>/<id>) gửi kèm X-QV-Base. Máy khác đã sửa trước -> máy chủ trả 409 STALE -> hỏi có lưu đè không.
-const LOCKABLE = /^\/api\/(products|quotations|services|repairs|cashbook)(?:\/(\d+))?(\/[^?]*)?(?:\?|$)/;
+const LOCKABLE = /^\/api\/(products|quotations|services|repairs|cashbook|warranties)(?:\/(\d+))?(\/[^?]*)?(?:\?|$)/;
 const versions = new Map(); // "loại:id" -> updated_at
 function rememberVersions(seg, data, depth = 0) {
   if (!data || typeof data !== "object" || depth > 3) return;
@@ -203,6 +234,8 @@ if (!window.__qvFetchPatched) {
     if (toServer && res.status === 403) {
       res.clone().json().then((d) => {
         if (/^DEVICE_/.test(d?.code || "")) window.dispatchEvent(new CustomEvent("qv-device-state", { detail: d.code }));
+        // Máy chủ bật "chỉ HTTPS" mà máy này còn http -> chuyển sang https ngay
+        if (d?.code === "HTTPS_REQUIRED") tryUpgradeHttps({ force: true });
       }).catch(() => {});
     }
     // Nhớ phiên bản đơn: tải về (GET) hoặc vừa lưu xong. Ghi thành công mà không trả về đơn -> quên (lần sau không kiểm tra)

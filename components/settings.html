@@ -405,6 +405,22 @@
           <div class="dv-legacy-list" id="dv-legacy-list"></div>
         </details>
 
+        <div class="dv-https" id="dv-https" hidden>
+          <div class="dv-https-head"><i class="fa-solid fa-lock"></i> <b>Kết nối mã hóa (HTTPS)</b> <span class="dv-tag" id="dv-https-state"></span></div>
+          <div class="dv-https-info" id="dv-https-info"></div>
+          <details class="dv-legacy">
+            <summary>Cài chứng chỉ cho điện thoại (1 lần mỗi máy)</summary>
+            <div class="dv-legacy-list dv-https-guide">
+              <div>1. Điện thoại vào mạng wifi của cửa hàng, mở trình duyệt gõ: <code class="dv-code dv-inline" id="dv-ca-url">—</code></div>
+              <div>2. <b>Android</b>: Cài đặt → Bảo mật → Mã hóa &amp; thông tin xác thực → Cài chứng chỉ → <i>Chứng chỉ CA</i> → chọn file vừa tải.</div>
+              <div>&nbsp;&nbsp;&nbsp;<b>iPhone</b>: Cài đặt → Đã tải về hồ sơ → Cài đặt; rồi Cài đặt chung → Giới thiệu → Cài đặt tin cậy chứng nhận → bật “Quoc Vuong PC - Goc noi bo”.</div>
+              <div>3. Mở app trên điện thoại bằng <b id="dv-https-url">https://…</b> (thay cho http://).</div>
+              <div>Kiểm tra dấu vân tay trên điện thoại trùng với dòng ở trên (bắt đầu bằng <b id="dv-fp-short">—</b>).</div>
+              <div>Máy tính dùng phần mềm thì không cần cài: tự chuyển sang HTTPS và tự nhớ chứng chỉ.</div>
+            </div>
+          </details>
+        </div>
+
         <div class="dv-server" id="dv-server" hidden>
           <div class="st-grid">
             <div class="st-field">
@@ -423,7 +439,16 @@
                 <option value="1">Vẫn cho dùng (trong lúc cập nhật dần các máy)</option>
                 <option value="0">Không cho (mọi máy phải có mã riêng)</option>
               </select>
-              <small class="st-help">Khi mọi máy đã hiện trong danh sách trên (đã có mã riêng) thì chọn "Không cho" rồi <b>Đổi mã</b> chung: người biết mã cũ không vào được nữa. Đổi mã / đổi PIN không làm các máy đã duyệt mất kết nối.</small>
+              <small class="st-help" id="dv-shared-help">Khi mọi máy đã hiện trong danh sách trên (đã có mã riêng) thì chọn "Không cho" rồi <b>Đổi mã</b> chung: người biết mã cũ không vào được nữa. Đổi mã / đổi PIN không làm các máy đã duyệt mất kết nối.</small>
+            </div>
+          </div>
+            <div class="st-field st-span-2" id="dv-https-only-field" hidden>
+              <label for="dv-https-only">Chỉ cho kết nối mã hóa (HTTPS)</label>
+              <select id="dv-https-only" class="st-input">
+                <option value="0">Cho cả http và https (trong lúc chuyển dần các máy)</option>
+                <option value="1">Chỉ https – máy còn http bị từ chối</option>
+              </select>
+              <small class="st-help" id="dv-https-only-help">Chỉ bật khi mọi máy trong danh sách đều hiện <b>🔒 Mã hóa</b> (máy tính cài bản mới, điện thoại đã cài chứng chỉ). Chính máy chủ luôn vào được.</small>
             </div>
           </div>
         </div>

@@ -3,7 +3,7 @@
 // - Cột phiên bản: máy nào chưa cập nhật phần mềm.
 // - Trên máy chủ: mã kết nối chung, PIN điện thoại (đổi được), cho / không cho máy cũ dùng mã chung.
 // - Có máy mới xin kết nối: báo ngay trên mọi máy đang mở app.
-import { API_URL } from "./api/config.js";
+import { API_URL, BASE_URL } from "./api/config.js";
 import { onSocketEvents } from "./api/socket.js";
 import { showConfirm } from "./alert.js";
 import { escapeHtml } from "./utils/utils.js";
@@ -54,6 +54,44 @@ function versionTag(d) {
   return `<span class="dv-tag warn" title="Máy chủ: ${e(state.latest_version || "?")} · Máy này: ${e(d.app_version)}">Bản cũ – cần cập nhật</span>`;
 }
 
+/** 🔒 / http của từng máy (lần gọi gần nhất từ lúc máy chủ chạy) */
+function secureTag(x) {
+  if (!state.https?.enabled || x.secure === null || x.secure === undefined) return "";
+  return x.secure
+    ? `<span class="dv-tag ok" title="Máy này đang kết nối có mã hóa">🔒 Mã hóa</span>`
+    : `<span class="dv-tag warn" title="Máy này còn kết nối http (chưa mã hóa)">http</span>`;
+}
+
+function renderHttps() {
+  const h = state.https || {};
+  const box = $("dv-https");
+  box.hidden = !h.enabled && !h.error;
+  const tag = $("dv-https-state");
+  if (!h.enabled) {
+    tag.className = "dv-tag bad";
+    tag.textContent = "Không bật được";
+    $("dv-https-info").textContent = h.error ? `Lỗi tạo chứng chỉ: ${h.error}` : "";
+  } else {
+    const plain = state.devices.filter((d) => d.status === "approved" && d.secure === false).length +
+      (state.legacy || []).filter((x) => x.secure === false).length;
+    tag.className = `dv-tag ${state.https_only ? "ok" : plain ? "warn" : "ok"}`;
+    tag.textContent = state.https_only ? "Chỉ HTTPS" : plain ? `${plain} máy còn http` : "Đang bật";
+    const exp = h.not_after ? new Date(h.not_after) : null;
+    $("dv-https-info").innerHTML =
+      `Máy này: <b>${state.secure_now ? "🔒 đang mã hóa" : "http (chưa mã hóa)"}</b>` +
+      `<br>Dấu vân tay chứng chỉ gốc: <code>${e(h.fingerprint || "—")}</code>` +
+      (h.ips?.length ? `<br>Địa chỉ trong chứng chỉ: ${e(h.ips.join(", "))}` : "") +
+      (exp ? ` · hạn tới ${p2(exp.getDate())}/${p2(exp.getMonth() + 1)}/${exp.getFullYear()} (tự gia hạn)` : "");
+    const host = new URL(BASE_URL).host;
+    $("dv-ca-url").textContent = `http://${host}/ca.crt`;
+    $("dv-https-url").textContent = `https://${host}/mobile.html`;
+    $("dv-fp-short").textContent = (h.fingerprint || "—").slice(0, 11);
+  }
+  const f = $("dv-https-only-field");
+  f.hidden = !state.on_server || !h.enabled;
+  if (!f.hidden) $("dv-https-only").value = state.https_only ? "1" : "0";
+}
+
 function rowHtml(d) {
   const me = d.id === state.me;
   const status =
@@ -79,7 +117,7 @@ function rowHtml(d) {
   return `<div class="dv-row ${d.status}">
     <span class="dv-ico" title="${d.online ? "Đang mở app" : "Không mở app"}"><i class="fa-solid ${d.kind === "mobile" ? "fa-mobile-screen" : "fa-desktop"}"></i><i class="dv-dot ${d.online ? "on" : ""}"></i></span>
     <div>${name}<div class="dv-sub">${e(d.last_ip || "—")} · ${d.online ? "đang mở app" : ago(d.last_seen_at)}</div></div>
-    <div class="dv-tags">${status}${versionTag(d)}</div>
+    <div class="dv-tags">${status}${secureTag(d)}${versionTag(d)}</div>
     <div class="dv-acts">${acts.join("")}</div>
   </div>`;
 }
@@ -103,11 +141,12 @@ function render() {
   $("dv-legacy").hidden = !lg.length;
   $("dv-legacy-count").textContent = lg.length ? `(${lg.length})` : "";
   $("dv-legacy-list").innerHTML = lg
-    .map((x) => `<div><i class="fa-solid fa-desktop"></i> ${e(x.ip)} · ${ago(x.last_seen)} · cần cập nhật phần mềm để có mã riêng</div>`)
+    .map((x) => `<div><i class="fa-solid fa-desktop"></i> ${e(x.ip)} · ${ago(x.last_seen)} · cần cập nhật phần mềm để có mã riêng ${secureTag(x)}</div>`)
     .join("");
   // Trên máy chủ
   $("dv-server").hidden = !state.on_server;
   if (state.on_server) $("dv-allow-shared").value = state.allow_shared_key ? "1" : "0";
+  renderHttps();
   if (renaming) setTimeout(() => $("dv-rename-input")?.focus(), 0);
 }
 
@@ -213,6 +252,28 @@ async function setShared(on) {
   }
 }
 
+async function setHttpsOnly(on) {
+  if (on) {
+    const plain = state.devices.filter((d) => d.status === "approved" && d.secure === false);
+    const ok = await showConfirm({
+      title: "Chỉ cho kết nối mã hóa?",
+      message: (plain.length
+        ? `Còn ${plain.length} máy đang dùng http: ${plain.map((d) => d.name).slice(0, 5).join(", ")}. Các máy này sẽ không dùng được cho tới khi cài bản mới / cài chứng chỉ.\n\n`
+        : "") + "Máy chưa thấy kết nối từ lúc máy chủ khởi động cũng có thể còn http. Bật?",
+      confirmText: "Bật",
+      type: plain.length ? "danger" : undefined,
+    });
+    if (!ok) return render();
+  }
+  try {
+    await api("/devices/settings", { method: "PUT", body: { https_only: on } });
+    msg(on ? "Đã bật: chỉ nhận kết nối HTTPS." : "Đã tắt: nhận cả http và https.", "ok");
+  } catch (err) {
+    msg(err.message, "err");
+  }
+  refresh();
+}
+
 export function initDevicesSettings() {
   const card = $("st-sec-devices");
   if (!card || card.dataset.bound) return;
@@ -239,6 +300,7 @@ export function initDevicesSettings() {
   });
   card.addEventListener("change", (ev) => {
     if (ev.target.id === "dv-allow-shared") setShared(ev.target.value === "1");
+    if (ev.target.id === "dv-https-only") setHttpsOnly(ev.target.value === "1");
   });
   document.addEventListener("click", (ev) => {
     if (ev.target.closest('.menu-item[data-target="page-settings"]')) setTimeout(refresh, 50);
