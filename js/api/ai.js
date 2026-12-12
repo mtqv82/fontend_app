@@ -1,4 +1,4 @@
-import { API_URL, BASE_URL } from "./config.js";
+import { API_URL, BASE_URL, withAuth } from "./config.js";
 
 async function call(path, opts = {}) {
   const res = await fetch(`${API_URL}/ai${path}`, {
@@ -66,7 +66,7 @@ export async function uploadAiImages(blobs) {
   return data.names || [];
 }
 export const deleteAiImages = (names) => call("/images", { method: "DELETE", body: JSON.stringify({ names }) });
-export const aiImageUrl = (name) => `${BASE_URL}/uploads/ai-posts/${encodeURIComponent(name)}`;
+export const aiImageUrl = (name) => withAuth(`${BASE_URL}/uploads/ai-posts/${encodeURIComponent(name)}`);
 
 export const getFb = () => call("/fb");
 export const connectFb = (body) => call("/fb/connect", { method: "POST", body: JSON.stringify(body) });

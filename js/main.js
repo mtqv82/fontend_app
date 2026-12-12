@@ -29,6 +29,7 @@ import { loadStockCountHTML } from "./stock-count.js";
 import { loadServicesHTML } from "./services.js";
 import { loadCashbookHTML } from "./cashbook.js";
 import { initBackup } from "./backup.js";
+import { initTelegramSettings } from "./telegram-settings.js";
 
 // Máy chủ từ chối vì thiếu/sai mã kết nối -> nhắc 1 lần
 let authWarned = false;
@@ -66,6 +67,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     loadCashbookHTML(),
   ]);
   initBackup(); // thẻ Sao lưu trong Cài đặt + báo lỗi sao lưu lúc mở phần mềm
+  initTelegramSettings(); // thẻ Telegram (báo lỗi) trong Cài đặt
 
   // Bước 2: các modal gắn sự kiện vào nút nằm trong khung trang ở bước 1
   await Promise.all([

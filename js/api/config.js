@@ -70,6 +70,31 @@ export function saveAuthCredential(value) {
   else localStorage.removeItem(AUTH_KEY);
 }
 
+/** Link ảnh /uploads cho thẻ <img> (không gửi được header): gắn mã kết nối vào ?qv_auth= */
+export function withAuth(url) {
+  const cred = getAuthCredential();
+  if (!cred || !String(url).startsWith(BASE_URL)) return url;
+  return `${url}${String(url).includes("?") ? "&" : "?"}qv_auth=${encodeURIComponent(cred)}`;
+}
+
+// Câu lỗi máy chủ trả về gần nhất (vd "Mã SKU này đã bị trùng"): showCustomAlert(…, "error") tự ghép vào
+// thay cho câu chung chung "Có lỗi xảy ra…" ở những chỗ chưa hiện lỗi của máy chủ.
+let lastServerError = null; // { msg, at }
+export function takeServerError(maxAgeMs = 5000) {
+  const e = lastServerError;
+  lastServerError = null;
+  return e && Date.now() - e.at <= maxAgeMs ? e.msg : "";
+}
+async function rememberServerError(res) {
+  try {
+    const data = await res.clone().json();
+    const msg = String(data?.error || data?.message || "").trim();
+    if (msg) lastServerError = { msg, at: Date.now() };
+  } catch {
+    /* không phải JSON */
+  }
+}
+
 // Tự gắn header xác thực cho mọi request gửi tới máy chủ, không phải sửa từng file API.
 // Khi máy chủ trả 401 -> phát sự kiện "qv-auth-required" để giao diện hỏi mã.
 if (!window.__qvFetchPatched) {
@@ -89,10 +114,19 @@ if (!window.__qvFetchPatched) {
         init = { ...init, headers };
       }
     }
-    const res = await nativeFetch(input, init);
+    let res;
+    try {
+      res = await nativeFetch(input, init);
+    } catch (err) {
+      if (toServer) lastServerError = { msg: "Không kết nối được máy chủ.", at: Date.now() };
+      throw err;
+    }
     if (toServer && res.status === 401 && !url.includes("/api/auth/")) {
       window.dispatchEvent(new CustomEvent("qv-auth-required"));
     }
+    if (toServer && res.status >= 400 && res.status !== 401) await rememberServerError(res);
+    // Thao tác ghi thành công -> lỗi cũ không còn liên quan
+    else if (toServer && res.ok && (init.method || "GET").toUpperCase() !== "GET") lastServerError = null;
     return res;
   };
 }

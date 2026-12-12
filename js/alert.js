@@ -1,4 +1,5 @@
 import { escapeHtml } from "./utils/utils.js";
+import { takeServerError } from "./api/config.js";
 
 export function showCustomAlert(
   message,
@@ -6,6 +7,13 @@ export function showCustomAlert(
   title = "Thông báo",
 ) {
   const container = document.getElementById("custom-alert-container");
+
+  // Báo lỗi chung chung ("Có lỗi xảy ra…") ngay sau khi máy chủ trả lỗi -> ghép câu lỗi thật của máy chủ vào
+  if (type === "error") {
+    const srv = takeServerError();
+    message = String(message ?? "");
+    if (srv && !message.includes(srv)) message = `${message.replace(/[\s!.:]+$/, "")}: ${srv}`;
+  }
 
   let iconClass = "fa-circle-exclamation warning";
   if (type === "success") iconClass = "fa-circle-check success";
@@ -35,7 +43,7 @@ export function showCustomAlert(
         container.innerHTML = "";
       }, 400);
     }
-  }, 3000);
+  }, type === "error" ? 5000 : 3000);
 }
 
 /**

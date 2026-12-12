@@ -1,4 +1,4 @@
-import { BASE_URL } from "../api/config.js";
+import { BASE_URL, withAuth } from "../api/config.js";
 
 export let allWarranties = [];
 
@@ -18,7 +18,7 @@ export function parseImageList(imageUrls) {
 }
 
 export const imageSrc = (img) =>
-  String(img).startsWith("http") ? img : `${BASE_URL}/uploads/warranties/${img}`;
+  withAuth(String(img).startsWith("http") ? img : `${BASE_URL}/uploads/warranties/${img}`);
 
 export const STATUSES = [
   "Mới tiếp nhận",

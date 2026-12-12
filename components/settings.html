@@ -20,6 +20,7 @@
         <a href="#st-sec-lock"><i class="fa-solid fa-lock"></i> Mật khẩu</a>
         <a href="#st-sec-cost"><i class="fa-solid fa-eye-low-vision"></i> Giá vốn</a>
         <a href="#st-sec-backup"><i class="fa-solid fa-database"></i> Sao lưu</a>
+        <a href="#st-sec-telegram"><i class="fa-brands fa-telegram"></i> Telegram</a>
         <a href="#server-conn-box" id="st-nav-server" hidden><i class="fa-solid fa-network-wired"></i> Kết nối</a>
       </nav>
       </div>
@@ -321,6 +322,53 @@
           <div class="bk-list" id="bk-list"></div>
           <small class="st-help bk-restore-help" id="bk-restore-help"></small>
         </details>
+      </section>
+
+      <!-- TELEGRAM: BÁO LỖI (js/telegram-settings.js, lưu riêng, không dùng nút "Lưu cấu hình") -->
+      <section class="st-card" id="st-sec-telegram">
+        <header class="st-card-head">
+          <span class="st-ico blue"><i class="fa-brands fa-telegram"></i></span>
+          <div>
+            <h3>Telegram – báo lỗi <span class="st-badge" id="tg-state"></span></h3>
+            <p>Máy chủ báo lỗi (thêm sản phẩm trùng mã, thanh toán lỗi, sao lưu lỗi, máy chủ sập...) thì gửi chi tiết vào nhóm Telegram, không phải mở log trên máy chủ. Lỗi lặp lại trong 5 phút chỉ gửi 1 tin.</p>
+          </div>
+        </header>
+
+        <div class="st-grid">
+          <div class="st-field st-span-2">
+            <label for="set-tg-token">Token bot <span class="st-opt" id="tg-token-now"></span></label>
+            <input type="password" id="set-tg-token" class="st-input mono" spellcheck="false" autocomplete="off" placeholder="123456789:AAH... (để trống = giữ token đang dùng)" />
+            <small class="st-help">Nhắn <b>@BotFather</b> trên Telegram → <b>/newbot</b> → đặt tên → dán token nhận được vào đây. Rồi thêm bot vào nhóm và nhắn 1 tin bất kỳ trong nhóm.</small>
+          </div>
+          <div class="st-field st-span-2">
+            <label for="set-tg-chat">Gửi vào (chat ID)</label>
+            <div class="bk-dir-row">
+              <input type="text" id="set-tg-chat" class="st-input mono" spellcheck="false" placeholder="vd -1001234567890" />
+              <button type="button" id="tg-detect" class="qp-btn qp-btn-ghost" title="Tìm nhóm / người vừa nhắn cho bot"><i class="fa-solid fa-magnifying-glass"></i> Tìm</button>
+            </div>
+            <div class="bk-drives" id="tg-chats" hidden></div>
+          </div>
+          <div class="st-field">
+            <label for="set-tg-enabled">Gửi báo lỗi</label>
+            <select id="set-tg-enabled" class="st-input">
+              <option value="1">Bật</option>
+              <option value="0">Tắt</option>
+            </select>
+          </div>
+          <div class="st-field">
+            <label for="set-tg-4xx">Lỗi nhẹ (nhập sai, trùng mã...)</label>
+            <select id="set-tg-4xx" class="st-input">
+              <option value="1">Gửi</option>
+              <option value="0">Không gửi (chỉ gửi lỗi máy chủ)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="st-lock-actions">
+          <span class="st-lock-msg" id="tg-msg" role="status"></span>
+          <button type="button" id="tg-test" class="qp-btn qp-btn-ghost"><i class="fa-solid fa-paper-plane"></i> Gửi thử</button>
+          <button type="button" id="tg-save" class="qp-btn qp-btn-soft"><i class="fa-solid fa-floppy-disk"></i> Lưu</button>
+        </div>
       </section>
 
       <!-- 5. KẾT NỐI MÁY CHỦ (chỉ hiện trên PC không phải máy chủ) -->
