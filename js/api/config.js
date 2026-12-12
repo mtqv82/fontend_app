@@ -70,6 +70,30 @@ export function saveAuthCredential(value) {
   else localStorage.removeItem(AUTH_KEY);
 }
 
+// ================== MÃ RIÊNG TỪNG MÁY (xem js/api/device.js) ==================
+export const VERSION_HEADER = "X-QV-Version";
+const DEVICE_KEY = "qv_device";
+/** Mã riêng của máy dạng "d1." + 64 ký tự; mã chung (pc_key) thì không */
+export const isDeviceToken = (v) => /^d1\.[0-9a-f]{64}$/.test(String(v || ""));
+/** Phiên bản giao diện máy này (main.js tính rồi gửi qua ?v=), tên máy (?host=) */
+const query = new URLSearchParams(window.location.search);
+export const APP_VERSION = /^[0-9a-f]{6,20}$/.test(query.get("v") || "") ? query.get("v") : "";
+export const HOST_NAME = (query.get("host") || "").slice(0, 60);
+
+/** { uid, token } của máy này, null nếu chưa có */
+export function getDevice() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DEVICE_KEY) || "null");
+    return d?.uid && isDeviceToken(d.token) ? d : null;
+  } catch {
+    return null;
+  }
+}
+export function saveDevice(d) {
+  if (d) localStorage.setItem(DEVICE_KEY, JSON.stringify({ uid: d.uid, token: d.token }));
+  else localStorage.removeItem(DEVICE_KEY);
+}
+
 /** Link ảnh /uploads cho thẻ <img> (không gửi được header): gắn mã kết nối vào ?qv_auth= */
 export function withAuth(url) {
   const cred = getAuthCredential();
@@ -105,12 +129,13 @@ if (!window.__qvFetchPatched) {
     const toServer = url.startsWith(`${BASE_URL}/api`);
     if (toServer) {
       const cred = getAuthCredential();
-      if (cred) {
+      if (cred || APP_VERSION) {
         const headers = new Headers(
           init.headers ||
             (input instanceof Request ? input.headers : undefined),
         );
-        if (!headers.has(AUTH_HEADER)) headers.set(AUTH_HEADER, cred);
+        if (cred && !headers.has(AUTH_HEADER)) headers.set(AUTH_HEADER, cred);
+        if (APP_VERSION) headers.set(VERSION_HEADER, APP_VERSION);
         init = { ...init, headers };
       }
     }
@@ -125,6 +150,12 @@ if (!window.__qvFetchPatched) {
       window.dispatchEvent(new CustomEvent("qv-auth-required"));
     }
     if (toServer && res.status >= 400 && res.status !== 401) await rememberServerError(res);
+    // Máy bị chặn / chờ duyệt (403): báo cho màn hình đang mở (điện thoại hiện thông báo bị chặn)
+    if (toServer && res.status === 403) {
+      res.clone().json().then((d) => {
+        if (/^DEVICE_/.test(d?.code || "")) window.dispatchEvent(new CustomEvent("qv-device-state", { detail: d.code }));
+      }).catch(() => {});
+    }
     // Thao tác ghi thành công -> lỗi cũ không còn liên quan
     else if (toServer && res.ok && (init.method || "GET").toUpperCase() !== "GET") lastServerError = null;
     return res;

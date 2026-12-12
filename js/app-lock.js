@@ -2,13 +2,17 @@
 // - Lần đầu: đặt mật khẩu. Sau đó: nhập mật khẩu mới vào được.
 // - Đã mở khóa thì giữ đến khi tắt app (sessionStorage). Bấm nút ổ khóa / Ctrl+L để khóa ngay.
 // - Tự khóa khi không dùng N phút (chỉnh trong Cài đặt).
-import { API_URL, IS_SERVED_BY_BACKEND, getSavedServerUrl, saveServerUrl, saveAuthCredential, getAuthCredential } from "./api/config.js";
+import { API_URL, IS_SERVED_BY_BACKEND, getSavedServerUrl, saveServerUrl, saveAuthCredential, getAuthCredential, getDevice, isDeviceToken } from "./api/config.js";
+import { ensureDevice } from "./api/device.js";
 
 const SESSION_KEY = "qv_unlocked";
 const $ = (id) => document.getElementById(id);
 
 let mode = "loading"; // loading | setup | unlock | conn | open
 let idleMinutes = 10;
+let waitTimer = null; // máy đang chờ duyệt / bị chặn: hỏi lại máy chủ định kỳ
+let reRegistered = false;
+let needReload = false; // vừa đổi sang mã riêng / vừa được duyệt: các trang đã tải lúc chưa có quyền -> tải lại 1 lần
 let lastActive = Date.now();
 
 const isLocked = () => mode !== "open";
@@ -63,7 +67,8 @@ function show(next, { sub, error = "" } = {}) {
   $("al-pass2").value = "";
   if (next === "conn") {
     $("al-server").value = getSavedServerUrl() || "";
-    $("al-key").value = getAuthCredential();
+    const cred = getAuthCredential();
+    $("al-key").value = isDeviceToken(cred) ? "" : cred; // mã riêng của máy: không hiện ra
     $("al-server").hidden = IS_SERVED_BY_BACKEND;
   }
   setTimeout(() => (next === "conn" ? (IS_SERVED_BY_BACKEND ? $("al-key") : $("al-server")) : $("al-pass"))?.focus(), 50);
@@ -77,13 +82,41 @@ function shake(msg) {
   box.classList.add("al-shake");
 }
 
+function waitAgain(ms) {
+  clearTimeout(waitTimer);
+  waitTimer = setTimeout(loadStatus, ms);
+}
+
 async function loadStatus() {
+  clearTimeout(waitTimer);
   try {
+    const before = getAuthCredential();
+    await ensureDevice(); // lần đầu / vừa nhập mã chung: tạo mã riêng + xin kết nối
+    if (getAuthCredential() !== before) needReload = true;
     const r = await api("/status");
     if (r.status === 401) {
-      return show("conn", { sub: "Máy này chưa có mã kết nối tới máy chủ. Nhập mã (xem trong Cài đặt trên máy chủ)." });
+      // Máy chủ đã xóa máy này (hoặc lâu không dùng): xin kết nối lại bằng mã đang có, 1 lần
+      if (r.data.code === "UNKNOWN" && getDevice() && !reRegistered) {
+        reRegistered = true;
+        await ensureDevice({ force: true });
+        return loadStatus();
+      }
+      return show("conn", { sub: "Máy này chưa có mã kết nối tới máy chủ. Nhập mã kết nối chung (xem trong Cài đặt trên máy chủ)." });
+    }
+    if (r.status === 403 && r.data.code === "DEVICE_PENDING") {
+      needReload = true;
+      waitAgain(5000);
+      return show("conn", {
+        sub: "Máy này đang chờ duyệt. Nhờ người dùng máy đã kết nối vào Cài đặt → Thiết bị bấm Duyệt (tự vào app khi được duyệt), hoặc nhập mã kết nối chung bên dưới để vào ngay.",
+      });
+    }
+    if (r.status === 403 && r.data.code === "DEVICE_BLOCKED") {
+      needReload = true;
+      waitAgain(60000);
+      return show("conn", { sub: "Máy này đã bị chặn, không dùng được phần mềm. Liên hệ chủ cửa hàng." });
     }
     if (!r.ok) throw new Error(r.data.error || "Lỗi máy chủ");
+    if (needReload) return location.reload();
     idleMinutes = Number(r.data.idle_minutes) || 0;
     fillSettings();
     if (!r.data.has_password) {
@@ -220,7 +253,9 @@ export function initAppLock() {
       const raw = $("al-server").value.trim();
       if (raw && !saveServerUrl(raw)) return ($("al-conn-err").textContent = "Địa chỉ máy chủ không hợp lệ.");
     }
-    saveAuthCredential($("al-key").value);
+    const key = $("al-key").value.trim();
+    // Để trống mà máy đã có mã riêng: giữ mã riêng (không xóa)
+    if (key || !getDevice()) saveAuthCredential(key);
     location.reload();
   });
 

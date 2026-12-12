@@ -21,6 +21,7 @@
         <a href="#st-sec-cost"><i class="fa-solid fa-eye-low-vision"></i> Giá vốn</a>
         <a href="#st-sec-backup"><i class="fa-solid fa-database"></i> Sao lưu</a>
         <a href="#st-sec-telegram"><i class="fa-brands fa-telegram"></i> Telegram</a>
+        <a href="#st-sec-devices"><i class="fa-solid fa-laptop"></i> Thiết bị <span class="dv-nav-count" id="dv-nav-count" hidden></span></a>
         <a href="#server-conn-box" id="st-nav-server" hidden><i class="fa-solid fa-network-wired"></i> Kết nối</a>
       </nav>
       </div>
@@ -371,6 +372,48 @@
         </div>
       </section>
 
+      <!-- THIẾT BỊ (js/devices-settings.js): các máy được kết nối, mỗi máy 1 mã riêng -->
+      <section class="st-card" id="st-sec-devices">
+        <header class="st-card-head">
+          <span class="st-ico indigo"><i class="fa-solid fa-laptop"></i></span>
+          <div>
+            <h3>Thiết bị kết nối <span class="st-badge" id="dv-state"></span></h3>
+            <p>Mỗi máy tính / điện thoại có mã riêng. Máy mới xin kết nối phải được <b>Duyệt</b> (hoặc nhập mã kết nối chung). <b>Chặn</b> 1 máy (mất máy, nhân viên nghỉ...) không ảnh hưởng máy khác. Cột Phiên bản cho biết máy nào chưa cập nhật phần mềm.</p>
+          </div>
+        </header>
+
+        <div class="dv-list" id="dv-list"><div class="dv-empty">Đang tải...</div></div>
+
+        <details class="dv-legacy" id="dv-legacy" hidden>
+          <summary>Máy còn dùng mã chung (chưa cập nhật) <span class="bk-count" id="dv-legacy-count"></span></summary>
+          <div class="dv-legacy-list" id="dv-legacy-list"></div>
+        </details>
+
+        <div class="dv-server" id="dv-server" hidden>
+          <div class="st-grid">
+            <div class="st-field">
+              <label>Mã kết nối chung <span class="st-opt">máy nhập mã này được duyệt ngay</span></label>
+              <div class="bk-dir-row"><code class="dv-code" id="dv-pc-key">—</code>
+                <button type="button" class="qp-btn qp-btn-ghost" id="dv-rotate-key"><i class="fa-solid fa-rotate"></i> Đổi mã</button></div>
+            </div>
+            <div class="st-field">
+              <label>PIN điện thoại</label>
+              <div class="bk-dir-row"><code class="dv-code" id="dv-pin">—</code>
+                <button type="button" class="qp-btn qp-btn-ghost" id="dv-rotate-pin"><i class="fa-solid fa-rotate"></i> Đổi PIN</button></div>
+            </div>
+            <div class="st-field st-span-2">
+              <label for="dv-allow-shared">Máy chưa cập nhật dùng mã chung</label>
+              <select id="dv-allow-shared" class="st-input">
+                <option value="1">Vẫn cho dùng (trong lúc cập nhật dần các máy)</option>
+                <option value="0">Không cho (mọi máy phải có mã riêng)</option>
+              </select>
+              <small class="st-help">Khi mọi máy đã hiện trong danh sách trên (đã có mã riêng) thì chọn "Không cho" rồi <b>Đổi mã</b> chung: người biết mã cũ không vào được nữa. Đổi mã / đổi PIN không làm các máy đã duyệt mất kết nối.</small>
+            </div>
+          </div>
+        </div>
+        <div class="st-lock-actions"><span class="st-lock-msg" id="dv-msg" role="status"></span></div>
+      </section>
+
       <!-- 5. KẾT NỐI MÁY CHỦ (chỉ hiện trên PC không phải máy chủ) -->
       <section class="st-card" id="server-conn-box" hidden>
         <header class="st-card-head">
@@ -388,12 +431,12 @@
             <small class="st-help" id="server-conn-hint"></small>
           </div>
           <div class="st-field">
-            <label for="set-server-key">Mã kết nối PC</label>
+            <label for="set-server-key">Mã kết nối chung <span class="st-opt">chỉ cần khi máy chưa được duyệt</span></label>
             <div class="st-input-btn">
               <input type="password" id="set-server-key" class="st-input mono" placeholder="Không cần nếu đây là máy chủ" spellcheck="false" />
               <button type="button" class="st-eye" id="st-toggle-key" title="Hiện / ẩn mã"><i class="fa-solid fa-eye"></i></button>
             </div>
-            <small class="st-help">Xem mã trong trang Cài đặt trên máy chủ.</small>
+            <small class="st-help">Máy đã có mã riêng (Cài đặt → Thiết bị), để trống là giữ nguyên. Mã chung xem trong Cài đặt trên máy chủ.</small>
           </div>
         </div>
         <div class="st-server-actions">

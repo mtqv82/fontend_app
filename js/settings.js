@@ -10,6 +10,8 @@ import {
   getSavedServerUrl,
   normalizeServerUrl,
   saveServerUrl,
+  getDevice,
+  isDeviceToken,
 } from "./api/config.js";
 import { showCustomAlert, showConfirm } from "./alert.js";
 import { escapeHtml, invoiceCode } from "./utils/utils.js";
@@ -482,7 +484,8 @@ function bindServerConnection() {
   const navLink = $("st-nav-server");
   if (navLink) navLink.hidden = false;
   input.value = getSavedServerUrl() || BASE_URL;
-  if (keyInput) keyInput.value = getAuthCredential();
+  // Máy đã có mã riêng: không hiện mã đó; chỉ nhập mã kết nối chung khi cần (vd đổi máy chủ / máy bị xóa)
+  if (keyInput) keyInput.value = isDeviceToken(getAuthCredential()) ? "" : getAuthCredential();
   hint.textContent = `Đang dùng: ${BASE_URL}${getSavedServerUrl() ? "" : " (mặc định)"}. Để trống rồi Lưu để quay về ${DEFAULT_SERVER_URL}.`;
 
   $("st-toggle-key")?.addEventListener("click", (e) => {
@@ -506,7 +509,7 @@ function bindServerConnection() {
           <span>PIN điện thoại <code>${escapeHtml(info.mobile_pin)}</code>
             <button type="button" class="st-copy" data-copy="${escapeHtml(info.mobile_pin)}" title="Sao chép"><i class="fa-regular fa-copy"></i></button></span>
         </div>
-        <small>Đổi mã: sửa mục "auth" trong lan-config.json rồi khởi động lại máy chủ.</small>`;
+        <small>Máy nhập mã này được duyệt ngay. Đổi mã / đổi PIN / xem các máy đã kết nối: Cài đặt → Thiết bị.</small>`;
     })
     .catch(() => {});
   infoBox?.addEventListener("click", async (e) => {
@@ -562,7 +565,7 @@ function bindServerConnection() {
       result.className = "st-server-result";
       result.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang kiểm tra...';
     }
-    const status = await testUrl(url, keyInput?.value.trim());
+    const status = await testUrl(url, keyInput?.value.trim() || getAuthCredential());
     btnTest.disabled = false;
     showResult(status, url);
   });
@@ -574,7 +577,7 @@ function bindServerConnection() {
     const key = keyInput?.value.trim() || "";
 
     btnSave.disabled = true;
-    const status = await testUrl(url || DEFAULT_SERVER_URL, key);
+    const status = await testUrl(url || DEFAULT_SERVER_URL, key || getAuthCredential());
     btnSave.disabled = false;
     showResult(status, url || DEFAULT_SERVER_URL);
     if (status !== "ok") {
@@ -596,7 +599,8 @@ function bindServerConnection() {
       if (!ok) return;
     }
     saveServerUrl(url);
-    saveAuthCredential(key);
+    // Để trống mà máy đã có mã riêng: giữ mã riêng. Nhập mã chung: lúc tải lại máy tự xin kết nối bằng mã đó (js/api/device.js)
+    if (key || !getDevice()) saveAuthCredential(key);
     window.location.reload();
   });
 }
