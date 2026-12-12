@@ -119,6 +119,47 @@ async function rememberServerError(res) {
   }
 }
 
+// Máy chủ nghi tạo trùng (backend/middlewares/dup-guard.js): hỏi người dùng, "Vẫn tạo" thì gửi lại kèm X-QV-Force-Dup.
+// Làm chung ở đây nên mọi trang (bán hàng, báo giá, sửa chữa, bảo hành, nhập hàng, sổ quỹ, sản phẩm, khách) đều có.
+export const FORCE_DUP_HEADER = "X-QV-Force-Dup";
+async function askDuplicate(d) {
+  const list = (d.matches || []).slice(0, 5).map((m) => `• ${m.label}${m.at_text ? ` (${m.at_text})` : ""}`).join("\n");
+  const { showConfirm } = await import("../alert.js");
+  return showConfirm({
+    title: `Có thể trùng ${d.kind || "đơn"}`,
+    message: `${d.error}${list ? `\n\n${list}` : ""}\n\nVẫn tạo mới?`,
+    confirmText: "Vẫn tạo",
+    cancelText: "Không tạo",
+    type: "danger",
+  });
+}
+
+// KHÔNG GHI ĐÈ ÂM THẦM (backend/middlewares/stale-guard.js): nhớ updated_at của từng đơn lúc tải về,
+// khi lưu (PUT /api/<loại>/<id>) gửi kèm X-QV-Base. Máy khác đã sửa trước -> máy chủ trả 409 STALE -> hỏi có lưu đè không.
+const LOCKABLE = /^\/api\/(products|quotations|services|repairs|cashbook)(?:\/(\d+))?(\/[^?]*)?(?:\?|$)/;
+const versions = new Map(); // "loại:id" -> updated_at
+function rememberVersions(seg, data, depth = 0) {
+  if (!data || typeof data !== "object" || depth > 3) return;
+  if (Array.isArray(data)) {
+    for (const x of data) rememberVersions(seg, x, depth + 1);
+    return;
+  }
+  if ((typeof data.id === "number" || /^\d+$/.test(data.id || "")) && typeof data.updated_at === "string") {
+    versions.set(`${seg}:${data.id}`, data.updated_at);
+  }
+  if (depth < 2) for (const v of Object.values(data)) if (v && typeof v === "object") rememberVersions(seg, v, depth + 1);
+}
+async function askOverwrite(d) {
+  const { showConfirm } = await import("../alert.js");
+  return showConfirm({
+    title: "Đơn vừa bị máy khác sửa",
+    message: `${d.error}\n\nChọn "Không lưu" rồi mở lại đơn để xem bản mới (an toàn hơn).`,
+    confirmText: "Vẫn lưu đè",
+    cancelText: "Không lưu",
+    type: "danger",
+  });
+}
+
 // Tự gắn header xác thực cho mọi request gửi tới máy chủ, không phải sửa từng file API.
 // Khi máy chủ trả 401 -> phát sự kiện "qv-auth-required" để giao diện hỏi mã.
 if (!window.__qvFetchPatched) {
@@ -139,6 +180,14 @@ if (!window.__qvFetchPatched) {
         init = { ...init, headers };
       }
     }
+    const method = (init.method || (input instanceof Request ? input.method : "GET") || "GET").toUpperCase();
+    const lock = toServer ? url.slice(BASE_URL.length).match(LOCKABLE) : null;
+    const vKey = lock && lock[2] ? `${lock[1]}:${lock[2]}` : null;
+    if (vKey && method === "PUT" && !lock[3] && versions.has(vKey)) {
+      const headers = new Headers(init.headers || undefined);
+      if (!headers.has("X-QV-Base") && !headers.has("X-QV-Force-Stale")) headers.set("X-QV-Base", versions.get(vKey));
+      init = { ...init, headers };
+    }
     let res;
     try {
       res = await nativeFetch(input, init);
@@ -156,8 +205,50 @@ if (!window.__qvFetchPatched) {
         if (/^DEVICE_/.test(d?.code || "")) window.dispatchEvent(new CustomEvent("qv-device-state", { detail: d.code }));
       }).catch(() => {});
     }
+    // Nhớ phiên bản đơn: tải về (GET) hoặc vừa lưu xong. Ghi thành công mà không trả về đơn -> quên (lần sau không kiểm tra)
+    if (lock && res.ok) {
+      if (method !== "GET" && vKey) versions.delete(vKey);
+      if (method === "GET" || method === "PUT" || method === "POST") {
+        res.clone().json().then((d) => rememberVersions(lock[1], d)).catch(() => {});
+      }
+    }
+    // Máy khác vừa sửa đơn này: hỏi có lưu đè không
+    if (toServer && res.status === 409 && vKey && method === "PUT") {
+      const d = await res.clone().json().catch(() => null);
+      if (d?.code === "STALE") {
+        if (await askOverwrite(d)) {
+          const headers = new Headers(init.headers || undefined);
+          headers.delete("X-QV-Base");
+          headers.set("X-QV-Force-Stale", "1");
+          return window.fetch(input, { ...init, headers });
+        }
+        const msg = "Chưa lưu: đơn vừa được máy khác sửa. Mở lại đơn để xem bản mới rồi sửa lại.";
+        lastServerError = { msg, at: Date.now() };
+        return new Response(JSON.stringify({ ok: false, error: msg, message: msg, code: "STALE_CANCELLED" }), {
+          status: 409,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    }
+    // Nghi trùng: hỏi rồi gửi lại (vẫn tạo) hoặc trả lỗi "không tạo"
+    if (toServer && res.status === 409) {
+      const d = await res.clone().json().catch(() => null);
+      if (d?.code === "DUP_SUSPECT") {
+        if (await askDuplicate(d)) {
+          const headers = new Headers(init.headers || undefined);
+          headers.set(FORCE_DUP_HEADER, "1");
+          return window.fetch(input, { ...init, headers });
+        }
+        const msg = "Chưa tạo: bạn đã chọn không tạo vì nghi trùng.";
+        lastServerError = { msg, at: Date.now() };
+        return new Response(JSON.stringify({ ok: false, error: msg, message: msg, code: "DUP_CANCELLED" }), {
+          status: 409,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+    }
     // Thao tác ghi thành công -> lỗi cũ không còn liên quan
-    else if (toServer && res.ok && (init.method || "GET").toUpperCase() !== "GET") lastServerError = null;
+    else if (toServer && res.ok && method !== "GET") lastServerError = null;
     return res;
   };
 }

@@ -5,7 +5,7 @@
 // - Có máy mới xin kết nối: báo ngay trên mọi máy đang mở app.
 import { API_URL } from "./api/config.js";
 import { onSocketEvents } from "./api/socket.js";
-import { showCustomAlert, showConfirm } from "./alert.js";
+import { showConfirm } from "./alert.js";
 import { escapeHtml } from "./utils/utils.js";
 
 const $ = (id) => document.getElementById(id);
@@ -247,8 +247,10 @@ export function initDevicesSettings() {
   // Máy mới xin kết nối: báo ngay trên mọi máy đang mở app; danh sách đổi (online / duyệt / chặn): tải lại
   let timer = null;
   onSocketEvents({
-    "devices:pending": (d) => {
-      showCustomAlert(`Máy mới "${d?.name || "?"}" (${d?.ip || "?"}) xin kết nối. Vào Cài đặt → Thiết bị để Duyệt hoặc Chặn.`, "warning", "Máy mới xin kết nối");
+    // Máy mới xin kết nối: chuông thông báo (notifications.js) đã báo, ở đây chỉ tải lại danh sách
+    "devices:pending": () => {
+      clearTimeout(timer);
+      timer = setTimeout(refresh, 400);
     },
     "devices:changed": () => {
       clearTimeout(timer);

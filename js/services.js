@@ -5,6 +5,7 @@
 //  - Doanh thu dịch vụ theo khoảng ngày.
 // Máy chủ: backend/controllers/repair.ctrl.js, service.ctrl.js. Bán hàng: js/pos/pos-service.js
 import * as api from "./api/services.js";
+import { watchEditing } from "./editing.js";
 import { CLIENT_ID, CUSTOM_CODE } from "./api/services.js";
 import { onSocketEvents } from "./api/socket.js";
 import { getSettings } from "./api/warranties.js";
@@ -332,6 +333,7 @@ async function openRepair(id = null) {
   fillRepairForm(t);
   renderRepairModal(t);
   let snap = JSON.stringify(readRepairForm());
+  S.modal?.stopEdit?.();
   S.modal = {
     el,
     kind: "repair",
@@ -340,6 +342,7 @@ async function openRepair(id = null) {
     resetDirty: () => (snap = JSON.stringify(readRepairForm())),
   };
   showModal(el);
+  if (t) S.modal.stopEdit = watchEditing("repairs", t.id, t.code); // máy khác đang mở cùng phiếu -> nhắc
   if (!t) {
     loadCustomerList();
     setTimeout(() => repairForm().elements.customer_name.focus(), 40);
@@ -604,8 +607,10 @@ function openService(s = null, presetName = "") {
   quick.innerHTML = s ? "" : suggestChips("data-sv-name");
   quick.hidden = !quick.innerHTML;
   let snap = JSON.stringify(readServiceForm());
+  S.modal?.stopEdit?.();
   S.modal = { el, kind: "service", service: s, dirty: () => JSON.stringify(readServiceForm()) !== snap, resetDirty: () => (snap = JSON.stringify(readServiceForm())) };
   showModal(el);
+  if (s) S.modal.stopEdit = watchEditing("services", s.id, s.code);
   setTimeout(() => (presetName ? f.elements.retail_price : f.elements.name).focus(), 40);
 }
 
@@ -788,6 +793,7 @@ async function closeModal(force = false) {
     if (!ok || S.modal !== m) return;
   }
   S.modal = null;
+  m.stopEdit?.();
   m.el.classList.remove("show");
   setTimeout(() => {
     if (S.modal?.el !== m.el) m.el.hidden = true;

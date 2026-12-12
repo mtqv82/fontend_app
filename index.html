@@ -30,6 +30,9 @@
     <link rel="stylesheet" href="./css/cashbook.css" />
     <link rel="stylesheet" href="./css/dashboard.css" />
     <link rel="stylesheet" href="./css/settings.css" />
+    <link rel="stylesheet" href="./css/notifications.css" />
+    <link rel="stylesheet" href="./css/sidebar.css" />
+    <link rel="stylesheet" href="./css/header.css" />
     <link rel="stylesheet" href="./vendor/fontawesome/css/all.min.css" />
     <!-- Tailwind build sẵn (thay cho cdn.tailwindcss.com), để cuối cùng như bản CDN -->
     <link rel="stylesheet" href="./vendor/tailwind.min.css" />
@@ -38,31 +41,64 @@
   <body class="cost-hidden">
     <!-- MÀN HÌNH KHÓA: hiện sẵn khi mở app, chỉ ẩn khi nhập đúng mật khẩu (js/app-lock.js) -->
     <div id="app-lock" class="al-overlay" role="dialog" aria-modal="true" aria-label="Mật khẩu vào app">
-      <div class="al-box">
-        <img src="./assets/logo.png" alt="" class="al-logo" />
-        <h2 class="al-title" id="al-title">Máy tính Quốc Vượng</h2>
-        <p class="al-sub" id="al-sub">Đang kết nối máy chủ...</p>
-        <form id="al-form" class="al-form" autocomplete="off" hidden>
-          <div class="al-pass">
-            <i class="fa-solid fa-lock"></i>
-            <input type="password" id="al-pass" placeholder="Mật khẩu" autocomplete="current-password" />
-            <button type="button" class="al-eye" data-al-eye="al-pass" tabindex="-1" title="Hiện / ẩn"><i class="fa-solid fa-eye"></i></button>
+      <div class="al-bg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><span class="al-grid"></span><span class="al-stars"></span><span class="al-stars al-stars-2"></span></div>
+      <div class="al-stage">
+      <div class="al-ring" aria-hidden="true"></div>
+      <div class="al-shell">
+        <!-- Bên trái: thương hiệu + giờ + trạng thái kết nối -->
+        <section class="al-brand" aria-hidden="true">
+          <div class="al-brand-top">
+            <img src="./assets/logo.png" alt="" class="al-brand-logo" />
+            <div>
+              <div class="al-brand-name">Máy tính Quốc Vượng</div>
+              <div class="al-brand-tag">Phần mềm quản lý cửa hàng</div>
+            </div>
           </div>
-          <div class="al-pass" id="al-pass2-row" hidden>
-            <i class="fa-solid fa-lock"></i>
-            <input type="password" id="al-pass2" placeholder="Nhập lại mật khẩu" autocomplete="new-password" />
+          <div class="al-clock">
+            <div class="al-time" id="al-time"><span id="al-hm">--:--</span><span class="al-sec" id="al-sec">00</span></div>
+            <div class="al-date" id="al-date"></div>
           </div>
-          <div class="al-err" id="al-err" role="alert"></div>
-          <button type="submit" class="al-btn" id="al-submit">Mở khóa</button>
-        </form>
-        <div id="al-conn" class="al-form" hidden>
-          <input type="text" id="al-server" class="al-input" placeholder="Địa chỉ máy chủ, VD 192.168.1.2:3456" spellcheck="false" />
-          <input type="password" id="al-key" class="al-input" placeholder="Mã kết nối PC (xem trong Cài đặt trên máy chủ)" spellcheck="false" />
-          <div class="al-err" id="al-conn-err"></div>
-          <button type="button" class="al-btn" id="al-conn-save">Lưu &amp; thử lại</button>
+          <ul class="al-points">
+            <li><i class="fa-solid fa-cash-register"></i> Bán hàng · Kho · Bảo hành</li>
+            <li><i class="fa-solid fa-screwdriver-wrench"></i> Sửa chữa · Dịch vụ · Sổ quỹ</li>
+            <li><i class="fa-solid fa-shield-halved"></i> Khóa giá vốn · Mã riêng từng máy</li>
+          </ul>
+          <div class="al-status" id="al-status"><i></i><span>Đang kết nối máy chủ...</span></div>
+        </section>
+
+        <!-- Bên phải: mật khẩu / kết nối -->
+        <div class="al-box">
+          <img src="./assets/logo.png" alt="" class="al-logo" />
+          <div class="al-hello" id="al-hello">Xin chào</div>
+          <h2 class="al-title" id="al-title">Máy tính Quốc Vượng</h2>
+          <p class="al-sub" id="al-sub">Đang kết nối máy chủ...</p>
+          <form id="al-form" class="al-form" autocomplete="off" hidden>
+            <div class="al-pass">
+              <i class="fa-solid fa-lock"></i>
+              <input type="password" id="al-pass" placeholder="Mật khẩu" autocomplete="current-password" />
+              <button type="button" class="al-eye" data-al-eye="al-pass" tabindex="-1" title="Hiện / ẩn"><i class="fa-solid fa-eye"></i></button>
+            </div>
+            <div class="al-pass" id="al-pass2-row" hidden>
+              <i class="fa-solid fa-lock"></i>
+              <input type="password" id="al-pass2" placeholder="Nhập lại mật khẩu" autocomplete="new-password" />
+            </div>
+            <div class="al-caps" id="al-caps" hidden><i class="fa-solid fa-triangle-exclamation"></i> Đang bật Caps Lock (chữ HOA)</div>
+            <div class="al-err" id="al-err" role="alert"></div>
+            <button type="submit" class="al-btn" id="al-submit">Mở khóa</button>
+          </form>
+          <div id="al-conn" class="al-form" hidden>
+            <label class="al-label" for="al-server">Địa chỉ máy chủ</label>
+            <input type="text" id="al-server" class="al-input" placeholder="VD 192.168.1.2:3456" spellcheck="false" />
+            <label class="al-label" for="al-key">Mã kết nối chung</label>
+            <input type="password" id="al-key" class="al-input" placeholder="Xem trong Cài đặt trên máy chủ" spellcheck="false" />
+            <div class="al-err" id="al-conn-err"></div>
+            <button type="button" class="al-btn" id="al-conn-save">Lưu &amp; thử lại</button>
+          </div>
+          <small class="al-foot" id="al-foot"></small>
         </div>
-        <small class="al-foot" id="al-foot"></small>
       </div>
+      </div>
+      <button type="button" class="al-bg-btn" id="al-bg-btn" title="Đổi hình nền"><i class="fa-solid fa-palette"></i> <span id="al-bg-name">Neon</span></button>
     </div>
     <div class="app-container">
       <!-- SIDEBAR -->
@@ -165,8 +201,13 @@
       <main class="main-content">
         <header class="top-header">
           <div class="header-left">
-            <h1 id="header-title">Quản lý Kho Linh kiện</h1>
-            <p id="header-desc">Danh mục quản lý nội bộ Máy tính Quốc Vượng</p>
+            <div class="hd-title-row">
+              <span class="hd-icon" id="header-icon"><i class="fa-solid fa-chart-pie"></i></span>
+              <div class="hd-title-text">
+                <h1 id="header-title">Quản lý Kho Linh kiện</h1>
+                <p id="header-desc">Danh mục quản lý nội bộ Máy tính Quốc Vượng</p>
+              </div>
+            </div>
 
             <div id="server-status-bar" class="srv-status-bar">
               <span id="srv-status" class="srv-pill">
@@ -207,6 +248,7 @@
                   ></path>
                 </svg>
                 <span id="srv-ram-text"></span>
+                <span class="srv-meter"><i id="srv-ram-bar"></i></span>
               </span>
 
               <span id="srv-disk" class="srv-pill srv-hidden">
@@ -221,10 +263,13 @@
                   <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
                 </svg>
                 <span id="srv-disk-text"></span>
+                <span class="srv-meter"><i id="srv-disk-bar"></i></span>
               </span>
             </div>
           </div>
-          <div class="header-right"></div>
+          <div class="header-right">
+            <div class="hd-clock" title="Giờ trên máy này"><b id="hd-time">--:--</b><span id="hd-date"></span></div>
+          </div>
         </header>
 
         <div class="content-wrapper">

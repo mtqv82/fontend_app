@@ -1,5 +1,13 @@
 import { escapeHtml } from "../utils/utils.js";
 import { toDateInput } from "./warranty-core.js";
+import { watchEditing } from "../editing.js";
+
+// Phiếu đang mở sửa -> các máy khác thấy "Quầy X cũng đang mở" (js/editing.js)
+let stopEdit = () => {};
+export function stopWrEditing() {
+  stopEdit();
+  stopEdit = () => {};
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -12,6 +20,8 @@ export function openWrModal(data = null, prefill = null) {
   if (!modal) return;
 
   modal.style.setProperty("display", "flex", "important");
+  stopWrEditing();
+  if (data?.id) stopEdit = watchEditing("warranties", data.id, data.ticket_code);
   $("wr-cus-suggest")?.style.setProperty("display", "none", "important");
   $("wr-form")?.reset();
   const chk = $("wv-serial-check");

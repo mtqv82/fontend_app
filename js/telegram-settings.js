@@ -37,6 +37,13 @@ function render(s) {
   $("set-tg-chat").value = s.chat_id || "";
   $("set-tg-enabled").value = s.enabled ? "1" : "0";
   $("set-tg-4xx").value = s.send_4xx ? "1" : "0";
+  $("set-tg-cmd").value = s.commands ? "1" : "0";
+  $("set-tg-owners").value = (s.owners || []).join(", ");
+  // Bật lệnh / ID chủ: chỉ đổi được trên máy chủ (máy khác chỉ xem)
+  $("set-tg-cmd").disabled = !s.on_server;
+  $("set-tg-owners").disabled = !s.on_server;
+  $("tg-cmd-lock").textContent = s.on_server ? "" : "(Hai ô này chỉ đổi được trên máy chủ.)";
+  $("tg-bot-state").textContent = s.commands ? (s.bot?.polling ? "đang nhận lệnh" : s.bot?.last_error ? `lỗi: ${s.bot.last_error}` : "đang khởi động") : "";
   const on = s.enabled && s.has_token && s.chat_id;
   $("tg-state").textContent = on ? "Đang bật" : s.has_token ? "Chưa xong" : "Chưa cài";
   if (s.last_error) msg(`Lần gửi gần nhất bị lỗi: ${s.last_error}${s.queued ? ` (${s.queued} tin chờ gửi lại)` : ""}`, "err");
@@ -61,6 +68,9 @@ async function save() {
         chat_id: $("set-tg-chat").value.trim(),
         enabled: $("set-tg-enabled").value === "1",
         send_4xx: $("set-tg-4xx").value === "1",
+        ...(!$("set-tg-cmd").disabled
+          ? { commands: $("set-tg-cmd").value === "1", owners: $("set-tg-owners").value.trim() }
+          : {}),
       },
     });
     $("set-tg-token").value = "";

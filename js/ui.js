@@ -29,6 +29,9 @@ function showPage(item) {
   document.querySelectorAll(".page-section").forEach((page) => page.classList.toggle("active", page.id === targetId));
   const title = document.getElementById("header-title");
   if (title) title.textContent = item.dataset.label || item.textContent.trim();
+  const icon = document.getElementById("header-icon");
+  const ic = item.querySelector("i");
+  if (icon && ic) icon.innerHTML = `<i class="${ic.className}"></i>`; // ô biểu tượng cạnh tiêu đề = biểu tượng mục menu
   try {
     sessionStorage.setItem(PAGE_KEY, targetId);
   } catch {}

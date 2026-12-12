@@ -1,0 +1,63 @@
+/* ============ THANH TRÊN CÙNG (tiêu đề trang + trạng thái máy chủ + đồng hồ + chuông) ============ */
+.top-header {
+  position: relative;
+  padding: 14px 28px;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+  border-bottom: 1px solid #e8ecf4;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.02), 0 6px 18px -12px rgba(15, 23, 42, 0.12);
+  gap: 20px;
+}
+.top-header::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+  background: linear-gradient(90deg, #6366f1, #8b5cf6 35%, #22d3ee 70%, transparent);
+  opacity: 0.55;
+}
+.top-header .header-left { min-width: 0; }
+
+/* Tiêu đề + ô biểu tượng */
+.hd-title-row { display: flex; align-items: center; gap: 14px; }
+.hd-icon {
+  width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 12px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; font-size: 18px;
+  box-shadow: 0 8px 18px -6px rgba(99, 102, 241, 0.6);
+}
+.hd-title-text { min-width: 0; }
+.top-header .header-left h1 {
+  margin: 0 0 2px; font-size: 20px; font-weight: 700; letter-spacing: -0.2px; color: #0f172a;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.top-header .header-left p { font-size: 12.5px; color: #64748b; }
+
+/* Các ô trạng thái */
+.top-header .srv-status-bar { margin-top: 10px; gap: 6px; }
+.top-header .srv-pill {
+  gap: 6px; padding: 4px 10px; font-size: 12px; font-weight: 600; border-radius: 8px;
+  background: #f8fafc; border: 1px solid #e5e9f2; color: #475569;
+}
+.top-header .srv-pill svg { color: #94a3b8; }
+.top-header .srv-pill.online { background: #ecfdf5; border-color: #bbf7d0; color: #047857; }
+.top-header .srv-pill.online .srv-dot { background: #10b981; box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); animation: hd-pulse 2s infinite; }
+@keyframes hd-pulse { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); } 70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+.top-header .srv-pill.offline { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.top-header .srv-pill.lan { background: #eef2ff; border-color: #dbe0ff; color: #4338ca; font-weight: 600; }
+.top-header .srv-pill.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.top-header .srv-pill.bad { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+
+/* Thanh đo RAM / ổ đĩa */
+.srv-meter { width: 46px; height: 5px; border-radius: 999px; background: #e2e8f0; overflow: hidden; flex: none; }
+.srv-meter i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, #34d399, #10b981); transition: width 0.6s ease; }
+.srv-pill.warn .srv-meter i { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+.srv-pill.bad .srv-meter i { background: linear-gradient(90deg, #f87171, #ef4444); }
+
+/* Bên phải: đồng hồ + chuông */
+.top-header .header-right { display: flex; align-items: center; gap: 12px; flex: none; }
+.hd-clock {
+  display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; padding: 4px 14px 4px 0;
+  border-right: 1px solid #e5e9f2;
+}
+.hd-clock b { font-size: 18px; font-weight: 700; color: #0f172a; font-variant-numeric: tabular-nums; letter-spacing: 0.3px; }
+.hd-clock span { font-size: 11.5px; color: #64748b; }
+.top-header .nt-wrap { order: 2; }
+.top-header .nt-bell { width: 44px; height: 44px; border-radius: 12px; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05); }
+
+@media (max-width: 1250px) { .hd-clock { display: none; } }

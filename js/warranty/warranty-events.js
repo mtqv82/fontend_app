@@ -1,5 +1,5 @@
 import { allWarranties, toDateInput } from "./warranty-core.js";
-import { openWrModal, showCustomerSuggest } from "./warranty-modal.js";
+import { openWrModal, showCustomerSuggest, stopWrEditing } from "./warranty-modal.js";
 import { renderWarrantyGallery, openImageLightbox, openGalleryImage } from "./warranty-render.js";
 import { runLookup, closeLookup, getLookupItem, prefillFromItem } from "./warranty-lookup.js";
 import { printWarrantyTicket } from "./warranty-print.js";
@@ -145,6 +145,7 @@ function resetModalUI() {
 }
 
 function closeModalUI() {
+  stopWrEditing();
   $("wr-main-modal")?.style.setProperty("display", "none", "important");
   if ($("wr-qr-container")) $("wr-qr-container").style.display = "none";
 }

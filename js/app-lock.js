@@ -70,8 +70,64 @@ function show(next, { sub, error = "" } = {}) {
     const cred = getAuthCredential();
     $("al-key").value = isDeviceToken(cred) ? "" : cred; // mã riêng của máy: không hiện ra
     $("al-server").hidden = IS_SERVED_BY_BACKEND;
+    const lbl = document.querySelector('label[for="al-server"]');
+    if (lbl) lbl.hidden = IS_SERVED_BY_BACKEND;
   }
   setTimeout(() => (next === "conn" ? (IS_SERVED_BY_BACKEND ? $("al-key") : $("al-server")) : $("al-pass"))?.focus(), 50);
+}
+
+// ---- Trang trí màn khóa: đồng hồ, lời chào, trạng thái kết nối, Caps Lock ----
+const DAYS = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
+function tickClock() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  if ($("al-hm")) $("al-hm").textContent = `${p(d.getHours())}:${p(d.getMinutes())}`;
+  if ($("al-sec")) $("al-sec").textContent = p(d.getSeconds());
+  if ($("al-date")) $("al-date").textContent = `${DAYS[d.getDay()]}, ${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()}`;
+  const h = d.getHours();
+  if ($("al-hello"))
+    $("al-hello").textContent = h < 11 ? "Chào buổi sáng" : h < 14 ? "Chào buổi trưa" : h < 18 ? "Chào buổi chiều" : "Chào buổi tối";
+}
+
+// kind: ok | wait | bad
+function setStatus(kind, text) {
+  const el = $("al-status");
+  if (!el) return;
+  el.className = `al-status ${kind}`;
+  el.querySelector("span").textContent = text;
+}
+
+// Hình nền màn khóa: bấm nút góc dưới để đổi, máy nhớ lựa chọn
+const BGS = [
+  ["neon", "Neon"],
+  ["aurora", "Cực quang"],
+  ["sunrise", "Bình minh"],
+  ["tech", "Công nghệ"],
+];
+const BG_KEY = "qv_lock_bg";
+function applyBg(i) {
+  const [id, name] = BGS[(i + BGS.length) % BGS.length];
+  $("app-lock").dataset.bg = id;
+  if ($("al-bg-name")) $("al-bg-name").textContent = name;
+  try {
+    localStorage.setItem(BG_KEY, id);
+  } catch {}
+}
+function initBg() {
+  let saved = "neon";
+  try {
+    saved = localStorage.getItem(BG_KEY) || "neon";
+  } catch {}
+  applyBg(Math.max(0, BGS.findIndex(([id]) => id === saved)));
+  $("al-bg-btn")?.addEventListener("click", () => {
+    applyBg(BGS.findIndex(([id]) => id === $("app-lock").dataset.bg) + 1);
+  });
+}
+
+function checkCaps(e) {
+  if (!e.getModifierState || !$("al-caps")) return;
+  const on = e.getModifierState("CapsLock");
+  if (/^al-pass2?$/.test(e.target?.id || "")) $("al-caps").hidden = !on;
 }
 
 function shake(msg) {
@@ -101,11 +157,13 @@ async function loadStatus() {
         await ensureDevice({ force: true });
         return loadStatus();
       }
+      setStatus("wait", "Chưa có mã kết nối");
       return show("conn", { sub: "Máy này chưa có mã kết nối tới máy chủ. Nhập mã kết nối chung (xem trong Cài đặt trên máy chủ)." });
     }
     if (r.status === 403 && r.data.code === "DEVICE_PENDING") {
       needReload = true;
       waitAgain(5000);
+      setStatus("wait", "Đang chờ máy chủ duyệt");
       return show("conn", {
         sub: "Máy này đang chờ duyệt. Nhờ người dùng máy đã kết nối vào Cài đặt → Thiết bị bấm Duyệt (tự vào app khi được duyệt), hoặc nhập mã kết nối chung bên dưới để vào ngay.",
       });
@@ -113,10 +171,12 @@ async function loadStatus() {
     if (r.status === 403 && r.data.code === "DEVICE_BLOCKED") {
       needReload = true;
       waitAgain(60000);
+      setStatus("bad", "Máy này đã bị chặn");
       return show("conn", { sub: "Máy này đã bị chặn, không dùng được phần mềm. Liên hệ chủ cửa hàng." });
     }
     if (!r.ok) throw new Error(r.data.error || "Lỗi máy chủ");
     if (needReload) return location.reload();
+    setStatus("ok", "Đã kết nối máy chủ");
     idleMinutes = Number(r.data.idle_minutes) || 0;
     fillSettings();
     if (!r.data.has_password) {
@@ -126,6 +186,7 @@ async function loadStatus() {
     if (sessionStorage.getItem(SESSION_KEY) === "1") return show("open");
     show("unlock");
   } catch {
+    setStatus("bad", "Mất kết nối máy chủ");
     show("conn", {
       sub: IS_SERVED_BY_BACKEND
         ? "Không kết nối được máy chủ. Kiểm tra server đã bật chưa rồi bấm thử lại."
@@ -208,6 +269,11 @@ async function saveSettings() {
 export function initAppLock() {
   if (!$("app-lock")) return;
   setApp(true);
+  tickClock();
+  initBg();
+  setInterval(() => !$("app-lock").classList.contains("al-hidden") && tickClock(), 1000);
+  ["keydown", "keyup"].forEach((ev) => $("app-lock").addEventListener(ev, checkCaps));
+  $("app-lock").addEventListener("focusout", () => $("al-caps") && ($("al-caps").hidden = true));
 
   // Đang khóa: chặn mọi phím tắt của app (F9 thanh toán, Ctrl+S...), chỉ cho gõ trong màn hình khóa
   window.addEventListener(

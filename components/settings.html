@@ -330,7 +330,7 @@
         <header class="st-card-head">
           <span class="st-ico blue"><i class="fa-brands fa-telegram"></i></span>
           <div>
-            <h3>Telegram – báo lỗi <span class="st-badge" id="tg-state"></span></h3>
+            <h3>Telegram – báo lỗi &amp; ra lệnh <span class="st-badge" id="tg-state"></span></h3>
             <p>Máy chủ báo lỗi (thêm sản phẩm trùng mã, thanh toán lỗi, sao lưu lỗi, máy chủ sập...) thì gửi chi tiết vào nhóm Telegram, không phải mở log trên máy chủ. Lỗi lặp lại trong 5 phút chỉ gửi 1 tin.</p>
           </div>
         </header>
@@ -363,6 +363,22 @@
               <option value="0">Không gửi (chỉ gửi lỗi máy chủ)</option>
             </select>
           </div>
+          <div class="st-field">
+            <label for="set-tg-cmd">Ra lệnh từ Telegram <span class="st-opt" id="tg-bot-state"></span></label>
+            <select id="set-tg-cmd" class="st-input">
+              <option value="0">Tắt</option>
+              <option value="1">Bật</option>
+            </select>
+          </div>
+          <div class="st-field">
+            <label for="set-tg-owners">ID Telegram của chủ cửa hàng</label>
+            <input type="text" id="set-tg-owners" class="st-input mono" spellcheck="false" placeholder="vd 123456789 (nhiều người: cách nhau dấu phẩy)" />
+          </div>
+          <small class="st-help st-span-2" id="tg-cmd-help">
+            Bật thì gõ lệnh trong nhóm: <b>/trangthai</b> <b>/loi</b> <b>/may</b> <b>/ton</b> <b>/thongbao</b> (ai trong nhóm cũng dùng được).
+            Chỉ chủ: <b>/doanhthu</b> (luôn nhắn riêng), <b>/saoluu</b>, <b>/khoidonglai</b>, <b>/capnhat</b> (phải bấm Xác nhận).
+            Muốn biết ID của mình: nhắn <b>/id</b> cho bot. <span id="tg-cmd-lock"></span>
+          </small>
         </div>
 
         <div class="st-lock-actions">

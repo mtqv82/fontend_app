@@ -1,5 +1,6 @@
 // TRANG BÁO GIÁ / BUILD PC: chọn linh kiện theo ô, kiểm tra tương thích, tính giá, lưu / in / chuyển sang bán hàng
 import { fetchProducts } from "./api/products.js";
+import { watchEditing } from "./editing.js";
 import { fetchCustomers } from "./api/customers.js";
 import {
   fetchQuotations,
@@ -192,7 +193,19 @@ function renderAll() {
   renderEditing();
 }
 
+// Báo giá đang mở (đã lưu) -> báo các máy khác "Quầy X đang sửa" (js/editing.js)
+let editKey = null;
+let stopEdit = () => {};
+function syncEditing() {
+  const k = st.id ? String(st.id) : null;
+  if (k === editKey) return;
+  stopEdit();
+  editKey = k;
+  stopEdit = k ? watchEditing("quotations", k, st.code) : () => {};
+}
+
 function renderEditing() {
+  syncEditing();
   const el = $("qt-editing");
   if (!el) return;
   el.innerHTML = st.id

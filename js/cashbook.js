@@ -4,6 +4,7 @@
 //  - Lãi lỗ: lãi gộp bán hàng (hàng trả tính vào ngày trả) - chi phí = lãi ròng.
 // Bán hàng, thu nợ, hoàn tiền trả hàng, nhập hàng: máy chủ tự ghi (backend/controllers/cashbook.ctrl.js).
 import * as api from "./api/cashbook.js";
+import { watchEditing } from "./editing.js";
 import { onSocketEvents } from "./api/socket.js";
 import { showCustomAlert, showConfirm } from "./alert.js";
 import { escapeHtml as e, fmtMoney } from "./utils/utils.js";
@@ -445,6 +446,7 @@ function renderReport(r) {
 
 // ================= HỘP THOẠI CHUNG =================
 function showModal(el, dirty) {
+  S.modal?.stopEdit?.();
   S.modal = { el, dirty };
   el.hidden = false;
   requestAnimationFrame(() => el.classList.add("show"));
@@ -464,6 +466,7 @@ async function closeModal(force = false) {
     if (!ok || S.modal !== m) return;
   }
   S.modal = null;
+  m.stopEdit?.();
   m.el.classList.remove("show");
   setTimeout(() => {
     if (S.modal?.el !== m.el) m.el.hidden = true;
@@ -587,6 +590,7 @@ function openEntry({ dir = "OUT", entry = null } = {}) {
 
   const start = snapshot(f) + S.emFund;
   showModal(box, () => snapshot(f) + S.emFund !== start);
+  if (entry) S.modal.stopEdit = watchEditing("cashbook", entry.id, entry.code); // máy khác mở cùng phiếu -> nhắc
   setTimeout(() => (manual ? el.amount : fixed ? $("cb-em-delete") : el.note).focus(), 60);
 }
 

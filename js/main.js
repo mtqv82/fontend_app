@@ -31,6 +31,7 @@ import { loadCashbookHTML } from "./cashbook.js";
 import { initBackup } from "./backup.js";
 import { initTelegramSettings } from "./telegram-settings.js";
 import { initDevicesSettings } from "./devices-settings.js";
+import { initNotifications } from "./notifications.js";
 
 // Máy chủ từ chối vì thiếu/sai mã kết nối -> nhắc 1 lần
 let authWarned = false;
@@ -50,6 +51,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   initMenuNavigation();
   updateServerHeaderInfo();
   setInterval(updateServerHeaderInfo, 30000);
+  initNotifications(); // chuông thông báo trên cùng bên phải
 
   // Bước 1: khung các trang + phần tự chứa (không phụ thuộc nhau) -> tải song song
   await Promise.all([
