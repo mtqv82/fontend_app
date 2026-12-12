@@ -78,3 +78,28 @@ export function initViewer({ requestClose = closeViewer } = {}) {
     if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
   });
 }
+
+// ---------- Gọi / nhắn khách ngay trên thẻ phiếu ----------
+const phoneOf = (p) => String(p || "").replace(/[^\d+]/g, "");
+/** Hai nút tròn Gọi / Nhắn tin (rỗng nếu phiếu không có SĐT). Bấm được xử lý bởi handleContactClick */
+export function contactBtns(phone) {
+  const n = phoneOf(phone);
+  if (n.length < 6) return "";
+  return `<span class="mt-acts"><span class="mt-act call" role="button" tabindex="0" data-tel="${escapeHtml(n)}" aria-label="Gọi khách"><i class="fa-solid fa-phone"></i></span><span class="mt-act sms" role="button" tabindex="0" data-sms="${escapeHtml(n)}" aria-label="Nhắn tin cho khách"><i class="fa-solid fa-comment-sms"></i></span></span>`;
+}
+/** Gọi trong sự kiện click của danh sách: bấm nút gọi / nhắn thì làm luôn, không mở phiếu. Trả true nếu đã xử lý */
+export function handleContactClick(e) {
+  const b = e.target.closest("[data-tel], [data-sms]");
+  if (!b) return false;
+  e.preventDefault();
+  e.stopPropagation();
+  location.href = b.dataset.tel ? `tel:${b.dataset.tel}` : `sms:${b.dataset.sms}`;
+  return true;
+}
+/** Khối nút Gọi / Nhắn tin to ở trang chi tiết */
+export function contactBar(phone) {
+  const n = phoneOf(phone);
+  if (n.length < 6) return "";
+  const a = escapeHtml(n);
+  return `<div class="m-actions"><a class="m-act call" href="tel:${a}"><i class="fa-solid fa-phone"></i> Gọi khách</a><a class="m-act" href="sms:${a}"><i class="fa-solid fa-comment-sms"></i> Nhắn tin</a></div>`;
+}

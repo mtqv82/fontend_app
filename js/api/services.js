@@ -1,5 +1,5 @@
 // API Dịch vụ + Phiếu nhận máy sửa (backend/controllers/service.ctrl.js, repair.ctrl.js)
-import { API_URL } from "./config.js";
+import { API_URL, BASE_URL, withAuth } from "./config.js";
 import { CLIENT_ID } from "./stock-counts.js";
 
 export { CLIENT_ID };
@@ -42,3 +42,21 @@ export const fetchRepair = (id) => request(`/repairs/${id}`);
 export const createRepair = (data) => request("/repairs", { method: "POST", body: data });
 export const updateRepair = (id, data) => request(`/repairs/${id}`, { method: "PUT", body: data });
 export const deleteRepair = (id) => request(`/repairs/${id}`, { method: "DELETE" });
+
+// ---- Ảnh phiếu sửa ----
+export const repairImageSrc = (name) => withAuth(`${BASE_URL}/uploads/repairs/${encodeURIComponent(name)}`);
+/** Trả về { images } = danh sách ảnh mới của phiếu */
+export async function uploadRepairImage(id, file) {
+  const fd = new FormData();
+  fd.append("image", file);
+  let res;
+  try {
+    res = await fetch(`${API_URL}/repairs/${id}/images`, { method: "POST", headers: { "X-QV-Client": CLIENT_ID }, body: fd });
+  } catch {
+    throw new Error("Mất kết nối tới máy chủ");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Lỗi tải ảnh (${res.status})`);
+  return data;
+}
+export const deleteRepairImage = (id, name) => request(`/repairs/${id}/images/${encodeURIComponent(name)}`, { method: "DELETE" });

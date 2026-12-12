@@ -304,6 +304,95 @@ function footHtml(t) {
   );
 }
 
+// ---- Ảnh máy: phiếu đã lưu thì tải lên ngay; phiếu mới thì giữ tạm, tải lên sau khi lưu phiếu ----
+function renderPhotos() {
+  const m = S.modal;
+  if (!m || m.kind !== "repair") return;
+  const saved = (m.ticket?.images || []).map(
+    (n) => `<div class="sv-photo"><img src="${e(api.repairImageSrc(n))}" data-sv-photo="${e(n)}" alt="Ảnh máy" loading="lazy" />
+      <button type="button" class="sv-photo-x" data-sv-photo-del="${e(n)}" title="Xóa ảnh" aria-label="Xóa ảnh">&times;</button></div>`,
+  );
+  const pend = m.pending.map(
+    (p, i) => `<div class="sv-photo pend"><img src="${e(p.url)}" alt="Ảnh chờ tải lên" />
+      <button type="button" class="sv-photo-x" data-sv-photo-drop="${i}" title="Bỏ ảnh" aria-label="Bỏ ảnh">&times;</button></div>`,
+  );
+  $("sv-rm-photos").innerHTML =
+    saved.join("") + pend.join("") +
+    `<button type="button" class="sv-photo-add" id="sv-rm-addphoto"${m.uploading ? " disabled" : ""}><i class="fa-solid fa-camera"></i>${m.uploading ? "Đang tải..." : "Thêm ảnh"}</button>`;
+}
+
+async function addPhotos(files) {
+  const m = S.modal;
+  const list = [...files].filter((f) => /^image\//.test(f.type));
+  if (!m || m.kind !== "repair" || !list.length) return;
+  if (!m.ticket) {
+    for (const file of list) m.pending.push({ file, url: URL.createObjectURL(file) });
+    return renderPhotos();
+  }
+  m.uploading = true;
+  renderPhotos();
+  const errs = [];
+  for (const file of list) {
+    try {
+      const r = await api.uploadRepairImage(m.ticket.id, file);
+      m.ticket.images = r.images;
+    } catch (err) {
+      errs.push(err.message);
+    }
+  }
+  m.uploading = false;
+  if (S.modal === m) {
+    renderPhotos();
+    if (errs.length) $("sv-rm-err").textContent = errs[0];
+  }
+}
+
+/** Phiếu vừa tạo xong: tải các ảnh đã chọn lúc nhận máy */
+async function flushPending(m, ticket) {
+  let failed = 0;
+  for (const p of m.pending) {
+    try {
+      ticket.images = (await api.uploadRepairImage(ticket.id, p.file)).images;
+    } catch {
+      failed++;
+    }
+    URL.revokeObjectURL(p.url);
+  }
+  m.pending = [];
+  if (failed) showCustomAlert(`Có ${failed} ảnh chưa tải lên được, mở phiếu để thêm lại.`, "warning");
+}
+
+async function removePhoto(name) {
+  const m = S.modal;
+  if (!m?.ticket) return;
+  const ok = await showConfirm({ title: "Xóa ảnh này?", message: "Ảnh sẽ bị xóa khỏi phiếu, không khôi phục được.", confirmText: "Xóa ảnh", type: "danger" });
+  if (!ok || S.modal !== m) return;
+  try {
+    m.ticket.images = (await api.deleteRepairImage(m.ticket.id, name)).images;
+    renderPhotos();
+  } catch (err) {
+    $("sv-rm-err").textContent = err.message;
+  }
+}
+
+function showLightbox(src) {
+  const box = document.createElement("div");
+  box.className = "sv-lightbox";
+  box.innerHTML = `<img src="${e(src)}" alt="" />`;
+  const close = () => {
+    box.remove();
+    document.removeEventListener("keydown", onKey, true);
+  };
+  const onKey = (ev) => {
+    if (ev.key !== "Escape") return;
+    ev.stopPropagation();
+    close();
+  };
+  box.addEventListener("click", close);
+  document.addEventListener("keydown", onKey, true);
+  document.body.appendChild(box);
+}
+
 function renderRepairModal(t) {
   const el = $("sv-repair-modal");
   el.querySelector("#sv-rm-title span").textContent = t ? `Phiếu sửa ${t.code}` : "Nhận máy sửa";
@@ -338,9 +427,12 @@ async function openRepair(id = null) {
     el,
     kind: "repair",
     ticket: t,
+    pending: [],
+    uploading: false,
     dirty: () => JSON.stringify(readRepairForm()) !== snap,
     resetDirty: () => (snap = JSON.stringify(readRepairForm())),
   };
+  renderPhotos();
   showModal(el);
   if (t) S.modal.stopEdit = watchEditing("repairs", t.id, t.code); // máy khác đang mở cùng phiếu -> nhắc
   if (!t) {
@@ -380,10 +472,12 @@ async function saveRepair(extra = {}) {
   try {
     const r = t ? await api.updateRepair(t.id, { ...v, ...extra }) : await api.createRepair(v);
     const saved = r.ticket;
+    if (!t && S.modal.pending.length) await flushPending(S.modal, saved);
     if (S.modal?.kind === "repair") {
       S.modal.ticket = saved;
       fillRepairForm(saved);
       renderRepairModal(saved);
+      renderPhotos();
       S.modal.resetDirty();
     }
     loadRepairs();
@@ -794,6 +888,7 @@ async function closeModal(force = false) {
   }
   S.modal = null;
   m.stopEdit?.();
+  m.pending?.forEach((p) => URL.revokeObjectURL(p.url));
   m.el.classList.remove("show");
   setTimeout(() => {
     if (S.modal?.el !== m.el) m.el.hidden = true;
@@ -871,6 +966,17 @@ function bind() {
     if (ev.target === rm || ev.target.closest("[data-sv-close]")) return closeModal();
     const act = ev.target.closest("[data-sv-act]");
     if (act) return repairAction(act.dataset.svAct);
+    if (ev.target.closest("#sv-rm-addphoto")) return $("sv-rm-file").click();
+    const del = ev.target.closest("[data-sv-photo-del]");
+    if (del) return removePhoto(del.dataset.svPhotoDel);
+    const drop = ev.target.closest("[data-sv-photo-drop]");
+    if (drop) {
+      const [p] = S.modal.pending.splice(Number(drop.dataset.svPhotoDrop), 1);
+      if (p) URL.revokeObjectURL(p.url);
+      return renderPhotos();
+    }
+    const ph = ev.target.closest("img[data-sv-photo], .sv-photo.pend img");
+    if (ph) return showLightbox(ph.src);
     const step = ev.target.closest("[data-sv-step]");
     if (step && !step.classList.contains("on")) return saveRepair({ status: step.dataset.svStep });
     const q = ev.target.closest("[data-sv-issue]");
@@ -881,6 +987,11 @@ function bind() {
       box.classList.remove("invalid");
       box.focus();
     }
+  });
+  $("sv-rm-file").addEventListener("change", (ev) => {
+    const files = [...ev.target.files];
+    ev.target.value = "";
+    addPhotos(files);
   });
   rm.addEventListener("submit", (ev) => {
     ev.preventDefault();

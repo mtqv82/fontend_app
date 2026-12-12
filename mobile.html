@@ -12,6 +12,14 @@
     <link rel="apple-touch-icon" href="./assets/logo.png" />
     <link rel="stylesheet" href="./vendor/fontawesome/css/all.min.css" />
     <link rel="stylesheet" href="./css/mobile.css" />
+    <script>
+      // Áp giao diện tối / cỡ chữ ngay từ đầu để không nháy sáng (js/mobile/settings.js)
+      try {
+        var t = localStorage.qvm_theme || "auto";
+        if (t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
+        document.documentElement.dataset.fs = localStorage.qvm_fs || "md";
+      } catch (e) {}
+    </script>
     <!-- Thư viện quét mã (html5-qrcode) chỉ tải khi bấm quét lần đầu: js/mobile/scanner.js -->
   </head>
   <body>
@@ -26,13 +34,29 @@
         <img class="m-logo" src="./assets/logo.png" alt="" />
         <div class="m-top-text">
           <small>Quốc Vượng · Kỹ thuật</small>
-          <h1>Phiếu bảo hành</h1>
+          <h1 id="list-title">Phiếu bảo hành</h1>
         </div>
         <span id="live-dot" class="m-live" title="Đang kết nối máy tính…"></span>
+        <button type="button" class="m-icon-btn" id="btn-settings" aria-label="Cài đặt hiển thị">
+          <i class="fa-solid fa-sliders"></i>
+        </button>
         <button type="button" class="m-icon-btn" id="btn-reload" aria-label="Tải lại danh sách">
           <i class="fa-solid fa-rotate-right"></i>
         </button>
       </header>
+
+      <div id="ptr" class="m-ptr" aria-hidden="true"><i class="fa-solid fa-arrow-down"></i></div>
+
+      <nav id="m-tabs" class="m-tabs" aria-label="Chọn loại phiếu">
+        <button type="button" class="active" data-tab="warranty">
+          <span class="ic"><i class="fa-solid fa-shield-halved"></i><em id="tab-n-warranty" class="m-tab-n" hidden></em></span>
+          <span>Bảo hành</span>
+        </button>
+        <button type="button" data-tab="repair">
+          <span class="ic"><i class="fa-solid fa-screwdriver-wrench"></i><em id="tab-n-repair" class="m-tab-n" hidden></em></span>
+          <span>Sửa chữa</span>
+        </button>
+      </nav>
 
       <div class="m-tools">
         <div class="m-search">
@@ -55,6 +79,46 @@
       </div>
 
       <main id="list" class="m-list" aria-live="polite"></main>
+
+      <div id="repair-box" hidden>
+        <div class="m-tools">
+          <div class="m-search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input id="r-q" type="search" placeholder="Tìm mã phiếu, khách, SĐT, máy, serial…" enterkeyhint="search" autocomplete="off" />
+            <button type="button" id="r-q-clear" class="m-search-btn" aria-label="Xóa ô tìm" hidden><i class="fa-solid fa-circle-xmark"></i></button>
+          </div>
+        </div>
+        <main id="repair-list" class="m-list" aria-live="polite"></main>
+      </div>
+    </section>
+
+    <!-- ============ MÀN HÌNH 3: PHIẾU SỬA CHỮA (xem + gửi ảnh) ============ -->
+    <section id="view-repair" class="m-view" hidden>
+      <header class="m-top">
+        <button type="button" class="m-icon-btn" id="r-back" aria-label="Quay lại danh sách"><i class="fa-solid fa-arrow-left"></i></button>
+        <div class="m-top-text">
+          <small>Phiếu sửa chữa</small>
+          <h1 id="r-code">---</h1>
+        </div>
+        <span id="r-badge" class="m-badge"></span>
+      </header>
+      <main class="m-detail">
+        <div id="r-info" class="m-card m-info"></div>
+        <div class="m-card">
+          <div class="m-card-title"><i class="fa-regular fa-images"></i> Hình ảnh <span id="r-img-sum" class="m-card-sub"></span></div>
+          <div id="r-gallery" class="m-gallery"></div>
+          <div id="r-photo-btns" class="m-photo-btns">
+            <label class="m-photo-btn">
+              <input type="file" id="r-file-camera" accept="image/*" capture="environment" hidden />
+              <i class="fa-solid fa-camera"></i> Chụp ảnh
+            </label>
+            <label class="m-photo-btn alt">
+              <input type="file" id="r-file-pick" accept="image/*" multiple hidden />
+              <i class="fa-regular fa-image"></i> Chọn từ máy
+            </label>
+          </div>
+        </div>
+      </main>
     </section>
 
     <!-- ============ MÀN HÌNH 2: XỬ LÝ PHIẾU ============ -->
@@ -155,6 +219,16 @@
       <img id="viewer-img" alt="" />
       <button type="button" class="m-viewer-nav prev" id="btn-viewer-prev" aria-label="Ảnh trước"><i class="fa-solid fa-chevron-left"></i></button>
       <button type="button" class="m-viewer-nav next" id="btn-viewer-next" aria-label="Ảnh sau"><i class="fa-solid fa-chevron-right"></i></button>
+    </div>
+
+    <!-- ============ CÀI ĐẶT HIỂN THỊ ============ -->
+    <div id="settings" class="m-sheet" hidden>
+      <div class="m-sheet-box" role="dialog" aria-modal="true" aria-labelledby="set-title">
+        <b id="set-title">Hiển thị</b>
+        <div class="m-set-group"><small>Giao diện</small><div id="set-theme" class="m-seg" role="radiogroup"></div></div>
+        <div class="m-set-group"><small>Cỡ chữ</small><div id="set-fs" class="m-seg" role="radiogroup"></div></div>
+        <div class="m-sheet-btns one"><button type="button" id="set-close" class="m-btn">Xong</button></div>
+      </div>
     </div>
 
     <!-- ============ HỘP XÁC NHẬN ============ -->

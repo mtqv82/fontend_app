@@ -3,8 +3,11 @@
 import { fetchWarrantiesAPI, getWarrantyByIdAPI, updateTicketAPI, uploadImageAPI, subscribeWarrantyEvents } from "./api.js";
 import { startScan, initScanner } from "./scanner.js";
 import { addFiles, removePending, clearPending, getPending, shrinkImage } from "./images.js";
-import { showToast, askConfirm, openViewer, closeViewer, viewerOpen, initViewer } from "./ui.js";
+import { showToast, askConfirm, openViewer, closeViewer, viewerOpen, initViewer, contactBtns, handleContactClick, contactBar } from "./ui.js";
+import { initSettings } from "./settings.js";
+import { initPullToRefresh } from "./gestures.js";
 import { initMobileAuth } from "./auth.js";
+import { initRepair, isRepairTab, reloadRepairs } from "./repair.js";
 import { escapeHtml } from "../utils/utils.js";
 import { STATUS_LABEL, isOverdue, parseImageList, imageSrc } from "../warranty/warranty-core.js";
 
@@ -122,11 +125,13 @@ function cardHtml(w, flashCode) {
   const late = isOverdue(w);
   const due = dueInfo(w);
   const imgs = imageCount(w);
-  return `<a class="m-ticket ${tone(w.status)}${late ? " overdue" : ""}${w.ticket_code === flashCode ? " flash" : ""}" href="#phieu-${Number(w.id)}" data-id="${Number(w.id)}">
+  const thumb = parseImageList(w.image_urls)[0];
+  return `<a class="m-ticket ${tone(w.status)}${late ? " overdue" : ""}${w.ticket_code === flashCode ? " flash" : ""}${thumb ? " has-thumb" : ""}" href="#phieu-${Number(w.id)}" data-id="${Number(w.id)}">
     <div class="mt-head">
       <span class="mt-code">${escapeHtml(w.ticket_code)}</span>
       <span class="m-badge ${tone(w.status)}">${escapeHtml(label(w.status))}</span>
     </div>
+    ${thumb ? `<img class="mt-thumb" src="${escapeHtml(imageSrc(thumb))}" loading="lazy" alt="" />` : ""}
     <div class="mt-product">${escapeHtml(w.product_name || "Chưa ghi tên máy")}</div>
     ${w.issue_description ? `<div class="mt-issue">${escapeHtml(w.issue_description)}</div>` : ""}
     <div class="mt-cus"><i class="fa-solid fa-user"></i><b>${escapeHtml(w.customer_name || "Khách lẻ")}</b>${
@@ -140,6 +145,7 @@ function cardHtml(w, flashCode) {
           : `<span><i class="fa-regular fa-clock"></i> Chưa hẹn trả</span>`
       }
       ${imgs ? `<span class="imgs"><i class="fa-regular fa-image"></i> ${imgs}</span>` : ""}
+      ${contactBtns(w.customer_phone)}
     </div>
   </a>`;
 }
@@ -150,7 +156,15 @@ function emptyHtml(icon, title, text, btn) {
   }${btn ? `<button type="button" class="m-btn" data-act="${btn.act}">${escapeHtml(btn.label)}</button>` : ""}</div>`;
 }
 
+function setTabBadge() {
+  const n = tickets.filter(isOverdue).length;
+  const el = $("tab-n-warranty");
+  el.hidden = !n;
+  el.textContent = n;
+}
+
 function renderList(flashCode = null) {
+  setTabBadge();
   const base = tickets.filter((w) => matches(w, query));
   renderChips(base);
   const list = $("list");
@@ -270,11 +284,14 @@ function renderInfo() {
   const late = isOverdue(w);
   const due = dueInfo(w);
   $("d-info").innerHTML = `
+    <div class="m-hero"><b>${escapeHtml(w.product_name || "Chưa ghi tên máy")}</b>${
+      w.serial_number ? `<span><i class="fa-solid fa-barcode"></i> ${escapeHtml(w.serial_number)}</span>` : ""
+    }</div>
     <div class="m-info-cus">
       <span class="m-avatar">${escapeHtml(name[0].toUpperCase())}</span>
       <div><b>${escapeHtml(name)}</b><span>${w.customer_phone ? escapeHtml(fmtPhone(w.customer_phone)) : "Không có số điện thoại"}</span></div>
-      ${phone ? `<a class="m-call" href="tel:${escapeHtml(phone)}" aria-label="Gọi cho khách"><i class="fa-solid fa-phone"></i></a>` : ""}
     </div>
+    ${contactBar(w.customer_phone)}
     <div class="m-info-dates">
       <div><small>Nhận máy</small><b>${validDate(w.receive_date) ? ddmmyyyy(w.receive_date) : "—"}</b><em>${
         validDate(w.receive_date) ? `${hhmm(w.receive_date)} · ${ago(w.receive_date)}` : ""
@@ -528,6 +545,7 @@ function bindEvents() {
   });
 
   $("list").addEventListener("click", (e) => {
+    if (handleContactClick(e)) return;
     const card = e.target.closest(".m-ticket");
     if (card) {
       e.preventDefault();
@@ -639,6 +657,9 @@ bindEvents();
 renderList();
 loadTickets();
 subscribeWarrantyEvents({ onTicket: onTicketEvent, onImage: onImageEvent, onConnection: setConnection });
+initSettings();
+initPullToRefresh(() => (isRepairTab() ? reloadRepairs() : loadTickets()));
+initRepair(); // tab "Sửa chữa": xem phiếu sửa + gửi ảnh (js/mobile/repair.js)
 
 // Tải lại trang khi đang mở phiếu (#phieu-12) -> mở lại đúng phiếu; nút Back vẫn về danh sách
 {
