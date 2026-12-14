@@ -14,6 +14,7 @@ export const getAiConfig = () => call("/config");
 export const saveAiConfig = (data) => call("/config", { method: "PUT", body: JSON.stringify(data) });
 export const testAi = (provider) => call("/test", { method: "POST", body: JSON.stringify({ provider }) });
 export const getOpenAiModels = () => call("/models");
+export const getGeminiModels = () => call("/models?provider=gemini");
 
 /**
  * POST rồi đọc trả lời dạng stream (text/event-stream, mỗi sự kiện "data: {json}").

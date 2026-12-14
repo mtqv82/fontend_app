@@ -16,7 +16,7 @@ const KINDS = {
 };
 const MODE_NAMES = { summary: "Tóm tắt", outline: "Ý chính theo trình tự", review: "Ưu / nhược điểm", factcheck: "Kiểm chứng", business: "Góc nhìn kinh doanh" };
 const SRC_NAMES = { youtube: "YouTube", reddit: "Reddit" };
-const PROV = { claude: "Claude", openai: "OpenAI" };
+const PROV = { claude: "Claude", openai: "OpenAI", gemini: "Gemini" };
 const MODEL_NAMES = { "claude-opus-5-5": "Opus 5.5", "claude-sonnet-5-5": "Sonnet 5.5", "claude-haiku-5-5": "Haiku 5.5" };
 const modelName = (m) => MODEL_NAMES[m] || m || "";
 const fmtUsd = (v) => (v >= 1 ? `$${v.toFixed(2)}` : v >= 0.01 ? `$${v.toFixed(3)}` : `$${(v || 0).toFixed(4)}`);
@@ -404,7 +404,7 @@ function ready() {
     return false;
   }
   if (status?.ai && !status.ai.ready) {
-    showCustomAlert("Chưa có API key AI. Vào Trợ lý AI → API key & cài đặt để nhập key Claude hoặc OpenAI.", "error", "Chưa có API key");
+    showCustomAlert("Chưa có API key AI. Vào Trợ lý AI → API key & cài đặt để nhập key Claude, OpenAI hoặc Gemini.", "error", "Chưa có API key");
     return false;
   }
   return true;

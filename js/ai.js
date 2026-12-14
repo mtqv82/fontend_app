@@ -7,6 +7,7 @@ import {
   testAi,
   streamChat,
   getOpenAiModels,
+  getGeminiModels,
   uploadAiImages,
   deleteAiImages,
   aiImageUrl,
@@ -44,9 +45,10 @@ const MODEL_NAMES = {
   "claude-sonnet-5-5": "Sonnet 5.5",
   "claude-haiku-5-5": "Haiku 5.5",
 };
-const PROV_NAMES = { claude: "Claude", openai: "OpenAI" };
+const PROV_NAMES = { claude: "Claude", openai: "OpenAI", gemini: "Gemini" };
+const PROVS = ["claude", "openai", "gemini"];
 const modelName = (m) => MODEL_NAMES[m] || m || "";
-const anyKey = () => !!conf && (conf.claude.has_key || conf.claude.env_key || conf.openai.has_key);
+const anyKey = () => !!conf && (conf.claude.has_key || conf.claude.env_key || conf.openai.has_key || conf.gemini?.has_key);
 const fmtUsd = (v) => (v >= 1 ? `$${v.toFixed(2)}` : v >= 0.01 ? `$${v.toFixed(3)}` : `$${(v || 0).toFixed(4)}`);
 const pad = (n) => String(n).padStart(2, "0");
 const fmtTime = (ms) => {
@@ -291,7 +293,7 @@ function renderBadges() {
   const mb = $("ai-mask-badge");
   mb.innerHTML = conf.mask_customers ? `<i class="fa-solid fa-user-shield"></i> Ẩn tên khách` : "";
   // % số dư còn lại của từng bên (★ = bên chính)
-  $("ai-bal-badges").innerHTML = ["claude", "openai"]
+  $("ai-bal-badges").innerHTML = PROVS
     .filter((p) => conf[p].has_key || conf[p].env_key)
     .map((p) => {
       const x = conf[p];
@@ -745,7 +747,7 @@ async function loadConf() {
   try {
     conf = await getAiConfig();
     // Server cũ (chưa khởi động lại sau khi cập nhật) trả cấu hình kiểu cũ, không có mục claude/openai
-    staleServer = !conf?.claude || !conf?.openai;
+    staleServer = !conf?.claude || !conf?.openai || !conf?.gemini;
     if (staleServer) conf = null;
   } catch {
     conf = null;
@@ -760,7 +762,7 @@ let draftPrimary = "claude";
 function setPrimaryUi(p) {
   draftPrimary = p;
   document.querySelectorAll("#ai-primary [data-primary]").forEach((b) => b.classList.toggle("active", b.dataset.primary === p));
-  for (const x of ["claude", "openai"]) {
+  for (const x of PROVS) {
     box(x).classList.toggle("main", x === p);
     box(x).querySelector(".ai-prov-main").hidden = x !== p;
   }
@@ -775,8 +777,8 @@ function balHtml(pc) {
     <span>Còn <b>${pct}%</b> (~${fmtUsd(pc.remaining_usd)} / ${fmtUsd(pc.balance_usd)}) · đã dùng ${fmtUsd(pc.spent_usd)}</span>`;
 }
 
-function setOpenAiModels(list, current) {
-  const sel = fld("openai", "model");
+function setModels(prov, list, current) {
+  const sel = fld(prov, "model");
   const ids = [...new Set([current, ...list].filter(Boolean))];
   sel.innerHTML = ids.length
     ? ids.map((id) => `<option value="${e(id)}">${e(id)}</option>`).join("")
@@ -793,11 +795,12 @@ function setMsgIn(p, text, ok) {
 // Đổ dữ liệu vào hộp cài đặt (keepModels: giữ danh sách model OpenAI đang hiện)
 function fillSettings(keepModels = false) {
   if (!conf) return;
-  const kept = keepModels ? [...fld("openai", "model").options].map((o) => o.value).filter(Boolean) : [];
+  const kept = {};
+  for (const x of ["openai", "gemini"]) kept[x] = keepModels ? [...fld(x, "model").options].map((o) => o.value).filter(Boolean) : [];
   setPrimaryUi(conf.primary);
   $("ai-failover").checked = conf.failover;
   $("ai-mask").checked = conf.mask_customers;
-  for (const p of ["claude", "openai"]) {
+  for (const p of PROVS) {
     const pc = conf[p];
     fld(p, "api_key").value = "";
     box(p).querySelector("[data-hint]").textContent = pc.has_key
@@ -810,10 +813,12 @@ function fillSettings(keepModels = false) {
   }
   fld("claude", "model").value = conf.claude.model;
   fld("claude", "effort").value = conf.claude.effort;
-  setOpenAiModels(kept, conf.openai.model);
-  fld("openai", "effort").value = conf.openai.effort || "";
-  fld("openai", "price_in").value = conf.openai.price_in || "";
-  fld("openai", "price_out").value = conf.openai.price_out || "";
+  for (const x of ["openai", "gemini"]) {
+    setModels(x, kept[x], conf[x].model);
+    fld(x, "effort").value = conf[x].effort || "";
+    fld(x, "price_in").value = conf[x].price_in || "";
+    fld(x, "price_out").value = conf[x].price_out || "";
+  }
 }
 
 async function openSettings() {
@@ -822,21 +827,23 @@ async function openSettings() {
   fillSettings();
   setMsgIn("claude", "");
   setMsgIn("openai", "");
+  setMsgIn("gemini", "");
   $("ai-settings").classList.add("show");
   const pc = conf[conf.primary];
   setTimeout(() => (!pc.has_key && !pc.env_key ? fld(conf.primary, "api_key").focus() : null), 60);
-  if (conf.openai.has_key) loadModels(true);
+  if (conf.openai.has_key) loadModels("openai", true);
+  if (conf.gemini.has_key) loadModels("gemini", true);
 }
 const closeSettings = () => $("ai-settings")?.classList.remove("show");
 
 function collect(extra = {}) {
   const body = { primary: draftPrimary, failover: $("ai-failover").checked, mask_customers: $("ai-mask").checked };
-  for (const p of ["claude", "openai"]) {
+  for (const p of PROVS) {
     const x = { model: fld(p, "model").value, balance_usd: Number(fld(p, "balance_usd").value) || 0 };
     const key = fld(p, "api_key").value.trim();
     if (key) x.api_key = key;
     x.effort = fld(p, "effort").value;
-    if (p === "openai") {
+    if (p !== "claude") {
       x.price_in = Number(fld(p, "price_in").value) || 0;
       x.price_out = Number(fld(p, "price_out").value) || 0;
     }
@@ -852,15 +859,15 @@ async function saveSettings(extra) {
   return conf;
 }
 
-async function loadModels(silent) {
-  const btn = box("openai").querySelector("[data-load-models]");
+async function loadModels(prov, silent) {
+  const btn = box(prov).querySelector("[data-load-models]");
   btn.disabled = true;
   try {
-    const { models } = await getOpenAiModels();
-    setOpenAiModels(models, fld("openai", "model").value || conf.openai.model);
-    if (!silent) setMsgIn("openai", `Đã tải ${models.length} model. Chọn model rồi bấm Lưu.`, true);
+    const { models } = await (prov === "gemini" ? getGeminiModels() : getOpenAiModels());
+    setModels(prov, models, fld(prov, "model").value || conf[prov].model);
+    if (!silent) setMsgIn(prov, `Đã tải ${models.length} model. Chọn model rồi bấm Lưu.`, true);
   } catch (err) {
-    if (!silent) setMsgIn("openai", err.message, false);
+    if (!silent) setMsgIn(prov, err.message, false);
   } finally {
     btn.disabled = false;
   }
@@ -1047,17 +1054,17 @@ function bindEvents() {
     const pb = ev.target.closest("[data-primary]");
     if (pb) return setPrimaryUi(pb.dataset.primary);
     const prov = ev.target.closest("[data-prov]")?.dataset.prov;
-    if (ev.target.closest("[data-load-models]")) {
+    if (ev.target.closest("[data-load-models]") && prov) {
       ev.preventDefault();
       // Đang gõ key mới thì lưu trước rồi mới tải danh sách
-      if (fld("openai", "api_key").value.trim()) {
+      if (fld(prov, "api_key").value.trim()) {
         try {
           await saveSettings();
         } catch (err) {
-          return setMsgIn("openai", err.message, false);
+          return setMsgIn(prov, err.message, false);
         }
       }
-      return loadModels(false);
+      return loadModels(prov, false);
     }
     const tb = ev.target.closest("[data-test]");
     if (tb && prov) {

@@ -86,7 +86,7 @@ const ANA_STEPS = [
   ["ai", "AI xem ảnh, chia cảnh, đọc chữ"],
   ["luu", "Lưu thành mẫu"],
 ];
-const PROVIDER_NAMES = { claude: "Claude", openai: "OpenAI" };
+const PROVIDER_NAMES = { claude: "Claude", openai: "OpenAI", gemini: "Gemini" };
 // AI xếp clip vào cảnh của dự án (chạy nền, 1 việc 1 lúc)
 const asst = { job: null, ai: null, max: 30, mine: false, timer: null, sel: new Set(), uploading: false };
 const ASST_STEPS = [

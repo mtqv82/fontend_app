@@ -13,7 +13,7 @@
       <span class="ai-bals" id="ai-bal-badges"></span>
       <span class="qt-spacer"></span>
       <button type="button" class="qp-btn qp-btn-sm qp-btn-soft ai-fb-btn" id="ai-fb-btn" title="Kết nối Fanpage để đăng bài, sửa mẫu bài đăng Facebook"><i class="fa-brands fa-facebook"></i> Fanpage <span class="ai-fb-dot" id="ai-fb-dot" hidden></span></button>
-      <button type="button" class="qp-btn qp-btn-sm qp-btn-soft" id="ai-settings-btn" title="Nhập API key Claude / OpenAI, chọn model, số dư"><i class="fa-solid fa-key"></i> API key &amp; cài đặt</button>
+      <button type="button" class="qp-btn qp-btn-sm qp-btn-soft" id="ai-settings-btn" title="Nhập API key Claude / OpenAI / Gemini, chọn model, số dư"><i class="fa-solid fa-key"></i> API key &amp; cài đặt</button>
     </div>
 
     <div class="ai-log" id="ai-log"></div>
@@ -123,8 +123,9 @@
         <div class="qp-seg" id="ai-primary">
           <button type="button" data-primary="claude">Claude</button>
           <button type="button" data-primary="openai">OpenAI</button>
+          <button type="button" data-primary="gemini">Gemini</button>
         </div>
-        <label class="ai-set-check"><input type="checkbox" id="ai-failover" /> Bên chính lỗi / hết tiền / quá tải thì tự chuyển sang bên kia</label>
+        <label class="ai-set-check"><input type="checkbox" id="ai-failover" /> Bên chính lỗi / hết tiền / quá tải thì tự chuyển sang bên khác có key</label>
       </div>
 
       <div class="ai-prov-grid">
@@ -209,10 +210,55 @@
           <div class="ai-set-msg" data-msg></div>
           <small class="ai-prov-link">Lấy key: platform.openai.com → API keys</small>
         </div>
+
+        <!-- Gemini -->
+        <div class="ai-prov" data-prov="gemini">
+          <div class="ai-prov-head"><b>Gemini</b> <small>Google AI</small><span class="ai-prov-main" hidden>Chính</span></div>
+          <label class="ai-set-field">
+            <span>API key</span>
+            <input type="password" data-f="api_key" autocomplete="off" placeholder="AIza..." />
+            <small data-hint></small>
+          </label>
+          <label class="ai-set-field">
+            <span>Model <button type="button" class="ai-link" data-load-models title="Tải danh sách model của tài khoản"><i class="fa-solid fa-rotate"></i> tải danh sách</button></span>
+            <select data-f="model"><option value="gemini-2.5-flash">gemini-2.5-flash</option></select>
+          </label>
+          <label class="ai-set-field">
+            <span>Mức suy nghĩ</span>
+            <select data-f="effort">
+              <option value="">Mặc định của model</option>
+              <option value="none">Không suy nghĩ — nhanh nhất</option>
+              <option value="low">Thấp</option>
+              <option value="medium">Vừa</option>
+              <option value="high">Cao — kỹ, chậm hơn</option>
+            </select>
+          </label>
+          <div class="ai-set-row2">
+            <label class="ai-set-field">
+              <span>Giá vào ($/1 triệu token)</span>
+              <input type="number" min="0" step="0.01" data-f="price_in" placeholder="xem trang giá Gemini" />
+            </label>
+            <label class="ai-set-field">
+              <span>Giá ra ($/1 triệu token)</span>
+              <input type="number" min="0" step="0.01" data-f="price_out" />
+            </label>
+          </div>
+          <label class="ai-set-field">
+            <span>Số dư đã nạp ($)</span>
+            <input type="number" min="0" step="0.01" data-f="balance_usd" placeholder="vd 20" />
+          </label>
+          <div class="ai-bal" data-bal></div>
+          <div class="ai-prov-actions">
+            <button type="button" class="qp-btn qp-btn-sm qp-btn-ghost" data-clear-key><i class="fa-solid fa-trash"></i> Xóa key</button>
+            <button type="button" class="qp-btn qp-btn-sm qp-btn-soft" data-test><i class="fa-solid fa-plug"></i> Thử kết nối</button>
+          </div>
+          <div class="ai-set-msg" data-msg></div>
+          <small class="ai-prov-link">Lấy key: aistudio.google.com → Get API key</small>
+        </div>
       </div>
 
       <label class="ai-set-check"><input type="checkbox" id="ai-mask" /> Ẩn tên khách khi gửi cho AI (SĐT, địa chỉ luôn được che)</label>
-      <small class="ai-set-note">Key chỉ lưu trên máy chủ (lan-config.json). % còn lại là ước tính theo token đã dùng (Claude / OpenAI không cho xem số dư thật qua API key).</small>
+      <small class="ai-set-note">Key chỉ lưu trên máy chủ (lan-config.json). % còn lại là ước tính theo token đã dùng (Claude / OpenAI / Gemini không cho xem số dư thật qua API key).</small>
     </div>
     <div class="ai-set-actions">
       <span class="qt-spacer"></span>

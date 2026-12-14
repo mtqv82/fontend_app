@@ -118,11 +118,11 @@
 #ai-settings:not(.show) { visibility: hidden; pointer-events: none; }
 
 /* ---- 2 nhà cung cấp: Claude / OpenAI ---- */
-.ai-set-box { width: min(860px, 96vw); }
+.ai-set-box { width: min(1180px, 96vw); }
 .ai-set-body { max-height: calc(92vh - 130px); overflow-y: auto; }
 .ai-set-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: #334155; font-weight: 600; }
 .ai-set-top .ai-set-check { font-weight: 400; }
-.ai-prov-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ai-prov-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .ai-prov { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: #fcfcfe; }
 .ai-prov.main { border-color: #a5b4fc; box-shadow: 0 0 0 3px rgba(99, 102, 241, .10); background: #fff; }
 .ai-prov-head { display: flex; align-items: baseline; gap: 6px; font-size: 15px; }
@@ -146,6 +146,7 @@
 .ai-balchip.mid { background: #fffbeb; color: #b45309; border-color: #fde68a; }
 .ai-balchip.low { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
 .ai-note.switch { color: #b45309; }
+@media (max-width: 1000px) { .ai-prov-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) { .ai-prov-grid { grid-template-columns: 1fr; } }
 
 /* =========================================
