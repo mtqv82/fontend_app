@@ -186,7 +186,19 @@ export async function startRepairCheckout(t, { openServices } = {}) {
   document.querySelectorAll("#pos-sell-view .qp-suggest").forEach((u) => (u.hidden = true));
   if (note && !note.value) note.value = `Sửa ${t.device} (phiếu ${t.code})`;
   openServices?.();
-  if (Number(t.estimate) > 0) showCustomAlert(`Báo giá dự kiến lúc nhận máy: ${fmtMoney(t.estimate)} ₫`, "warning", `Phiếu ${t.code}`);
+  // Tự điền dòng tiền sửa theo báo giá của phiếu (sửa lại giá trong giỏ nếu thực tế khác); bấm lần 2 không thêm trùng
+  const price = Number(t.estimate) || 0;
+  const lineName = `Sửa ${t.device || "máy"} (phiếu ${t.code})`.slice(0, 255);
+  if (price > 0 && !cart.some((i) => i.is_service && i.name === lineName)) {
+    addServiceToCart({ code: CUSTOM_CODE }, price, { name: lineName, custom: true });
+    showCustomAlert(
+      `Đã điền sẵn "${lineName}" = ${fmtMoney(price)} ₫ theo báo giá lúc nhận máy. Giá thực tế khác thì sửa trong giỏ, thêm linh kiện / dịch vụ nếu cần.`,
+      "info",
+      `Phiếu ${t.code}`,
+    );
+  } else if (price <= 0) {
+    showCustomAlert("Phiếu chưa có báo giá: chọn dịch vụ / linh kiện đã thay để tính tiền.", "warning", `Phiếu ${t.code}`);
+  }
   return true;
 }
 
