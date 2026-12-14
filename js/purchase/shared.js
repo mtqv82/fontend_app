@@ -81,9 +81,16 @@ export function attachProductSuggest(input, list, onPick) {
     } else {
       list.innerHTML = matches
         .map(
-          (p, i) => `<li data-i="${i}" style="${i === active ? "background:#eef2ff" : ""}">
-            <span class="po-sg-stock">Tồn ${escapeHtml(p.stock)}</span>
-            ${escapeHtml(p.name)}<small>${escapeHtml(p.sku)} · ${escapeHtml(p.item_condition || "")} · vốn ${fmtMoney(p.cost_price)}</small>
+          (p, i) => `<li class="po-sg ${i === active ? "is-active" : ""}" data-i="${i}">
+            <div class="po-sg-main">
+              <div class="po-sg-name">${escapeHtml(p.name)}</div>
+              <div class="po-sg-meta">
+                <span class="po-sg-sku">${escapeHtml(p.sku)}</span>
+                ${p.item_condition ? `<span class="po-sg-cond">${escapeHtml(p.item_condition)}</span>` : ""}
+                <span class="po-sg-cost">Vốn ${fmtMoney(p.cost_price)}đ</span>
+              </div>
+            </div>
+            <span class="po-sg-stock ${Number(p.stock) > 0 ? "" : "is-zero"}">Tồn ${escapeHtml(p.stock)}</span>
           </li>`,
         )
         .join("");

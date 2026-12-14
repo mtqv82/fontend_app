@@ -11,6 +11,7 @@ let poType = "PURCHASE";
 let items = [];
 let seq = 0;
 let paidTouched = false;
+let noteTouched = false; // nhân viên tự gõ ghi chú -> không tự điền đè
 let categories = [];
 let suppliers = [];
 let sellers = [];
@@ -47,6 +48,7 @@ export function initPurchaseForm({ onSavedCallback } = {}) {
     renderItems();
   });
 
+  $("po-note").addEventListener("input", () => (noteTouched = true));
   $("po-paid").addEventListener("input", () => {
     paidTouched = true;
     updateTotals();
@@ -107,8 +109,17 @@ function attachSellerSuggest(input, list) {
   const render = () => {
     list.innerHTML = matches
       .map(
-        (s, i) => `<li data-i="${i}" style="${i === active ? "background:#eef2ff" : ""}">
-          ${escapeHtml(s.name)}<small>${escapeHtml(s.phone || "chưa có SĐT")}${s.address ? " · " + escapeHtml(s.address) : ""}</small></li>`,
+        (s, i) => `<li class="po-sg ${i === active ? "is-active" : ""}" data-i="${i}">
+          <span class="po-sg-avatar"><i class="fa-solid fa-user"></i></span>
+          <div class="po-sg-main">
+            <div class="po-sg-name">${escapeHtml(s.name)}</div>
+            <div class="po-sg-meta">
+              ${s.phone ? `<span class="po-sg-sku"><i class="fa-solid fa-phone"></i> ${escapeHtml(s.phone)}</span>` : `<span class="po-sg-none">Chưa có SĐT</span>`}
+              ${s.address ? `<span class="po-sg-addr" title="${escapeHtml(s.address)}"><i class="fa-solid fa-location-dot"></i> ${escapeHtml(s.address)}</span>` : ""}
+            </div>
+          </div>
+          <span class="po-sg-hint">Người bán cũ</span>
+        </li>`,
       )
       .join("");
     list.style.display = matches.length ? "block" : "none";
@@ -286,7 +297,26 @@ function onItemInput(e) {
   updateTotals();
 }
 
+/**
+ * Thu mua: ghi chú tự điền mã ngắn cho từng món = NGÀYTHÁNG + giá (đơn vị chục nghìn) + số lượng.
+ * VD hôm nay 14/12, main H610, giá 300.000đ, SL 2 -> "1412302" (1412 | 30 | 2). Nhiều món -> cách nhau bằng dấu cách.
+ */
+function autoNote() {
+  if (noteTouched) return;
+  let text = "";
+  if (poType === "BUYBACK") {
+    const d = new Date();
+    const day = `${String(d.getDate()).padStart(2, "0")}${String(d.getMonth() + 1).padStart(2, "0")}`;
+    text = items
+      .filter((it) => it.qty > 0 && it.cost_price > 0)
+      .map((it) => `${day}${Math.round(it.cost_price / 1000) / 10}${it.qty}`)
+      .join(" ");
+  }
+  $("po-note").value = text;
+}
+
 function updateTotals() {
+  autoNote();
   const total = items.reduce((s, it) => s + it.qty * it.cost_price, 0);
   const qty = items.reduce((s, it) => s + it.qty, 0);
   if (!paidTouched) $("po-paid").value = fmtMoney(total);
@@ -299,6 +329,7 @@ function updateTotals() {
 function resetForm() {
   items = [];
   paidTouched = false;
+  noteTouched = false;
   ["po-partner-name", "po-partner-phone", "po-partner-idcard", "po-partner-address", "po-note", "po-product-search"].forEach(
     (id) => ($(id).value = ""),
   );
