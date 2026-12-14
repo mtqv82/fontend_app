@@ -1,6 +1,6 @@
 // Tab "Phiếu nhập mới": nhập từ NCC hoặc thu mua đồ cũ
 import { fetchCategories, fetchBrands } from "../api/products.js";
-import { createPurchase, fetchSuppliers } from "../api/purchases.js";
+import { createPurchase, fetchSuppliers, fetchSellers } from "../api/purchases.js";
 import { showCustomAlert, showConfirm } from "../alert.js";
 import { escapeHtml, fmtMoney } from "../utils/utils.js";
 import { attachProductSuggest, invalidateProducts, money, parseMoney } from "./shared.js";
@@ -13,6 +13,7 @@ let seq = 0;
 let paidTouched = false;
 let categories = [];
 let suppliers = [];
+let sellers = [];
 let onSaved = () => {};
 
 const $ = (id) => document.getElementById(id);
@@ -29,6 +30,9 @@ export function initPurchaseForm({ onSavedCallback } = {}) {
     $("po-product-search").value = "";
   });
   $("po-add-new-item").addEventListener("click", addNewItem);
+
+  attachSellerSuggest($("po-partner-name"), $("po-seller-suggest-name"));
+  attachSellerSuggest($("po-partner-phone"), $("po-seller-suggest-phone"));
 
   const tbody = $("po-items-tbody");
   tbody.addEventListener("input", onItemInput);
@@ -68,11 +72,13 @@ export function initPurchaseForm({ onSavedCallback } = {}) {
 }
 
 export async function loadLookups() {
-  const [cats, brands, sups] = await Promise.all([
+  const [cats, brands, sups, sels] = await Promise.all([
     fetchCategories(),
     fetchBrands(),
     fetchSuppliers().catch(() => []),
+    fetchSellers().catch(() => []),
   ]);
+  sellers = sels || [];
   categories = (cats || []).map((c) => c.name ?? c).filter(Boolean);
   const nameOf = (b) => b.name ?? b;
 
@@ -85,6 +91,67 @@ export async function loadLookups() {
   dl.innerHTML = (brands || []).map((b) => `<option value="${escapeHtml(nameOf(b))}">`).join("");
   $("po-supplier-list").innerHTML = (sups || []).map((s) => `<option value="${escapeHtml(s.name)}">`).join("");
   suppliers = sups || [];
+}
+
+const plain = (s) =>
+  String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").toLowerCase();
+
+// Gợi ý người bán cũ (chỉ ở phiếu thu mua) khi gõ tên hoặc số điện thoại; chọn thì điền cả 4 ô
+function attachSellerSuggest(input, list) {
+  let matches = [];
+  let active = -1;
+  const close = () => {
+    list.style.display = "none";
+    active = -1;
+  };
+  const render = () => {
+    list.innerHTML = matches
+      .map(
+        (s, i) => `<li data-i="${i}" style="${i === active ? "background:#eef2ff" : ""}">
+          ${escapeHtml(s.name)}<small>${escapeHtml(s.phone || "chưa có SĐT")}${s.address ? " · " + escapeHtml(s.address) : ""}</small></li>`,
+      )
+      .join("");
+    list.style.display = matches.length ? "block" : "none";
+  };
+  const pick = (s) => {
+    $("po-partner-name").value = s.name || "";
+    $("po-partner-phone").value = s.phone || "";
+    $("po-partner-idcard").value = s.id_card || "";
+    $("po-partner-address").value = s.address || "";
+    close();
+  };
+  const search = () => {
+    const raw = input.value.trim();
+    if (poType !== "BUYBACK" || !raw) return close();
+    const isPhone = input === $("po-partner-phone");
+    const q = isPhone ? raw.replace(/\D/g, "") : plain(raw);
+    if (!q) return close();
+    matches = sellers
+      .filter((s) => (isPhone ? String(s.phone || "").replace(/\D/g, "").includes(q) : plain(s.name).includes(q)))
+      .slice(0, 8);
+    active = matches.length ? 0 : -1;
+    render();
+  };
+  input.addEventListener("input", search);
+  input.addEventListener("focus", search);
+  input.addEventListener("blur", () => setTimeout(close, 150));
+  input.addEventListener("keydown", (e) => {
+    if (list.style.display === "none") return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      active = (active + (e.key === "ArrowDown" ? 1 : -1) + matches.length) % matches.length;
+      render();
+    } else if (e.key === "Enter" && active >= 0) {
+      e.preventDefault();
+      pick(matches[active]);
+    } else if (e.key === "Escape") close();
+  });
+  list.addEventListener("mousedown", (e) => {
+    const li = e.target.closest("li[data-i]");
+    if (!li) return;
+    e.preventDefault();
+    pick(matches[Number(li.dataset.i)]);
+  });
 }
 
 function setType(type) {

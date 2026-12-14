@@ -28,7 +28,8 @@ export const createPurchase = (data) => request("/purchases", { method: "POST", 
 export const cancelPurchase = (id) => request(`/purchases/${id}/cancel`, { method: "POST" });
 export const fetchStockMovements = (filters = {}) => request(`/purchases/stock-movements${qs(filters)}`);
 
-export const fetchSuppliers = () => request("/suppliers");
+export const fetchSellers = () => request("/purchases/sellers");
+export const fetchSuppliers =() => request("/suppliers");
 export const addSupplier = (data) => request("/suppliers", { method: "POST", body: data });
 export const updateSupplierField = (id, field, value) =>
   request(`/suppliers/${id}/field`, { method: "PUT", body: { field, value } });

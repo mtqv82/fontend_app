@@ -30,14 +30,16 @@
     <div class="po-card">
       <h3 class="po-card-title" id="po-partner-title">Thông tin nhà cung cấp</h3>
       <div class="po-grid">
-        <label class="po-field po-field-wide">
+        <label class="po-field po-field-wide" style="position: relative">
           <span id="po-partner-name-label">Tên nhà cung cấp *</span>
           <input type="text" id="po-partner-name" list="po-supplier-list" autocomplete="off" />
           <datalist id="po-supplier-list"></datalist>
+          <ul id="po-seller-suggest-name" class="custom-suggest-list" style="display: none"></ul>
         </label>
-        <label class="po-field">
+        <label class="po-field" style="position: relative">
           <span>Số điện thoại</span>
           <input type="text" id="po-partner-phone" autocomplete="off" />
+          <ul id="po-seller-suggest-phone" class="custom-suggest-list" style="display: none"></ul>
         </label>
         <label class="po-field po-buyback-only">
           <span>Số CCCD người bán</span>
