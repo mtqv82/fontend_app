@@ -15,7 +15,7 @@ import {
   uploadVideoFiles,
   videoUrl,
 } from "./api/video.js";
-import { initVideoAuto, refreshVideoAuto } from "./video-auto.js";
+import { initVideoAuto, refreshVideoAuto, showEditorTab } from "./video-auto.js";
 
 const $ = (id) => document.getElementById(id);
 const LS_KEY = "qv_video_project";
@@ -33,6 +33,7 @@ let loadedSrc = "";
 let playing = false; // đang phát nối các đoạn
 let switching = false; // đang chuyển sang đoạn sau khi phát (bỏ qua sự kiện pause lúc đổi file)
 let jobTimer = null;
+let myJobId = null; // việc xuất của máy này (máy chủ xuất lần lượt, việc sau xếp hàng chờ)
 let libTimer = null;
 let saveTimer = null;
 let ready = false;
@@ -43,6 +44,7 @@ function defaultProject() {
     clips: [],
     texts: [{ id: uid(), text: "", pos: "top", size: "m", color: "#ffffff", bg: "brand", from: 0, to: 4 }],
     aspect: "9:16",
+    trans: { type: "none", dur: 0.4 }, // chuyển cảnh (AI làm video đặt; chưa có nút chỉnh ở màn này)
     fit: "blur",
     logo: { on: true, corner: "tr", size: 12 },
     audio: { keep: true, orig_vol: 100, music: "", music_vol: 35 },
@@ -645,8 +647,9 @@ function seekToText(e) {
 // ================== XUẤT ==================
 function spec() {
   return {
-    clips: project.clips.map((c) => ({ file: c.file, start: +c.start.toFixed(3), end: +c.end.toFixed(3) })),
+    clips: project.clips.map((c) => ({ file: c.file, start: +c.start.toFixed(3), end: +c.end.toFixed(3), ...(c.motion ? { motion: c.motion } : {}) })),
     aspect: project.aspect,
+    trans: project.trans,
     fit: project.fit,
     quality: project.quality,
     texts: project.texts.filter((t) => t.text.trim()).map(({ text, pos, size, color, bg, from, to }) => ({ text, pos, size, color, bg, from, to })),
@@ -665,6 +668,7 @@ async function startRender() {
   $("vd-render").disabled = true;
   try {
     const r = await renderVideo(spec());
+    myJobId = r.job.id;
     showJob(r.job);
     pollJob();
   } catch (e) {
@@ -674,11 +678,18 @@ async function startRender() {
 }
 
 function showJob(job) {
-  const running = job?.state === "running";
+  const queued = job?.state === "queued";
+  const running = job?.state === "running" || queued;
   $("vd-job").hidden = !running;
   $("vd-cancel").hidden = !running;
   $("vd-render").disabled = running;
   if (!running) return;
+  if (queued) {
+    $("vd-job-pct").textContent = "";
+    $("vd-job-bar").style.width = "0%";
+    $("vd-job-text").textContent = `Đang chờ tới lượt (còn ${job.ahead} video xuất trước)…`;
+    return;
+  }
   const pct = Math.floor(job.percent || 0);
   $("vd-job-pct").textContent = `${pct}%`;
   $("vd-job-bar").style.width = `${pct}%`;
@@ -689,13 +700,13 @@ async function pollJob() {
   clearTimeout(jobTimer);
   let job;
   try {
-    job = (await getVideoJob()).job;
+    job = (await getVideoJob(myJobId)).job;
   } catch {
     jobTimer = setTimeout(pollJob, 2000);
     return;
   }
   showJob(job);
-  if (job.state === "running") {
+  if (job.state === "running" || job.state === "queued") {
     jobTimer = setTimeout(pollJob, 700);
     return;
   }
@@ -761,6 +772,7 @@ async function refreshStatus() {
     $("vd-missing").hidden = s.ffmpeg;
     if ($("vd-dir")) $("vd-dir").textContent = s.dir;
     if (s.job?.state === "running") {
+      myJobId = s.job.id;
       showJob(s.job);
       pollJob();
     }
@@ -796,6 +808,8 @@ function bind() {
   $("vd-dir-btn").onclick = changeDir;
 
   $("vd-seq").addEventListener("click", onSeqClick);
+  // Bản dựng của thẻ "AI làm video" -> nạp vào màn Dựng tay để xem lại / chỉnh / xuất
+  window.addEventListener("qv-video-open-editor", (e) => openSpecInEditor(e.detail?.spec));
   $("vd-clear").addEventListener("click", async () => {
     if (project.clips.length && !(await showConfirm({ title: "Làm dự án mới?", message: "Bỏ các đoạn, chữ và cài đặt hiện tại (video gốc trên máy chủ vẫn giữ).", confirmText: "Làm mới" }))) return;
     stopPlay();
@@ -889,7 +903,7 @@ function bind() {
   $("vd-render").addEventListener("click", startRender);
   $("vd-cancel").addEventListener("click", async () => {
     try {
-      await cancelVideoJob();
+      await cancelVideoJob(myJobId);
     } catch {}
     pollJob();
   });
@@ -907,6 +921,36 @@ function bind() {
     } else if (e.key === "[") setTrim("start", player().currentTime, { seek: false });
     else if (e.key === "]") setTrim("end", player().currentTime, { seek: false });
   });
+}
+
+/** Nạp bản dựng (cùng định dạng spec() / máy chủ) vào màn Dựng tay */
+function openSpecInEditor(sp) {
+  if (!sp || !Array.isArray(sp.clips) || !sp.clips.length) return;
+  stopPlay();
+  const d = defaultProject();
+  project = {
+    ...d,
+    name: sp.name || "",
+    aspect: sp.aspect || d.aspect,
+    fit: sp.fit || d.fit,
+    quality: sp.quality || d.quality,
+    speed: sp.speed || 1,
+    fade: sp.fade !== false,
+    trans: sp.trans?.type ? { type: sp.trans.type, dur: sp.trans.dur || 0.4 } : d.trans,
+    logo: { ...d.logo, ...sp.logo },
+    audio: { ...d.audio, ...sp.audio },
+    clips: sp.clips.map((c) => ({ id: uid(), file: c.file, start: Number(c.start) || 0, end: Number(c.end) || 0, ...(c.motion ? { motion: c.motion } : {}) })),
+    texts: (sp.texts || []).length
+      ? sp.texts.map((t) => ({ id: uid(), text: t.text, pos: t.pos || "bottom", size: t.size || "m", color: t.color || "#ffffff", bg: t.bg || "dark", from: Number(t.from) || 0, to: Number(t.to) || 0 }))
+      : d.texts,
+  };
+  sel = 0;
+  save();
+  showEditorTab();
+  renderSeq();
+  renderLib();
+  renderSettings();
+  loadPlayer();
 }
 
 export async function loadVideoHTML() {

@@ -14,6 +14,8 @@ import { showCustomAlert, showConfirm } from "./alert.js";
 import { onSocketEvents } from "./api/socket.js";
 import { listVideos, uploadVideoFiles, videoUrl, getVideoStatus, cancelVideoJob } from "./api/video.js";
 import * as api from "./api/video-auto.js";
+import { initVideoReview, refreshVideoReview } from "./video-review.js";
+import { initVideoStudio, refreshVideoStudio } from "./video-studio.js";
 
 const $ = (id) => document.getElementById(id);
 const TAB_KEY = "qv_video_tab";
@@ -239,13 +241,17 @@ function readFxSettings(prefix) {
 //                            THẺ (TAB)
 // ================================================================
 function setTab(t) {
-  tab = ["tay", "mau", "duan"].includes(t) ? t : "tay";
+  tab = ["tay", "mau", "ai", "duan"].includes(t) ? t : "tay";
   document.querySelectorAll("#vd-tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   document.querySelectorAll("#page-video [data-pane]").forEach((p) => (p.hidden = p.dataset.pane !== tab));
   try {
     sessionStorage.setItem(TAB_KEY, tab);
   } catch {}
   if (tab !== "tay") $("vd-player")?.pause();
+  if (tab === "ai") {
+    refreshVideoReview();
+    refreshVideoStudio();
+  }
   if (tab !== "duan") {
     document.querySelectorAll("#vp-slots video").forEach((v) => v.pause());
     stopPoll();
@@ -742,6 +748,19 @@ async function openAnalyze() {
           <label class="vd-field">Tên mẫu (để trống: AI tự đặt)
             <input type="text" id="vt-ana-name" maxlength="150" placeholder="vd: Review chuột nhịp nhanh" /></label>
         </div>
+        <div class="vt-ana-grid">
+          <label class="vd-field">3. Cách chia cảnh
+            <select id="vt-ana-split">
+              <option value="auto">Tự động (máy tìm chỗ cắt)</option>
+              <option value="marks">Tự ghi mốc cắt (giây)</option>
+              <option value="even">Chia đều mỗi N giây</option>
+            </select></label>
+          <label class="vd-field" id="vt-ana-marks-f" hidden>Mốc cắt (giây, cách nhau dấu phẩy)
+            <input type="text" id="vt-ana-marks" maxlength="500" placeholder="vd: 5, 12.5, 1:05" /></label>
+          <label class="vd-field" id="vt-ana-every-f" hidden>Mỗi bao nhiêu giây
+            <input type="number" id="vt-ana-every" min="2" max="60" step="0.5" value="5" /></label>
+        </div>
+        <div class="vd-hint">Video chuyển cảnh mượt hoặc quay liền 1 mạch thì máy không thấy chỗ cắt: máy chia nhỏ để lấy ảnh dày và nhờ AI tự xác định cảnh theo hành động. Muốn chuẩn hơn nữa, xem video rồi ghi mốc cắt tay.</div>
         <div class="vt-ana-note">
           <i class="fa-solid fa-circle-info"></i>
           <span>AI chỉ <b>xem hình</b> (cả chữ trên hình), chưa nghe được lời nói / nhạc. Video tối đa ${ana.max / 60} phút; máy chủ lấy khoảng 30 ảnh gửi AI, mất chừng 1 phút.</span>
@@ -771,6 +790,11 @@ async function openAnalyze() {
   };
   $("vt-ana-cancel").onclick = closeModal;
   $("vt-ana-start").onclick = startAnalyze;
+  $("vt-ana-split").onchange = () => {
+    const m = $("vt-ana-split").value;
+    $("vt-ana-marks-f").hidden = m !== "marks";
+    $("vt-ana-every-f").hidden = m !== "even";
+  };
   $("vt-ana-hint").focus();
 }
 
@@ -798,10 +822,13 @@ async function uploadSample(file) {
       // vẽ lại hộp thoại (giữ lời dặn + tên đã gõ)
       const hint = $("vt-ana-hint").value;
       const name = $("vt-ana-name").value;
+      const split = [$("vt-ana-split").value, $("vt-ana-marks").value, $("vt-ana-every").value];
       await openAnalyze();
       if ($("vt-ana-hint")) {
         $("vt-ana-hint").value = hint;
         $("vt-ana-name").value = name;
+        [$("vt-ana-split").value, $("vt-ana-marks").value, $("vt-ana-every").value] = split;
+        $("vt-ana-split").onchange();
       }
     }
   } catch (e) {
@@ -817,6 +844,9 @@ async function uploadSample(file) {
 async function startAnalyze() {
   if (!ana.pick) return toast("Chọn video mẫu.");
   const body = { file: ana.pick, hint: $("vt-ana-hint").value.trim(), name: $("vt-ana-name").value.trim() };
+  const mode = $("vt-ana-split").value;
+  body.split = { mode, marks: $("vt-ana-marks").value.trim(), every: Number($("vt-ana-every").value) || 5 };
+  if (mode === "marks" && !body.split.marks) return toast("Ghi ít nhất 1 mốc cắt (giây), vd: 5, 12.5, 1:05.");
   $("vt-ana-start").disabled = true;
   let r;
   try {
@@ -1127,7 +1157,7 @@ function renderBar() {
     // Xuất nhiều khung hình: xuất lần lượt từng file
     const which = j.of > 1 ? ` file ${j.step}/${j.of} (${j.aspect})` : "";
     parts.push(`
-      <div class="vp-bar-row"><i class="fa-solid fa-spinner fa-spin"></i> Đang xuất bản cuối${which}… <b>${Math.floor(j.percent || 0)}%</b>${j.eta ? ` · còn khoảng ${j.eta} giây` : ""}
+      <div class="vp-bar-row"><i class="fa-solid fa-spinner fa-spin"></i> ${j.ahead > 0 ? `Đang chờ tới lượt xuất (còn ${j.ahead} video phía trước)${which}…` : `Đang xuất bản cuối${which}… <b>${Math.floor(j.percent || 0)}%</b>${j.eta ? ` · còn khoảng ${j.eta} giây` : ""}`}
         <span class="vd-spacer"></span><button type="button" class="vd-link danger" data-bar="cancel">Hủy</button></div>
       <div class="vp-progress"><span style="width:${Math.floor(j.percent || 0)}%"></span></div>`);
   } else if (j?.state === "error") {
@@ -2150,7 +2180,7 @@ function bind() {
     if (b.dataset.bar === "view") openOutput(b.dataset.file);
     if (b.dataset.bar === "cancel") {
       try {
-        await cancelVideoJob();
+        await cancelVideoJob(proj?.job?.job_id);
       } catch {}
       if (proj) loadProj(proj.id, { quiet: true });
     }
@@ -2262,12 +2292,19 @@ function bind() {
 export function initVideoAuto() {
   if (ready || !$("vd-tabs")) return;
   bind();
+  initVideoReview();
+  initVideoStudio({ openAnalyze });
   ready = true;
   let saved = "tay";
   try {
     saved = sessionStorage.getItem(TAB_KEY) || "tay";
   } catch {}
   setTab(saved);
+}
+
+/** Chuyển sang thẻ Dựng tay (từ thẻ AI làm video: "Mở trong Dựng tay") */
+export function showEditorTab() {
+  setTab("tay");
 }
 
 /** Mở trang Video: nạp lại thư viện + thẻ đang mở */
@@ -2278,6 +2315,10 @@ export async function refreshVideoAuto() {
     $("vd-tabs-hint").innerHTML = st.ffmpeg ? "" : `<i class="fa-solid fa-triangle-exclamation"></i> Máy chủ chưa có FFmpeg: chưa dựng được video`;
   } catch {}
   await loadLib();
+  if (tab === "ai") {
+    refreshVideoReview();
+    refreshVideoStudio();
+  }
   if (tab === "mau") refreshTemplates();
   else checkAnalyze(); // AI dựng mẫu xong lúc đang ở thẻ khác: vẫn báo
   if (tab === "duan") refreshProjects();

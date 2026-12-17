@@ -15,8 +15,8 @@ export const saveVideoConfig = (dir) => call("/config", { method: "PUT", body: J
 export const listVideos = () => call("/list");
 export const deleteVideoFile = (kind, name) => call(`/file/${kind}/${encodeURIComponent(name)}`, { method: "DELETE" });
 export const renderVideo = (spec) => call("/render", { method: "POST", body: JSON.stringify(spec) });
-export const getVideoJob = () => call("/job");
-export const cancelVideoJob = () => call("/job/cancel", { method: "POST" });
+export const getVideoJob = (id) => call(id ? `/job?id=${encodeURIComponent(id)}` : "/job");
+export const cancelVideoJob = (id) => call("/job/cancel", { method: "POST", body: JSON.stringify({ id: id || undefined }) });
 
 /** Link cho thẻ <video>/<img>/tải về: thẻ không gửi được header nên gắn mã kết nối vào link (máy chủ thì không cần) */
 export function videoUrl(type, kind, name, extra = "") {

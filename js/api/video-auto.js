@@ -64,3 +64,13 @@ function mediaUrl(path, key) {
 }
 export const slotPreviewUrl = (pid, sid, key) => mediaUrl(`/projects/${pid}/slots/${sid}/preview`, key);
 export const draftUrl = (pid, key) => mediaUrl(`/projects/${pid}/draft`, key);
+
+// ---- Duyệt video thô (AI xem video quay thô, báo lỗi + hướng dẫn quay lại) ----
+export const getReview = () => request("/review");
+export const startReview = (data) => request("/review", { method: "POST", body: data });
+export const cancelReview = () => request("/review/cancel", { method: "POST" });
+
+// ---- AI làm video (video thô + mẫu + yêu cầu -> bản dựng) ----
+export const getCompose = () => request("/compose");
+export const startCompose = (data) => request("/compose", { method: "POST", body: data });
+export const cancelCompose = () => request("/compose/cancel", { method: "POST" });

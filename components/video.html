@@ -2,6 +2,7 @@
 <div class="vd-tabs" id="vd-tabs" role="tablist">
   <button type="button" data-tab="tay" class="active"><i class="fa-solid fa-scissors"></i> Dựng tay</button>
   <button type="button" data-tab="mau"><i class="fa-solid fa-swatchbook"></i> Mẫu video</button>
+  <button type="button" data-tab="ai"><i class="fa-solid fa-clapperboard"></i> AI làm video</button>
   <button type="button" data-tab="duan"><i class="fa-solid fa-wand-magic-sparkles"></i> Làm theo mẫu</button>
   <span class="vd-spacer"></span>
   <span class="vd-tabs-hint" id="vd-tabs-hint"></span>
@@ -290,6 +291,69 @@
 </div>
 
 <!-- ============ LÀM THEO MẪU: dự án = mẫu + clip của từng cảnh ============ -->
+<div class="vst" data-pane="ai" id="vst-pane" hidden>
+  <div class="vst-inner">
+    <div class="vst-intro"><i class="fa-solid fa-clapperboard"></i>
+      <span><b>AI làm video</b>: đưa video mẫu (nếu muốn làm theo kiểu nào đó) và video thô, ghi yêu cầu như nói chuyện với 1 biên tập viên; AI chọn đoạn, sắp thứ tự, thêm chữ, chuyển cảnh, nhạc rồi chuyển sang <b>Dựng tay</b> để bạn xem lại và xuất.</span></div>
+
+    <section class="vst-card">
+      <header><span class="vst-n">1</span><div><b>Video mẫu</b><small>Không bắt buộc. Muốn lấy cảm hứng từ 1 video có sẵn thì phân tích nó thành mẫu (AI chỉ tham khảo, không bắt buộc giống)</small></div></header>
+      <div class="vst-row">
+        <select id="vst-tpl" class="vst-select"><option value="">Không dùng mẫu</option></select>
+        <button type="button" class="qp-btn qp-btn-soft" id="vst-ana"><i class="fa-solid fa-wand-magic-sparkles"></i> Phân tích video mẫu mới</button>
+      </div>
+      <div class="vst-job" id="vst-ana-job" hidden>
+        <div class="vrv-prog-t"><span id="vst-ana-text"></span><b id="vst-ana-pct"></b></div>
+        <div class="vp-progress"><span id="vst-ana-bar"></span></div>
+      </div>
+      <div class="vst-tplinfo" id="vst-tpl-info" hidden></div>
+    </section>
+
+    <section class="vst-card">
+      <header><span class="vst-n">2</span><div><b>Video thô</b><small>Chọn các video đã quay (tối đa <span id="vst-max">12</span>). Muốn biết video nào dùng được thì bấm AI duyệt</small></div>
+        <span class="vd-spacer"></span>
+        <button type="button" class="qp-btn qp-btn-sm qp-btn-soft" id="vrv-upload"><i class="fa-solid fa-cloud-arrow-up"></i> Tải video thô lên</button>
+        <input type="file" id="vrv-file" accept="video/*,.mkv,.mts,.m2ts" multiple hidden />
+      </header>
+      <div class="vrv-up" id="vrv-up" hidden></div>
+      <div class="vrv-items" id="vrv-items"></div>
+      <div class="vst-row">
+        <span class="vrv-count" id="vrv-count"></span>
+        <span class="vd-spacer"></span>
+        <span class="vrv-ai-warn" id="vrv-ai-warn" hidden><i class="fa-solid fa-triangle-exclamation"></i> Chưa có API key AI (Trợ lý AI → API key &amp; cài đặt)</span>
+        <button type="button" class="qp-btn qp-btn-soft" id="vrv-start" disabled><i class="fa-solid fa-magnifying-glass-chart"></i> AI duyệt video thô</button>
+        <button type="button" class="qp-btn qp-btn-danger" id="vrv-stop" hidden><i class="fa-solid fa-stop"></i> Dừng</button>
+      </div>
+      <div class="vrv-prog" id="vrv-prog" hidden>
+        <div class="vrv-prog-t"><span id="vrv-prog-text"></span><b id="vrv-prog-pct"></b></div>
+        <div class="vp-progress"><span id="vrv-prog-bar"></span></div>
+      </div>
+      <div class="vrv-report" id="vrv-report"></div>
+    </section>
+
+    <section class="vst-card vst-make">
+      <header><span class="vst-n">3</span><div><b>Bạn muốn làm video gì?</b><small>Ghi yêu cầu bằng lời thường: thể loại, độ dài, phong cách, chữ cần có, nơi đăng</small></div></header>
+      <textarea id="vst-prompt" rows="4" maxlength="3000" placeholder="vd: Làm video du lịch Sapa 45 giây đăng TikTok. Mở đầu bằng cảnh toàn cảnh mây, nhịp chậm rồi nhanh dần, chữ tiêu đề &quot;Sapa mùa mây&quot; to ở đầu, kết bằng cảnh hoàng hôn. Nhạc nhẹ nhàng."></textarea>
+      <div class="vst-row">
+        <label class="vst-opt">Khung hình
+          <select id="vst-aspect"><option value="">AI tự chọn</option><option value="9:16">Dọc 9:16 (TikTok, Reels)</option><option value="16:9">Ngang 16:9 (YouTube)</option><option value="1:1">Vuông 1:1</option><option value="4:5">4:5 (Facebook)</option></select></label>
+        <label class="vst-opt">Độ dài
+          <select id="vst-target"><option value="0">AI tự chọn</option><option value="15">~15 giây</option><option value="30">~30 giây</option><option value="45">~45 giây</option><option value="60">~1 phút</option><option value="90">~1,5 phút</option><option value="120">~2 phút</option></select></label>
+        <label class="vst-opt">Mức bám mẫu
+          <select id="vst-follow"><option value="loose">Tham khảo, AI tự biên tập</option><option value="strict">Bám sát mẫu</option></select></label>
+        <span class="vd-spacer"></span>
+        <button type="button" class="qp-btn qp-btn-primary" id="vst-make" disabled><i class="fa-solid fa-wand-magic-sparkles"></i> AI làm video</button>
+        <button type="button" class="qp-btn qp-btn-danger" id="vst-stop" hidden><i class="fa-solid fa-stop"></i> Dừng</button>
+      </div>
+      <div class="vst-job" id="vst-make-job" hidden>
+        <div class="vrv-prog-t"><span id="vst-make-text"></span><b id="vst-make-pct"></b></div>
+        <div class="vp-progress"><span id="vst-make-bar"></span></div>
+      </div>
+      <div class="vst-result" id="vst-result"></div>
+    </section>
+  </div>
+</div>
+
 <div class="vda" data-pane="duan" hidden>
   <aside class="vda-list">
     <div class="vda-list-head">
