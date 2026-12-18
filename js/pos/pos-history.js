@@ -112,6 +112,41 @@ export function initPosHistory() {
     if (btn.dataset.act === "pay") openPayDebtModal({ customerId: inv.customer_id, invoiceId: id });
   });
 
+  // ===== Đổi cách thanh toán: bấm vào nhãn Tiền mặt / CK =====
+  view.addEventListener("click", (e) => {
+    const box = e.target.closest(".qp-method-edit");
+    if (!box || box.querySelector("select")) return;
+    const old = box.dataset.bank === "1" ? "Chuyển khoản NH (QR)" : "Tiền mặt";
+    const sel = document.createElement("select");
+    sel.className = "qp-inline-input";
+    sel.innerHTML = `<option value="Tiền mặt">Tiền mặt</option><option value="Chuyển khoản NH (QR)">Chuyển khoản</option>`;
+    sel.value = old;
+    const keep = box.innerHTML;
+    box.innerHTML = "";
+    box.appendChild(sel);
+    sel.focus();
+    let done = false;
+    const finish = async (save) => {
+      if (done) return;
+      done = true;
+      if (!save || sel.value === old) {
+        box.innerHTML = keep;
+        return;
+      }
+      const r = await updateInvoiceField(box.dataset.id, "payment_method", sel.value);
+      if (!r?.success) {
+        showCustomAlert("Lỗi khi lưu: " + (r?.error || "không rõ"), "error");
+        box.innerHTML = keep;
+        return;
+      }
+      showCustomAlert("Đã đổi cách thanh toán", "success");
+      load();
+    };
+    sel.addEventListener("change", () => finish(true));
+    sel.addEventListener("blur", () => finish(false));
+    sel.addEventListener("keydown", (ev) => ev.key === "Escape" && finish(false));
+  });
+
   // ===== Sửa nhanh: nhấp đúp =====
   view.addEventListener("dblclick", (e) => {
     const cell = e.target.closest(".editable-cell");

@@ -87,11 +87,15 @@ export function renderStats(invoices) {
 const ed = (id, field, val, inner, cls = "") =>
   `<span class="editable-cell ${cls}" data-id="${id}" data-field="${field}" data-val="${escapeHtml(val)}"><span class="cell-content">${inner}</span></span>`;
 
+/** Nhãn cách thanh toán. Tiền mặt / chuyển khoản bấm vào để đổi (lỡ ghi nhầm); ghi nợ thì không đổi ở đây */
 function methodBadge(inv) {
   const m = inv.method.toLowerCase();
   if (m.includes("nợ")) return `<span class="qp-pill debt-m"><i class="fa-solid fa-book"></i> Ghi nợ</span>`;
-  if (m.includes("chuyển") || m.includes("qr")) return `<span class="qp-pill bank"><i class="fa-solid fa-building-columns"></i> CK</span>`;
-  return `<span class="qp-pill cash"><i class="fa-solid fa-money-bill-wave"></i> Tiền mặt</span>`;
+  const bank = m.includes("chuyển") || m.includes("qr");
+  const pill = bank
+    ? `<span class="qp-pill bank"><i class="fa-solid fa-building-columns"></i> CK</span>`
+    : `<span class="qp-pill cash"><i class="fa-solid fa-money-bill-wave"></i> Tiền mặt</span>`;
+  return `<span class="qp-method-edit" data-id="${inv.id}" data-bank="${bank ? 1 : 0}" title="Bấm để đổi tiền mặt / chuyển khoản">${pill}</span>`;
 }
 
 function rowHtml(inv) {

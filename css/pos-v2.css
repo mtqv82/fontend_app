@@ -495,3 +495,8 @@
 }
 
 .qv-pos [hidden], .qp-modal [hidden], .qp-invoice-modal [hidden] { display: none !important; }
+
+/* Đổi cách thanh toán ngay trên hóa đơn (bấm nhãn Tiền mặt / CK) */
+.qp-method-edit { display: inline-block; cursor: pointer; }
+.qp-method-edit:hover .qp-pill { outline: 2px solid #c7d2fe; }
+.qp-method-edit select { font: inherit; font-size: 12px; padding: 2px 4px; }
