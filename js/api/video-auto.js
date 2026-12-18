@@ -74,3 +74,20 @@ export const cancelReview = () => request("/review/cancel", { method: "POST" });
 export const getCompose = () => request("/compose");
 export const startCompose = (data) => request("/compose", { method: "POST", body: data });
 export const cancelCompose = () => request("/compose/cancel", { method: "POST" });
+
+// ---- Phụ đề + cắt khoảng lặng ----
+export const getSubsStatus = () => request("/subs/status");
+export const startSubs = (data) => request("/subs/start", { method: "POST", body: data });
+export const cancelSubs = () => request("/subs/cancel", { method: "POST" });
+export const listSubs = () => request("/subs");
+export const getSubs = (id) => request(`/subs/${id}`);
+export const updateSubs = (id, data) => request(`/subs/${id}`, { method: "PUT", body: data });
+export const deleteSubs = (id) => request(`/subs/${id}`, { method: "DELETE" });
+export const subsSilence = (id, noise) => request(`/subs/${id}/silence`, { method: "POST", body: { noise } });
+export const polishSubs = (id, emphasize) => request(`/subs/${id}/polish`, { method: "POST", body: { emphasize } });
+export const exportSubs = (id) => request(`/subs/${id}/export`, { method: "POST" });
+export const getSubsFonts = () => request("/subs/fonts");
+export const subsFontUrl = (name) => {
+  const cred = getAuthCredential();
+  return `${API_URL}/video/subs/fontfile/${encodeURIComponent(name)}${cred ? `?qv_auth=${encodeURIComponent(cred)}` : ""}`;
+};

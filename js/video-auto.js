@@ -16,6 +16,7 @@ import { listVideos, uploadVideoFiles, videoUrl, getVideoStatus, cancelVideoJob 
 import * as api from "./api/video-auto.js";
 import { initVideoReview, refreshVideoReview } from "./video-review.js";
 import { initVideoStudio, refreshVideoStudio } from "./video-studio.js";
+import { initVideoSubs, refreshVideoSubs, pauseVideoSubs } from "./video-subs.js";
 
 const $ = (id) => document.getElementById(id);
 const TAB_KEY = "qv_video_tab";
@@ -241,7 +242,7 @@ function readFxSettings(prefix) {
 //                            THẺ (TAB)
 // ================================================================
 function setTab(t) {
-  tab = ["tay", "mau", "ai", "duan"].includes(t) ? t : "tay";
+  tab = ["tay", "mau", "ai", "phude", "duan"].includes(t) ? t : "tay";
   document.querySelectorAll("#vd-tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   document.querySelectorAll("#page-video [data-pane]").forEach((p) => (p.hidden = p.dataset.pane !== tab));
   try {
@@ -256,6 +257,8 @@ function setTab(t) {
     document.querySelectorAll("#vp-slots video").forEach((v) => v.pause());
     stopPoll();
   }
+  if (tab !== "phude") pauseVideoSubs();
+  if (tab === "phude") refreshVideoSubs();
   if (tab === "mau") refreshTemplates();
   if (tab === "duan") refreshProjects();
 }
@@ -2294,6 +2297,7 @@ export function initVideoAuto() {
   bind();
   initVideoReview();
   initVideoStudio({ openAnalyze });
+  initVideoSubs();
   ready = true;
   let saved = "tay";
   try {

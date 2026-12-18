@@ -3,6 +3,7 @@
   <button type="button" data-tab="tay" class="active"><i class="fa-solid fa-scissors"></i> Dựng tay</button>
   <button type="button" data-tab="mau"><i class="fa-solid fa-swatchbook"></i> Mẫu video</button>
   <button type="button" data-tab="ai"><i class="fa-solid fa-clapperboard"></i> AI làm video</button>
+  <button type="button" data-tab="phude"><i class="fa-solid fa-closed-captioning"></i> Phụ đề</button>
   <button type="button" data-tab="duan"><i class="fa-solid fa-wand-magic-sparkles"></i> Làm theo mẫu</button>
   <span class="vd-spacer"></span>
   <span class="vd-tabs-hint" id="vd-tabs-hint"></span>
@@ -351,6 +352,131 @@
       </div>
       <div class="vst-result" id="vst-result"></div>
     </section>
+  </div>
+</div>
+
+<div class="vsb" data-pane="phude" id="vsb-pane" hidden>
+  <!-- Màn bắt đầu: cài đặt | danh sách video (chọn nhiều, xử lý lần lượt) | xem trước -->
+  <div class="vsb-start" id="vsb-start">
+    <aside class="vsb-set">
+      <h4>CẮT KHOẢNG LẶNG</h4>
+      <label class="vsb-trow"><span>Cắt chỗ im lặng</span><input type="checkbox" class="vsb-sw" id="vsb-s-on" checked /></label>
+      <label class="vsb-trow sub"><span>Im lặng từ (giây)</span><input type="number" id="vsb-s-min" class="vsb-num" min="0.2" max="3" step="0.1" value="0.4" /></label>
+      <label class="vsb-trow sub"><span>Chừa trước khi nói</span><input type="number" id="vsb-s-before" class="vsb-num" min="0" max="1" step="0.01" value="0.08" /></label>
+      <label class="vsb-trow sub"><span>Chừa sau khi nói</span><input type="number" id="vsb-s-after" class="vsb-num" min="0" max="1" step="0.01" value="0.15" /></label>
+      <label class="vsb-trow sub"><span>Mức cắt (dB)</span><input type="number" id="vsb-s-noise" class="vsb-num" min="-60" max="-10" step="1" value="-32" /></label>
+      <h4>PHỤ ĐỀ</h4>
+      <p class="vsb-hint">Tự nghe và gõ phụ đề bằng Whisper của OpenAI. Sửa chữ, nhấn từ, đổi font trong màn <b>Chỉnh sửa video</b>.</p>
+      <label class="vsb-trow"><span>Tự cắt "ừm, ờ"</span><input type="checkbox" class="vsb-sw" id="vsb-s-fill" checked /></label>
+      <label class="vsb-trow"><span>Ngôn ngữ</span><select id="vsb-lang"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="auto">Tự nhận</option></select></label>
+      <div class="vrv-ai-warn" id="vsb-warn" hidden><i class="fa-solid fa-triangle-exclamation"></i> Chưa có API key OpenAI (Trợ lý AI → API key &amp; cài đặt)</div>
+      <h4>HÌNH ẢNH</h4>
+      <label class="vsb-trow"><span>Khung hình</span><select id="vsb-v-aspect"><option value="auto">Theo video gốc</option><option value="9:16">Dọc 9:16 (TikTok, Reels)</option><option value="16:9">Ngang 16:9</option><option value="1:1">Vuông 1:1</option><option value="4:5">4:5</option></select></label>
+      <label class="vsb-trow"><span>Video lệch khung</span><select id="vsb-v-fit"><option value="blur">Giữ đủ hình, nền mờ</option><option value="pad">Giữ đủ hình, viền đen</option><option value="crop">Cắt vừa khung</option></select></label>
+      <label class="vsb-trow"><span>Chất lượng</span><select id="vsb-v-quality"><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></label>
+    </aside>
+    <section class="vsb-mid">
+      <div class="vsb-midtop">
+        <label class="vsb-all"><input type="checkbox" id="vsb-all" /> <b id="vsb-count">0/0 video được chọn</b></label>
+        <span class="vd-spacer"></span>
+        <button type="button" class="vsb-pill solid" id="vsb-upload">+ Thêm video</button>
+        <input type="file" id="vsb-file" accept="video/*,.mkv,.mts,.m2ts" multiple hidden />
+        <button type="button" class="vsb-pill" id="vsb-reload">Tải lại</button>
+        <button type="button" class="vsb-pill solid" id="vsb-go"><i class="fa-solid fa-wand-magic-sparkles"></i> Bắt đầu xử lý</button>
+        <button type="button" class="vsb-pill" id="vsb-stop" hidden><i class="fa-solid fa-stop"></i> Dừng</button>
+      </div>
+      <div class="vsb-vlist" id="vsb-vlist"></div>
+      <div class="vsb-log" id="vsb-log"></div>
+    </section>
+    <aside class="vsb-prev">
+      <h4>XEM TRƯỚC</h4>
+      <div class="vsb-prevbox"><video id="vsb-prev" controls playsinline preload="metadata"></video><div class="vd-hint" id="vsb-prev-empty">Bấm vào 1 video trong danh sách để xem.</div></div>
+      <button type="button" class="vsb-pill solid wide" id="vsb-open" disabled>CHỈNH SỬA VIDEO</button>
+    </aside>
+  </div>
+
+  <!-- Màn sửa (toàn màn hình) -->
+  <div class="vsb-edit" id="vsb-edit" hidden>
+    <div class="vsb-top">
+      <input type="text" id="vsb-name" class="vsb-name" maxlength="120" />
+      <span class="vd-spacer"></span>
+      <span class="vsb-summary" id="vsb-summary"></span>
+      <span class="vsb-saved" id="vsb-saved"></span>
+      <button type="button" class="vsb-pill" id="vsb-undo">Hoàn tác</button>
+      <button type="button" class="vsb-pill" id="vsb-redo">Làm lại</button>
+      <button type="button" class="vsb-pill solid" id="vsb-export"><i class="fa-solid fa-file-export"></i> Xuất video</button>
+      <button type="button" class="vsb-pill" id="vsb-back"><i class="fa-solid fa-xmark"></i> Đóng</button>
+    </div>
+    <div class="vsb-xprog" id="vsb-xprog" hidden>
+      <span id="vsb-xtext"></span><b id="vsb-xpct"></b>
+      <div class="vp-progress"><span id="vsb-xbar"></span></div>
+    </div>
+    <div class="vsb-body">
+      <nav class="vsb-rail" id="vsb-rail">
+        <button type="button" data-p="sub" class="active">Phụ đề</button>
+        <button type="button" data-p="cut">Cắt vấp</button>
+        <button type="button" data-p="frame">Khung video</button>
+      </nav>
+      <aside class="vsb-left">
+        <div data-sp="sub" class="vsb-sp">
+          <p class="vsb-hint">Bôi đen từ rồi bấm ★ để đổi sang font 2. Chọn câu rồi <b>Xoá chữ</b> (giữ video) hoặc <b>✂ Cắt bỏ đoạn nói</b> (cắt luôn đoạn video đó). Giữ Shift để chọn liền một dải.</p>
+          <div class="vsb-tools">
+            <button type="button" class="vsb-pill solid" id="vsb-add">+ Thêm text</button>
+            <button type="button" class="vsb-pill" id="vsb-polish" title="AI sửa lỗi nghe nhầm và tự nhấn từ khóa"><i class="fa-solid fa-wand-magic-sparkles"></i> AI sửa &amp; nhấn từ</button>
+          </div>
+          <div class="vsb-selbox" data-selbox></div>
+          <div class="vsb-list" id="vsb-list"></div>
+        </div>
+        <div data-sp="cut" class="vsb-sp" hidden>
+          <label class="vsb-f"><input type="checkbox" id="vsb-c-on" /> Tự cắt chỗ im lặng</label>
+          <label class="vsb-f">Im lặng từ <input type="number" id="vsb-c-min" class="vsb-num" min="0.2" max="3" step="0.1" /> giây thì cắt</label>
+          <label class="vsb-f">Chừa trước khi nói <input type="number" id="vsb-c-before" class="vsb-num" min="0" max="1" step="0.01" /> giây</label>
+          <label class="vsb-f">Chừa sau khi nói <input type="number" id="vsb-c-after" class="vsb-num" min="0" max="1" step="0.01" /> giây</label>
+          <label class="vsb-f"><input type="checkbox" id="vsb-c-fill" /> Cắt "ừm, ờ"</label>
+          <label class="vsb-f">Ngưỡng tiếng ồn <input type="number" id="vsb-c-noise" class="vsb-num" min="-60" max="-10" step="1" /> dB
+            <button type="button" class="vsb-pill" id="vsb-c-redo">Dò lại</button></label>
+          <p class="vsb-hint">Nhỏ hơn (-45) = chỉ coi là im lặng khi thật yên; lớn hơn (-25) = cắt mạnh hơn. Bấm "Dò lại" sau khi đổi ngưỡng.</p>
+          <div class="vsb-cutinfo" id="vsb-cutinfo"></div>
+        </div>
+        <div data-sp="frame" class="vsb-sp" hidden>
+          <label class="vsb-f">Khung hình <select id="vsb-aspect"><option value="9:16">Dọc 9:16</option><option value="16:9">Ngang 16:9</option><option value="1:1">Vuông 1:1</option><option value="4:5">4:5</option></select></label>
+          <label class="vsb-f">Cách lấp <select id="vsb-fit"><option value="blur">Nền mờ</option><option value="pad">Viền đen</option><option value="crop">Cắt vừa khung</option></select></label>
+          <label class="vsb-f">Chất lượng <select id="vsb-quality"><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option></select></label>
+          <label class="vsb-f"><input type="checkbox" id="vsb-subson" /> Hiện phụ đề trên video</label>
+        </div>
+      </aside>
+      <main class="vsb-center">
+        <div class="vsb-stage"><div class="vsb-frame" id="vsb-frame"><video id="vsb-video" playsinline preload="metadata"></video><div class="vsb-cap" id="vsb-cap" title="Kéo lên / xuống để đổi vị trí phụ đề"></div></div></div>
+        <div class="vsb-ctrl">
+          <button type="button" class="vsb-round" id="vsb-play"><i class="fa-solid fa-play"></i></button>
+          <span class="vsb-time" id="vsb-time">0:00.0</span>
+          <span class="vsb-zl">Phóng dòng thời gian</span>
+          <input type="range" id="vsb-zoom" min="20" max="200" value="60" />
+        </div>
+      </main>
+      <aside class="vsb-right">
+        <div class="vsb-selbox" data-selbox></div>
+        <button type="button" class="vsb-pill wide" id="vsb-add-after">+ Thêm text sau câu đã chọn</button>
+        <h3 class="vsb-rt">KIỂU PHỤ ĐỀ</h3>
+        <p class="vsb-hint">Áp cho mọi video. Kéo phụ đề trên màn hình để đổi vị trí.</p>
+        <label class="vsb-f">Mẫu có sẵn <select id="vsb-preset"><option value="">Đang tự chỉnh</option><option value="tiktok">TikTok vàng</option><option value="clean">Trắng gọn</option><option value="bold">Chữ lớn, viền dày</option><option value="soft">Hồng nhẹ</option></select></label>
+        <label class="vsb-f">Vị trí <select id="vsb-pos"><option value="top">Trên</option><option value="center">Giữa</option><option value="bottom">Dưới</option></select></label>
+        <label class="vsb-f">Cách mép <input type="range" id="vsb-margin" min="0" max="40" style="flex:1" /></label>
+        <div class="vsb-font" data-f="f1"><div class="vsb-ft">Font 1, chữ thường</div></div>
+        <div class="vsb-font" data-f="f2"><div class="vsb-ft">Font 2, từ được nhấn</div></div>
+      </aside>
+    </div>
+    <div class="vsb-tlwrap">
+      <div class="vsb-tl-label"><span>Video</span><span>Phụ đề</span></div>
+      <div class="vsb-tl-scroll" id="vsb-tl-scroll">
+        <div class="vsb-tl" id="vsb-tl">
+          <div class="vsb-tl-ruler" id="vsb-tl-ruler"></div>
+          <div class="vsb-tl-keep" id="vsb-tl-keep"></div>
+          <div class="vsb-tl-subs" id="vsb-tl-subs"></div>
+          <i class="vsb-tl-head" id="vsb-tl-head"></i>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
