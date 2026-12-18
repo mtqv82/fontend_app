@@ -44,14 +44,14 @@ export async function returnInvoiceItemsApi(invoiceId, itemsToReturn) {
   }
 }
 
-export async function updateInvoiceField(id, field, value) {
+export async function updateInvoiceField(id, field, value, extra = {}) {
   try {
     const res = await fetch(`${API_URL}/invoices/${id}/field`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ field, value }),
+      body: JSON.stringify({ field, value, ...extra }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Lỗi từ server");

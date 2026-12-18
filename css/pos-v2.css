@@ -500,3 +500,4 @@
 .qp-method-edit { display: inline-block; cursor: pointer; }
 .qp-method-edit:hover .qp-pill { outline: 2px solid #c7d2fe; }
 .qp-method-edit select { font: inherit; font-size: 12px; padding: 2px 4px; }
+.qp-method-edit input { font: inherit; font-size: 12px; padding: 2px 6px; width: 130px; }
