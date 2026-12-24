@@ -13,6 +13,7 @@ export const MOVEMENT_LABELS = {
   PURCHASE: "Nhập NCC",
   BUYBACK: "Thu mua",
   PURCHASE_CANCEL: "Hủy phiếu nhập",
+  PURCHASE_EDIT: "Sửa phiếu nhập",
   SALE: "Bán hàng",
   RETURN: "Khách trả hàng",
   INVOICE_EDIT: "Sửa hóa đơn",

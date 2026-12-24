@@ -1,9 +1,9 @@
 // Tab "Lịch sử phiếu" + cửa sổ chi tiết / hủy / in phiếu
-import { fetchPurchases, fetchPurchaseDetail, cancelPurchase } from "../api/purchases.js";
+import { fetchPurchases, fetchPurchaseDetail, cancelPurchase, updatePurchase } from "../api/purchases.js";
 import { getSettings } from "../api.js";
 import { showCustomAlert, showConfirm } from "../alert.js";
 import { escapeHtml, fmtMoney } from "../utils/utils.js";
-import { TYPE_LABELS, money, fmtDateTime, debounce, moneyToWords, invalidateProducts } from "./shared.js";
+import { TYPE_LABELS, parseMoney, money, fmtDateTime, debounce, moneyToWords, invalidateProducts } from "./shared.js";
 
 const $ = (id) => document.getElementById(id);
 let current = null; // phiếu đang mở trong cửa sổ chi tiết
@@ -23,6 +23,9 @@ export function initPurchaseHistory({ onChangedCallback } = {}) {
   $("po-detail-close").addEventListener("click", closeDetail);
   $("po-detail-modal").addEventListener("click", (e) => e.target.id === "po-detail-modal" && closeDetail());
   $("po-detail-cancel").addEventListener("click", doCancel);
+  $("po-detail-edit").addEventListener("click", showEditForm);
+  $("po-detail-back").addEventListener("click", () => current && openPurchaseDetail(current.id));
+  $("po-detail-save").addEventListener("click", doSave);
   $("po-detail-print").addEventListener("click", () => current && printPurchase(current));
 }
 
@@ -106,9 +109,103 @@ export async function openPurchaseDetail(id) {
       Tổng tiền: <b style="font-size:18px;color:#6366f1">${money(po.total_amount)}</b><br>
       Đã trả: <b>${money(po.paid_amount)}</b>
       ${Number(po.debt_amount) > 0 ? `<br>Còn nợ: <b class="po-debt">${money(po.debt_amount)}</b>` : ""}
-    </div>`;
-  $("po-detail-cancel").style.display = cancelled ? "none" : "";
+    </div>${editHistory(po.edits)}`;
+  setEditing(false, cancelled);
   $("po-detail-modal").style.display = "flex";
+}
+
+// Nhật ký sửa: máy nào, IP, lúc nào, sửa gì
+function editHistory(edits = []) {
+  if (!edits.length) return "";
+  return `<div class="po-edits"><b>Lịch sử sửa (${edits.length})</b>${edits
+    .map(
+      (e) => `<div class="po-edit-log"><div><b>${escapeHtml(e.device_name || "Không rõ máy")}</b> · IP ${escapeHtml(e.ip || "—")} · ${fmtDateTime(e.created_at)}</div>
+        <ul>${String(e.changes).split("\n").map((c) => `<li>${escapeHtml(c)}</li>`).join("")}</ul></div>`,
+    )
+    .join("")}</div>`;
+}
+
+function setEditing(editing, cancelled = false) {
+  const show = (id, on) => ($(id).style.display = on ? "" : "none");
+  show("po-detail-edit", !editing && !cancelled);
+  show("po-detail-cancel", !editing && !cancelled);
+  show("po-detail-print", !editing);
+  show("po-detail-back", editing);
+  show("po-detail-save", editing);
+}
+
+function showEditForm() {
+  if (!current) return;
+  const po = current;
+  const buy = po.type === "BUYBACK";
+  const field = (label, key, value) =>
+    `<label>${label}<input data-f="${key}" value="${escapeHtml(value || "")}"></label>`;
+  $("po-detail-body").innerHTML = `
+    <div class="po-edit-grid">
+      ${field(buy ? "Người bán" : "Nhà cung cấp", "name", po.partner_name)}
+      ${field("SĐT", "phone", po.partner_phone)}
+      ${buy ? field("CCCD", "id_card", po.partner_id_card) + field("Địa chỉ", "address", po.partner_address) : ""}
+      <label>Thanh toán<select data-f="payment_method">${[...new Set(["Tiền mặt", "Chuyển khoản", po.payment_method])]
+        .map((m) => `<option ${m === po.payment_method ? "selected" : ""}>${escapeHtml(m)}</option>`)
+        .join("")}</select></label>
+      ${field("Ghi chú", "note", po.note)}
+      <label>Đã trả (để trống = giữ như cũ)<input data-f="paid_amount" inputmode="numeric" placeholder="${fmtMoney(po.paid_amount)}"></label>
+    </div>
+    <table class="data-table po-edit-table">
+      <thead><tr><th>Sản phẩm</th><th>Serial (cách nhau dấu phẩy)</th><th>SL</th><th>Giá nhập</th><th>Bỏ</th></tr></thead>
+      <tbody>${po.items
+        .map(
+          (i) => `<tr data-item="${i.id}">
+          <td>${i.is_new_product ? `<input data-i="name" value="${escapeHtml(i.product_name)}">` : escapeHtml(i.product_name)}<br><small>${escapeHtml(i.product_sku)}</small></td>
+          <td><input data-i="serials" value="${escapeHtml(i.serials || "")}"></td>
+          <td><input data-i="qty" type="number" min="1" value="${i.qty}" style="width:70px"></td>
+          <td><input data-i="cost_price" inputmode="numeric" value="${fmtMoney(i.cost_price)}" style="width:120px"></td>
+          <td><input data-i="remove" type="checkbox"></td></tr>`,
+        )
+        .join("")}</tbody>
+    </table>
+    <p style="font-size:12px;color:#64748b">Máy sửa, IP và giờ sửa được ghi lại trong phiếu. Muốn thêm món hàng mới thì lập phiếu khác.</p>`;
+  setEditing(true);
+}
+
+async function doSave() {
+  if (!current) return;
+  const body = $("po-detail-body");
+  const f = (key) => body.querySelector(`[data-f="${key}"]`)?.value.trim();
+  const paid = f("paid_amount");
+  const data = {
+    edit_count: current.edits?.length || 0,
+    partner: { name: f("name"), phone: f("phone"), id_card: f("id_card"), address: f("address") },
+    payment_method: f("payment_method"),
+    note: f("note"),
+    paid_amount: paid ? parseMoney(paid) : "",
+    items: [...body.querySelectorAll("tr[data-item]")].map((tr) => {
+      const v = (key) => tr.querySelector(`[data-i="${key}"]`);
+      return {
+        id: Number(tr.dataset.item),
+        name: v("name")?.value,
+        serials: v("serials").value,
+        qty: Number(v("qty").value),
+        cost_price: parseMoney(v("cost_price").value),
+        remove: v("remove").checked,
+      };
+    }),
+  };
+  const btn = $("po-detail-save");
+  btn.disabled = true;
+  try {
+    const res = await updatePurchase(current.id, data);
+    showCustomAlert(res.message, "success");
+    const id = current.id;
+    invalidateProducts();
+    await loadPurchaseHistory();
+    await openPurchaseDetail(id);
+    onChanged();
+  } catch (err) {
+    showCustomAlert(err.message, "error", "Không lưu được");
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 function closeDetail() {

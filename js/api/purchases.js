@@ -25,6 +25,7 @@ const qs = (params) => {
 export const fetchPurchases = (filters = {}) => request(`/purchases${qs(filters)}`);
 export const fetchPurchaseDetail = (id) => request(`/purchases/${id}`);
 export const createPurchase = (data) => request("/purchases", { method: "POST", body: data });
+export const updatePurchase = (id, data) => request(`/purchases/${id}`, { method: "PUT", body: data });
 export const cancelPurchase = (id) => request(`/purchases/${id}/cancel`, { method: "POST" });
 export const fetchStockMovements = (filters = {}) => request(`/purchases/stock-movements${qs(filters)}`);
 
