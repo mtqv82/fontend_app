@@ -17,6 +17,7 @@
         <a href="#st-sec-contact"><i class="fa-solid fa-phone"></i> Liên hệ</a>
         <a href="#st-sec-print"><i class="fa-solid fa-print"></i> Mẫu in</a>
         <a href="#st-sec-stock"><i class="fa-solid fa-boxes-stacked"></i> Kho hàng</a>
+        <a href="#st-sec-holiday"><i class="fa-solid fa-gift"></i> Dịp lễ</a>
         <a href="#st-sec-lock"><i class="fa-solid fa-lock"></i> Mật khẩu</a>
         <a href="#st-sec-cost"><i class="fa-solid fa-eye-low-vision"></i> Giá vốn</a>
         <a href="#st-sec-backup"><i class="fa-solid fa-database"></i> Sao lưu</a>
@@ -176,6 +177,32 @@
           <span>sản phẩm trở xuống</span>
         </div>
         <small class="st-err" data-err-for="set-low-stock"></small>
+      </section>
+
+      <!-- GIAO DIỆN DỊP LỄ (js/holiday-theme.js, lưu theo máy) -->
+      <section class="st-card" id="st-sec-holiday">
+        <header class="st-card-head">
+          <span class="st-ico red"><i class="fa-solid fa-gift"></i></span>
+          <div>
+            <h3>Giao diện dịp lễ</h3>
+            <p>Đổi màu và trang trí theo lịch Việt Nam (cả ngày âm lịch). Chỉ áp dụng cho máy này, chọn là đổi ngay.</p>
+          </div>
+        </header>
+        <div style="padding: 0 20px 18px">
+          <select id="hl-mode" style="width: 100%; max-width: 440px; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff"></select>
+          <label style="display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px"><input type="checkbox" id="hl-fall-on" /> Có hình rơi (hoa, tuyết, đèn lồng...)</label>
+
+          <div style="margin-top: 16px; border-top: 1px solid #e2e8f0; padding-top: 14px; font-size: 14px">
+            <b>Ảnh nền vùng làm việc</b>
+            <div style="color: #64748b; font-size: 12.5px; margin: 2px 0 8px">Nên dùng ảnh ngang 1920×1080, ít chi tiết.</div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+              <button type="button" class="btn btn-light" id="bg-pick"><i class="fa-solid fa-image"></i> Chọn ảnh</button>
+              <button type="button" class="btn btn-light" id="bg-clear" hidden>Bỏ ảnh</button>
+              <label style="display: flex; align-items: center; gap: 8px">Độ rõ <input type="range" id="bg-show" min="5" max="80" step="5" /></label>
+              <input type="file" id="bg-file" accept="image/*" hidden />
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- MẬT KHẨU VÀO APP (lưu riêng, không dùng nút "Lưu cấu hình") -->

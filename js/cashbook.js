@@ -22,6 +22,7 @@ const KIND_ICON = {
   PURCHASE: "fa-truck-ramp-box",
   BUYBACK: "fa-recycle",
   PURCHASE_CANCEL: "fa-ban",
+  SUPPLIER_DEBT: "fa-money-bill-transfer",
   MANUAL: "fa-pen-to-square",
   TRANSFER: "fa-right-left",
   ADJUST: "fa-scale-balanced",
@@ -34,6 +35,7 @@ const KIND_FROM = {
   PURCHASE: "phiếu nhập hàng",
   BUYBACK: "phiếu thu mua đồ cũ",
   PURCHASE_CANCEL: "lần hủy phiếu nhập",
+  SUPPLIER_DEBT: "lần trả nợ nhà cung cấp",
 };
 // Như máy chủ: chủ bỏ vốn / rút tiền, vay mượn không phải lãi lỗ
 const NOT_PNL = /(góp|rút|bỏ thêm)\s*(tiền|vốn)|\bvay\b|trả nợ vay/i;

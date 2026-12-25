@@ -2,6 +2,7 @@
 // - Xem tình trạng, Sao lưu ngay, đổi thư mục lưu (vd ổ HDD mới lắp), bật / tắt + giờ tự sao lưu.
 // - Khôi phục: chỉ làm trên máy chủ. Các máy khác hiện màn chờ rồi tự tải lại khi xong.
 // - Mở phần mềm mà sao lưu có lỗi (ổ hỏng / chưa cắm, lâu chưa sao lưu, ổ sắp đầy...) thì báo ngay.
+import { openPathNative } from "./utils/native.js";
 import { API_URL } from "./api/config.js";
 import { onSocketEvents } from "./api/socket.js";
 import { showConfirm, showCustomAlert } from "./alert.js";
@@ -324,7 +325,7 @@ async function openFolder() {
   const dir = bk.status?.dir;
   if (!dir) return;
   try {
-    const err = await window.require("electron").shell.openPath(dir);
+    const err = await openPathNative(dir);
     if (err) setMsg(escapeHtml(`Không mở được thư mục: ${err}`), "err");
   } catch (e) {
     setMsg(escapeHtml(`Không mở được thư mục: ${e.message}`), "err");

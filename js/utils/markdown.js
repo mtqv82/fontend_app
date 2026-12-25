@@ -1,6 +1,7 @@
 // Markdown gọn cho câu trả lời AI (Trợ lý AI, Tin tức & Phân tích). Escape trước rồi mới dựng thẻ -> an toàn.
 // Hỗ trợ: tiêu đề, đoạn, danh sách, bảng, code, **đậm**, *nghiêng*, link [chữ](http...) và link trần http...
 // Link mở bằng trình duyệt ngoài (không mở trong cửa sổ phần mềm).
+import { openUrlNative } from "./native.js";
 import { escapeHtml as e } from "./utils.js";
 
 const shortUrl = (u) => {
@@ -104,12 +105,7 @@ export function md(src) {
 /** Mở link bằng trình duyệt mặc định (Electron) hoặc tab mới (trình duyệt) */
 export function openExternal(url) {
   if (!/^https?:\/\//i.test(String(url || ""))) return;
-  try {
-    const { shell } = window.require("electron");
-    shell.openExternal(url);
-    return;
-  } catch {}
-  window.open(url, "_blank", "noopener");
+  openUrlNative(url);
 }
 
 // Bấm link trong nội dung AI (a[data-ext]) -> mở ngoài

@@ -1,5 +1,6 @@
 // TIN TỨC & PHÂN TÍCH: phân tích link (video YouTube / bài viết), bản tin thị trường, so giá shop khác.
 // Máy chủ đọc nội dung trên mạng bằng Agent-Reach, AI (key của Trợ lý AI) phân tích, kết quả lưu vào lịch sử (database).
+import { copyNative } from "./utils/native.js";
 import { getNewsStatus, getNewsHistory, getNewsItem, deleteNewsItem, runNews } from "./api/news.js";
 import { fetchProducts } from "./api/products.js";
 import { escapeHtml, fmtMoney } from "./utils/utils.js";
@@ -617,7 +618,7 @@ async function copyResult() {
     ok = true;
   } catch {
     try {
-      window.require("electron").clipboard.writeText(text);
+      await copyNative(text);
       ok = true;
     } catch {}
   }
@@ -760,9 +761,7 @@ function bindEvents() {
     if (copyCmd) {
       const text = copyCmd.parentElement.querySelector("code").textContent;
       navigator.clipboard?.writeText(text).catch(() => {
-        try {
-          window.require("electron").clipboard.writeText(text);
-        } catch {}
+        copyNative(text).catch(() => {});
       });
       copyCmd.innerHTML = '<i class="fa-solid fa-check"></i>';
       setTimeout(() => (copyCmd.innerHTML = '<i class="fa-regular fa-copy"></i>'), 1400);

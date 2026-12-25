@@ -1,5 +1,6 @@
 // Tab "Nhà cung cấp"
-import { fetchSuppliers, addSupplier, updateSupplierField, deleteSupplier } from "../api/purchases.js";
+import { fetchSuppliers, addSupplier, updateSupplierField, deleteSupplier, paySupplier } from "../api/purchases.js";
+import { askPayment } from "./pay-dialog.js";
 import { showCustomAlert, showConfirm } from "../alert.js";
 import { escapeHtml, fmtMoney, fmtDate } from "../utils/utils.js";
 
@@ -17,6 +18,8 @@ export function initSuppliers() {
     if (td && !td.querySelector("input")) startEdit(td);
   });
   tbody.addEventListener("click", async (e) => {
+    const payBtn = e.target.closest("[data-pay]");
+    if (payBtn) return onPay(Number(payBtn.dataset.pay));
     const btn = e.target.closest("[data-del]");
     if (!btn) return;
     const s = all.find((x) => x.id === Number(btn.dataset.del));
@@ -61,7 +64,7 @@ function render() {
         <td class="po-num">${fmtMoney(s.total_purchased)}</td>
         <td class="po-num ${Number(s.total_debt) > 0 ? "po-debt" : ""}">${fmtMoney(s.total_debt)}</td>
         <td>${s.last_purchase_at ? fmtDate(s.last_purchase_at) : "—"}</td>
-        <td>${Number(s.po_count) === 0 ? `<button class="po-remove" data-del="${s.id}" title="Xóa"><i class="fa-solid fa-trash"></i></button>` : ""}</td>
+        <td>${Number(s.total_debt) > 0 ? `<button class="btn btn-light" data-pay="${s.id}">Trả nợ</button>` : ""}${Number(s.po_count) === 0 ? `<button class="po-remove" data-del="${s.id}" title="Xóa"><i class="fa-solid fa-trash"></i></button>` : ""}</td>
       </tr>`,
     )
     .join("");
@@ -92,6 +95,20 @@ function startEdit(td) {
     if (e.key === "Escape") finish(false);
   });
   input.addEventListener("blur", () => finish(true));
+}
+
+async function onPay(id) {
+  const s = all.find((x) => x.id === id);
+  if (!s) return;
+  const data = await askPayment(`Trả nợ ${s.name}`, Number(s.total_debt));
+  if (!data) return;
+  try {
+    const res = await paySupplier(id, data);
+    showCustomAlert(res.message, "success");
+    await loadSuppliers();
+  } catch (err) {
+    showCustomAlert(err.message, "error", "Không trả được");
+  }
 }
 
 async function onAdd() {

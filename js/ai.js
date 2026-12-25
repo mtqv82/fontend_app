@@ -1,6 +1,7 @@
 // TRỢ LÝ AI: chat với Claude / OpenAI để phân tích doanh thu / kho / công nợ (máy chủ tra dữ liệu, AI trả lời)
 // + Gửi kèm ảnh (AI xem ảnh) và viết bài đăng Facebook theo mẫu của cửa hàng, đăng thẳng lên Fanpage.
 //   AI đặt bài đăng trong khối ```facebook ... ``` -> hiện thành thẻ "Bài đăng Facebook" (sửa chữ, chọn ảnh, đăng).
+import { copyNative } from "./utils/native.js";
 import {
   getAiConfig,
   saveAiConfig,
@@ -539,7 +540,7 @@ async function copyText(text) {
     return true;
   } catch {
     try {
-      window.require("electron").clipboard.writeText(text);
+      await copyNative(text);
       return true;
     } catch {
       return false;

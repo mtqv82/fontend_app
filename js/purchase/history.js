@@ -1,8 +1,9 @@
 // Tab "Lịch sử phiếu" + cửa sổ chi tiết / hủy / in phiếu
-import { fetchPurchases, fetchPurchaseDetail, cancelPurchase, updatePurchase } from "../api/purchases.js";
+import { fetchPurchases, fetchPurchaseDetail, cancelPurchase, updatePurchase, payPurchase } from "../api/purchases.js";
 import { getSettings } from "../api.js";
 import { showCustomAlert, showConfirm } from "../alert.js";
 import { escapeHtml, fmtMoney } from "../utils/utils.js";
+import { askPayment } from "./pay-dialog.js";
 import { TYPE_LABELS, parseMoney, money, fmtDateTime, debounce, moneyToWords, invalidateProducts } from "./shared.js";
 
 const $ = (id) => document.getElementById(id);
@@ -24,6 +25,7 @@ export function initPurchaseHistory({ onChangedCallback } = {}) {
   $("po-detail-modal").addEventListener("click", (e) => e.target.id === "po-detail-modal" && closeDetail());
   $("po-detail-cancel").addEventListener("click", doCancel);
   $("po-detail-edit").addEventListener("click", showEditForm);
+  $("po-detail-pay").addEventListener("click", doPay);
   $("po-detail-back").addEventListener("click", () => current && openPurchaseDetail(current.id));
   $("po-detail-save").addEventListener("click", doSave);
   $("po-detail-print").addEventListener("click", () => current && printPurchase(current));
@@ -109,9 +111,33 @@ export async function openPurchaseDetail(id) {
       Tổng tiền: <b style="font-size:18px;color:#6366f1">${money(po.total_amount)}</b><br>
       Đã trả: <b>${money(po.paid_amount)}</b>
       ${Number(po.debt_amount) > 0 ? `<br>Còn nợ: <b class="po-debt">${money(po.debt_amount)}</b>` : ""}
-    </div>${editHistory(po.edits)}`;
+    </div>${paymentHistory(po.payments)}${editHistory(po.edits)}`;
   setEditing(false, cancelled);
   $("po-detail-modal").style.display = "flex";
+}
+
+// Các lần đã trả nợ
+function paymentHistory(list = []) {
+  if (!list.length) return "";
+  return `<div class="po-edits"><b>Các lần trả nợ (${list.length})</b><ul>${list
+    .map((p) => `<li>${fmtDateTime(p.created_at)} · <b>${money(p.amount)}</b> · ${p.fund === "BANK" ? "Ngân hàng" : "Tiền mặt"} · ${escapeHtml(p.note || "")}</li>`)
+    .join("")}</ul></div>`;
+}
+
+async function doPay() {
+  if (!current) return;
+  const po = current;
+  const data = await askPayment(`Trả nợ phiếu ${po.code}`, Number(po.debt_amount));
+  if (!data) return;
+  try {
+    const res = await payPurchase(po.id, data);
+    showCustomAlert(res.message, "success");
+    await loadPurchaseHistory();
+    await openPurchaseDetail(po.id);
+    onChanged();
+  } catch (err) {
+    showCustomAlert(err.message, "error", "Không trả được");
+  }
 }
 
 // Nhật ký sửa: máy nào, IP, lúc nào, sửa gì
@@ -130,6 +156,7 @@ function setEditing(editing, cancelled = false) {
   show("po-detail-edit", !editing && !cancelled);
   show("po-detail-cancel", !editing && !cancelled);
   show("po-detail-print", !editing);
+  show("po-detail-pay", !editing && !cancelled && Number(current?.debt_amount) > 0);
   show("po-detail-back", editing);
   show("po-detail-save", editing);
 }

@@ -1,0 +1,33 @@
+/* GIAO DIỆN THEO DỊP LỄ (js/holiday-theme.js). Giữ nền tối gốc của thanh menu, chỉ ánh nhẹ màu dịp lễ.
+   --hl-a: màu ánh trên thanh menu, --hl-c: màu nhấn, --hl-bg/--hl-ink: nền + chữ của lời chúc */
+body[data-holiday="tet"] { --hl-a: #e11d48; --hl-c: #fbbf24; --hl-bg: #fff1f2; --hl-ink: #9f1239; }
+body[data-holiday="flag"] { --hl-a: #dc2626; --hl-c: #facc15; --hl-bg: #fef2f2; --hl-ink: #b91c1c; }
+body[data-holiday="noel"] { --hl-a: #0d9488; --hl-c: #f87171; --hl-bg: #f0fdfa; --hl-ink: #0f766e; }
+body[data-holiday="love"] { --hl-a: #db2777; --hl-c: #f9a8d4; --hl-bg: #fdf2f8; --hl-ink: #be185d; }
+body[data-holiday="moon"] { --hl-a: #6366f1; --hl-c: #fcd34d; --hl-bg: #eef2ff; --hl-ink: #4338ca; }
+body[data-holiday="newyear"] { --hl-a: #2563eb; --hl-c: #38bdf8; --hl-bg: #eff6ff; --hl-ink: #1d4ed8; }
+body[data-holiday="spring"] { --hl-a: #059669; --hl-c: #6ee7b7; --hl-bg: #ecfdf5; --hl-ink: #047857; }
+body[data-holiday="autumn"] { --hl-a: #ea580c; --hl-c: #fdba74; --hl-bg: #fff7ed; --hl-ink: #c2410c; }
+body[data-holiday="kids"] { --hl-a: #7c3aed; --hl-c: #67e8f9; --hl-bg: #f5f3ff; --hl-ink: #6d28d9; }
+body[data-holiday="army"] { --hl-a: #65a30d; --hl-c: #fde047; --hl-bg: #f7fee7; --hl-ink: #4d7c0f; }
+body[data-holiday="solemn"] { --hl-a: #78716c; --hl-c: #d6a84f; --hl-bg: #fafaf9; --hl-ink: #57534e; }
+
+body[data-holiday] .sidebar {
+  background-image:
+    radial-gradient(120% 38% at 0% 0%, color-mix(in srgb, var(--hl-a) 42%, transparent), transparent 70%),
+    radial-gradient(100% 26% at 100% 100%, color-mix(in srgb, var(--hl-a) 18%, transparent), transparent 70%) !important;
+}
+body[data-holiday] .sidebar-brand { box-shadow: inset 0 3px 0 var(--hl-c); }
+
+#hl-greet { align-self: center; margin-right: 12px; padding: 6px 14px; border-radius: 999px; white-space: nowrap; max-width: 360px; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 600; color: var(--hl-ink); background: var(--hl-bg); border: 1px solid color-mix(in srgb, var(--hl-a) 25%, transparent); }
+
+/* Hình rơi: không chặn chuột */
+#hl-fall { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 800; }
+#hl-fall span { position: absolute; top: -30px; opacity: 0.6; animation-name: hl-fall; animation-timing-function: linear; animation-iteration-count: infinite; }
+@keyframes hl-fall {
+  from { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(30px, 52vh, 0) rotate(180deg); }
+  to { transform: translate3d(-10px, 106vh, 0) rotate(360deg); }
+}
+
+@media print { #hl-fall, #hl-greet { display: none !important; } }
