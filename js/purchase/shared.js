@@ -66,8 +66,10 @@ const normalize = (s) =>
  * @param {HTMLInputElement} input
  * @param {HTMLUListElement} list
  * @param {(product) => void} onPick
+ * @param {{ autoSelect?: boolean, exclude?: (product) => boolean }} [options]
+ *   autoSelect = false: Enter không tự lấy gợi ý đầu (ô vừa tìm vừa gõ tên tự do)
  */
-export function attachProductSuggest(input, list, onPick) {
+export function attachProductSuggest(input, list, onPick, { autoSelect = true, exclude } = {}) {
   let matches = [];
   let active = -1;
 
@@ -106,11 +108,12 @@ export function attachProductSuggest(input, list, onPick) {
     const products = await getProducts();
     matches = products
       .filter((p) => {
+        if (exclude?.(p)) return false;
         const hay = normalize(`${p.name} ${p.sku} ${p.brand || ""} ${p.serial_numbers || ""}`);
         return words.every((w) => hay.includes(w));
       })
       .slice(0, 12);
-    active = matches.length ? 0 : -1;
+    active = autoSelect && matches.length ? 0 : -1;
     render();
   }, 150);
 

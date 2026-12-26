@@ -74,4 +74,5 @@ export const connectFb = (body) => call("/fb/connect", { method: "POST", body: J
 export const selectFbPage = (page_id) => call("/fb/select", { method: "POST", body: JSON.stringify({ page_id }) });
 export const disconnectFb = () => call("/fb/disconnect", { method: "POST", body: "{}" });
 export const saveFbTemplate = (template) => call("/fb/template", { method: "PUT", body: JSON.stringify({ template }) });
+export const saveFbTemplates = (templates, use) => call("/fb/templates", { method: "PUT", body: JSON.stringify({ templates, use }) });
 export const postFb = (message, images) => call("/fb/post", { method: "POST", body: JSON.stringify({ message, images }) });

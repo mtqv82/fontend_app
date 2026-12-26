@@ -17,6 +17,7 @@ import {
   selectFbPage,
   disconnectFb,
   saveFbTemplate,
+  saveFbTemplates,
   postFb,
 } from "./api/ai.js";
 import { escapeHtml } from "./utils/utils.js";
@@ -653,7 +654,37 @@ function fillFb(keepTemplate = false) {
   $("ai-fb-token").value = "";
   $("ai-fb-choose").hidden = true;
   $("ai-fb-connect").innerHTML = f.connected ? `<i class="fa-solid fa-rotate"></i> Kết nối lại / đổi trang` : `<i class="fa-solid fa-link"></i> Kết nối`;
-  if (!keepTemplate) $("ai-fb-template").value = f.template || "";
+  if (!keepTemplate) {
+    tplDraft = { main: f.template || "", extras: (f.extra_templates || []).map((t) => ({ ...t })), use: f.use || "main", cur: "main" };
+    renderTpl();
+  }
+}
+
+// Bản nháp các mẫu trong hộp: đổi qua lại không mất chữ đang sửa, bấm Lưu mới ghi
+let tplDraft = { main: "", extras: [], use: "main", cur: "main" };
+const curExtra = () => tplDraft.extras.find((t) => t.id === tplDraft.cur);
+
+function keepTpl() {
+  const x = curExtra();
+  if (x) {
+    x.text = $("ai-fb-template").value;
+    x.name = $("ai-fb-tpl-name").value.trim();
+  } else tplDraft.main = $("ai-fb-template").value;
+  tplDraft.use = $("ai-fb-tpl-use").value || "main";
+}
+
+function renderTpl() {
+  const x = curExtra();
+  const options = [{ id: "main", name: "Mẫu chính" }, ...tplDraft.extras];
+  const html = (list, sel) =>
+    list.map((t) => `<option value="${e(t.id)}" ${t.id === sel ? "selected" : ""}>${e(t.name || "(chưa đặt tên)")}</option>`).join("");
+  $("ai-fb-tpl-list").innerHTML = html(options, tplDraft.cur);
+  $("ai-fb-tpl-use").innerHTML = html([...options, { id: "auto", name: "AI tự chọn mẫu hợp nhất với bài" }, { id: "random", name: "Đổi ngẫu nhiên giữa các mẫu (mỗi cuộc trò chuyện mới)" }], tplDraft.use);
+  $("ai-fb-template").value = x ? x.text : tplDraft.main;
+  $("ai-fb-tpl-name").value = x ? x.name : "";
+  $("ai-fb-tpl-name-wrap").hidden = !x;
+  $("ai-fb-tpl-del").hidden = !x;
+  $("ai-fb-tpl-reset").hidden = !!x;
 }
 
 async function openFb() {
@@ -730,12 +761,44 @@ function bindFbEvents() {
   });
   $("ai-fb-tpl-save").addEventListener("click", async () => {
     try {
-      fbConf = { ...fbConf, ...(await saveFbTemplate($("ai-fb-template").value)) };
-      $("ai-fb-template").value = fbConf.template;
-      setFbMsg("ai-fb-tpl-msg", "Đã lưu mẫu. Từ câu hỏi sau AI viết theo mẫu này.", true);
+      keepTpl();
+      // Danh sách mẫu trước (có kiểm tra tên / nội dung), mẫu chính sau
+      await saveFbTemplates(tplDraft.extras, tplDraft.use);
+      fbConf = { ...fbConf, ...(await saveFbTemplate(tplDraft.main)) };
+      tplDraft.main = fbConf.template;
+      renderTpl();
+      setFbMsg("ai-fb-tpl-msg", "Đã lưu. Từ câu hỏi sau AI viết theo lựa chọn này.", true);
     } catch (err) {
       setFbMsg("ai-fb-tpl-msg", err.message, false);
     }
+  });
+  $("ai-fb-tpl-list").addEventListener("change", (ev) => {
+    const next = ev.target.value;
+    keepTpl();
+    tplDraft.cur = next;
+    renderTpl();
+  });
+  $("ai-fb-tpl-add").addEventListener("click", () => {
+    keepTpl();
+    if (tplDraft.extras.length >= 20) return setFbMsg("ai-fb-tpl-msg", "Tối đa 20 mẫu thêm.", false);
+    const id = "m" + Date.now().toString(36);
+    tplDraft.extras.push({ id, name: `Mẫu ${tplDraft.extras.length + 2}`, text: "" });
+    tplDraft.cur = id;
+    renderTpl();
+    setFbMsg("ai-fb-tpl-msg", "Dán bài mẫu mới vào ô trên rồi bấm Lưu mẫu.", true);
+    $("ai-fb-template").focus();
+  });
+  $("ai-fb-tpl-del").addEventListener("click", async () => {
+    const x = curExtra();
+    if (!x) return;
+    const ok = await showConfirm({ title: "Xóa mẫu này?", message: `Xóa "${x.name}". Bấm Lưu mẫu để áp dụng.`, confirmText: "Xóa", type: "danger" });
+    if (!ok) return;
+    keepTpl();
+    tplDraft.extras = tplDraft.extras.filter((t) => t.id !== x.id);
+    if (tplDraft.use === x.id) tplDraft.use = "main";
+    tplDraft.cur = "main";
+    renderTpl();
+    setFbMsg("ai-fb-tpl-msg", "Đã xóa. Bấm Lưu mẫu để áp dụng.", true);
   });
   $("ai-fb-tpl-reset").addEventListener("click", () => {
     $("ai-fb-template").value = fbConf?.default_template || "";

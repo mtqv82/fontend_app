@@ -244,5 +244,8 @@
 .ai-fb-help a { color: #1d4ed8; }
 .ai-fb-help code { background: #f1f5f9; border-radius: 4px; padding: 0 4px; font-size: 11.5px; }
 #ai-fb-template { width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 9px; padding: 9px 11px; font: inherit; font-size: 13px; line-height: 1.5; resize: vertical; min-height: 220px; }
+.ai-fb-tpl-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.ai-fb-tpl-bar .ai-set-field { flex: 1; min-width: 180px; }
+.ai-fb-tpl-bar [hidden] { display: none; }
 #ai-fb-template:focus { outline: 0; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, .14); }
 .ai-fb-sec .ai-prov-actions { align-items: center; }

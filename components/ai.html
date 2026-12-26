@@ -93,7 +93,23 @@
 
       <div class="ai-fb-sec">
         <div class="ai-fb-title">Mẫu bài đăng <small>AI viết bài Facebook theo đúng bố cục, giọng văn và thông tin cửa hàng trong mẫu này</small></div>
+        <div class="ai-fb-tpl-bar">
+          <label class="ai-set-field">
+            <span>Mẫu đang sửa</span>
+            <select id="ai-fb-tpl-list"></select>
+          </label>
+          <label class="ai-set-field" id="ai-fb-tpl-name-wrap" hidden>
+            <span>Tên mẫu</span>
+            <input id="ai-fb-tpl-name" maxlength="60" autocomplete="off" />
+          </label>
+          <button type="button" class="qp-btn qp-btn-sm qp-btn-soft" id="ai-fb-tpl-add"><i class="fa-solid fa-plus"></i> Thêm mẫu</button>
+          <button type="button" class="qp-btn qp-btn-sm qp-btn-ghost" id="ai-fb-tpl-del" hidden><i class="fa-solid fa-trash"></i> Xóa mẫu</button>
+        </div>
         <textarea id="ai-fb-template" rows="14" spellcheck="false"></textarea>
+        <label class="ai-set-field">
+          <span>AI viết bài theo</span>
+          <select id="ai-fb-tpl-use"></select>
+        </label>
         <div class="ai-prov-actions">
           <span class="ai-set-msg" id="ai-fb-tpl-msg"></span>
           <span class="qt-spacer"></span>

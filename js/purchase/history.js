@@ -4,7 +4,7 @@ import { getSettings } from "../api.js";
 import { showCustomAlert, showConfirm } from "../alert.js";
 import { escapeHtml, fmtMoney } from "../utils/utils.js";
 import { askPayment } from "./pay-dialog.js";
-import { TYPE_LABELS, parseMoney, money, fmtDateTime, debounce, moneyToWords, invalidateProducts } from "./shared.js";
+import { TYPE_LABELS, parseMoney, money, fmtDateTime, debounce, moneyToWords, invalidateProducts, attachProductSuggest } from "./shared.js";
 
 const $ = (id) => document.getElementById(id);
 let current = null; // phiếu đang mở trong cửa sổ chi tiết
@@ -183,7 +183,8 @@ function showEditForm() {
       <tbody>${po.items
         .map(
           (i) => `<tr data-item="${i.id}">
-          <td>${i.is_new_product ? `<input data-i="name" value="${escapeHtml(i.product_name)}">` : escapeHtml(i.product_name)}<br><small>${escapeHtml(i.product_sku)}</small></td>
+          <td><div class="po-search-wrap"><input data-i="name" value="${escapeHtml(i.product_name)}" autocomplete="off">
+            <ul class="custom-suggest-list" style="display:none"></ul></div><small data-i="sku-note">${escapeHtml(i.product_sku)}</small></td>
           <td><input data-i="serials" value="${escapeHtml(i.serials || "")}"></td>
           <td><input data-i="qty" type="number" min="1" value="${i.qty}" style="width:70px"></td>
           <td><input data-i="cost_price" inputmode="numeric" value="${fmtMoney(i.cost_price)}" style="width:120px"></td>
@@ -191,8 +192,36 @@ function showEditForm() {
         )
         .join("")}</tbody>
     </table>
-    <p style="font-size:12px;color:#64748b">Máy sửa, IP và giờ sửa được ghi lại trong phiếu. Muốn thêm món hàng mới thì lập phiếu khác.</p>`;
+    <p style="font-size:12px;color:#64748b">Máy sửa, IP và giờ sửa được ghi lại trong phiếu. Muốn thêm món hàng mới thì lập phiếu khác.<br>
+      Ô sản phẩm: <b>chọn gợi ý</b> để đổi sang hàng đó trong kho; <b>gõ tên mà không chọn</b> để đổi tên sản phẩm hiện tại.</p>`;
+  $("po-detail-body")
+    .querySelectorAll("tr[data-item]")
+    .forEach((tr) => attachItemSuggest(tr, po.items.find((i) => i.id === Number(tr.dataset.item))));
   setEditing(true);
+}
+
+// Gợi ý hàng trong kho khi gõ tên; chọn thì dòng này chuyển sang sản phẩm đó (tr.dataset.sku)
+function attachItemSuggest(tr, item) {
+  const input = tr.querySelector('[data-i="name"]');
+  const note = tr.querySelector('[data-i="sku-note"]');
+  attachProductSuggest(
+    input,
+    tr.querySelector(".custom-suggest-list"),
+    (p) => {
+      const changed = p.sku !== item.product_sku;
+      input.value = changed ? p.name : item.product_name;
+      tr.dataset.sku = changed ? p.sku : "";
+      note.innerHTML = changed
+        ? `<span class="po-swap">Đổi sang ${escapeHtml(p.sku)} (đang là ${escapeHtml(item.product_sku)})</span>`
+        : escapeHtml(item.product_sku);
+    },
+    { autoSelect: false, exclude: (p) => p.sku === (tr.dataset.sku || item.product_sku) },
+  );
+  // Gõ tiếp sau khi đã chọn -> bỏ lựa chọn, quay về sản phẩm cũ
+  input.addEventListener("input", () => {
+    tr.dataset.sku = "";
+    note.textContent = item.product_sku;
+  });
 }
 
 async function doSave() {
@@ -210,7 +239,8 @@ async function doSave() {
       const v = (key) => tr.querySelector(`[data-i="${key}"]`);
       return {
         id: Number(tr.dataset.item),
-        name: v("name")?.value,
+        sku: tr.dataset.sku || "",
+        name: v("name").value,
         serials: v("serials").value,
         qty: Number(v("qty").value),
         cost_price: parseMoney(v("cost_price").value),

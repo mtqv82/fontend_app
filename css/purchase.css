@@ -116,6 +116,9 @@ tr.po-row-cancelled td:last-child { opacity: 1; }
 .po-detail-info b { color: #1e293b; }
 .po-edit-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 16px; margin-bottom: 14px; font-size: 12px; color: #475569; }
 .po-edit-grid input, .po-edit-grid select, .po-edit-table input:not([type="checkbox"]) { display: block; width: 100%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; color: #1e293b; background: #fff; }
+.po-edit-table .po-search-wrap input:not([type="checkbox"]) { width: 100%; min-width: 220px; padding-left: 8px; }
+.po-edit-table .po-search-wrap .custom-suggest-list { right: auto; width: 420px; text-align: left; }
+.po-swap { color: #4f46e5; font-weight: 600; }
 .po-edits { margin-top: 14px; border-top: 1px solid #e2e8f0; padding-top: 10px; font-size: 12px; color: #475569; }
 .po-edit-log { margin-top: 8px; }
 .po-edit-log ul { margin: 4px 0 0; padding-left: 18px; }
